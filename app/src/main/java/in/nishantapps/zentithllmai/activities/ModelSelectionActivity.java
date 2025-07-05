@@ -111,7 +111,7 @@ public class ModelSelectionActivity extends AppCompatActivity {
                         AppLogger.getInstance().log("Error notifying adapter: " + e.getMessage());
                     }
                     loadingIndicator.setVisibility(View.GONE);
-//                    loadFromStorage();
+                    loadFromStorage();
                 })
                 .addOnFailureListener(e -> {
                     errorText.setVisibility(View.VISIBLE);
