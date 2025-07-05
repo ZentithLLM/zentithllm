@@ -399,7 +399,7 @@ public class ChatActivity extends AppCompatActivity implements TextToSpeech.OnIn
                 userMsgRef.setValue(msg);
             }
 
-            if (!isModelReady || llmInference == null) {
+            if (!isModelReady && prompt.toString().toLowerCase() != "gradient" || llmInference == null && prompt.toString().toLowerCase() != "gradient") {
                 AppLogger.getInstance().log("Model not ready, cannot process input: " + input);
                 Toast.makeText(this, "Model not ready yet", Toast.LENGTH_SHORT).show();
                 return;

@@ -6,6 +6,7 @@ import android.util.Log;
 import com.google.mediapipe.tasks.genai.llminference.LlmInference;
 import com.google.mediapipe.tasks.genai.llminference.LlmInference.LlmInferenceOptions;
 import com.google.mediapipe.tasks.genai.llminference.LlmInferenceSession;
+import com.google.mediapipe.tasks.genai.llminference.ProgressListener;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -13,6 +14,7 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.util.concurrent.CompletableFuture;
+
 
 /**
  * Manages LLM model operations including loading, configuration, and session management.
@@ -149,7 +151,7 @@ public class ModelManager {
     /**
      * Generates a response using the current model
      */
-    public void generateResponse(String prompt, LlmInference.ProgressListener<String> progressListener) {
+    public void generateResponse(String prompt, ProgressListener<String> progressListener) {
         if (!isModelReady || llmInference == null) {
             throw new IllegalStateException("Model not ready. Call loadModel first.");
         }
