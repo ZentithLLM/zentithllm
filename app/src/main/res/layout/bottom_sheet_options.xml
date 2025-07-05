@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/readAloudOption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="16dp"
+        android:text="Read Aloud"
+        android:textSize="16sp"
+        android:drawablePadding="16dp"
+        android:drawableStart="@drawable/outline_speaker_24"
+        android:gravity="start|center_vertical"/>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?android:attr/listDivider"/>
+
+    <TextView
+        android:id="@+id/copyOption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="16dp"
+        android:text="Copy"
+        android:textSize="16sp"
+        android:drawablePadding="16dp"
+        android:drawableStart="@drawable/baseline_copy_all_24"
+        android:gravity="start|center_vertical"/>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?android:attr/listDivider"/>
+
+    <TextView
+        android:id="@+id/regenerateOption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="16dp"
+        android:text="Regenerate"
+        android:textSize="16sp"
+        android:drawablePadding="16dp"
+        android:drawableStart="@drawable/outline_refresh_24"
+        android:gravity="start|center_vertical"/>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?android:attr/listDivider"/>
+
+    <TextView
+        android:id="@+id/reportOption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="16dp"
+        android:text="Report"
+        android:textSize="16sp"
+        android:drawablePadding="16dp"
+        android:drawableStart="@drawable/baseline_report_problem_24"
+        android:gravity="start|center_vertical"/>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?android:attr/listDivider"/>
+
+    <TextView
+        android:id="@+id/selectTextOption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="16dp"
+        android:text="Select Text"
+        android:textSize="16sp"
+        android:drawablePadding="16dp"
+        android:drawableStart="@drawable/outline_text_select_start_24"
+        android:gravity="start|center_vertical"/>
+
+</LinearLayout> 

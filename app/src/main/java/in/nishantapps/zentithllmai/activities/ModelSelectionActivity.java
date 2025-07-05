@@ -1,0 +1,197 @@
+package in.nishantapps.zentithllmai.activities;
+
+import android.content.BroadcastReceiver;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.View;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.localbroadcastmanager.content.LocalBroadcastManager;
+
+import com.google.android.material.loadingindicator.LoadingIndicator;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.gson.Gson;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+
+import in.nishantapps.zentithllmai.R;
+import in.nishantapps.zentithllmai.adapters.ModelAdapter;
+import in.nishantapps.zentithllmai.extras.AppLogger;
+import in.nishantapps.zentithllmai.models.Model;
+
+public class ModelSelectionActivity extends AppCompatActivity {
+
+    RecyclerView recyclerView;
+    List<Model> modelList;
+    ModelAdapter adapter;
+    FirebaseFirestore firestore;
+
+    LoadingIndicator loadingIndicator;
+
+    ProgressBar loadModels;
+    TextView errorText;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
+        setContentView(R.layout.activity_model_selection);
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            return insets;
+        });
+        loadModels=findViewById(R.id.loadingModels);
+
+        recyclerView = findViewById(R.id.modelList);
+        modelList = new ArrayList<>();
+        adapter = new ModelAdapter(this, modelList);
+        loadingIndicator = findViewById(R.id.loadingModelsIndicator);
+        errorText = findViewById(R.id.errorText);
+
+
+        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+        recyclerView.setAdapter(adapter);
+
+        firestore = FirebaseFirestore.getInstance();
+        loadModelsFromFirestore();
+        AppLogger.getInstance().log("Loading models from Firestore");
+        try {
+            loadFromStorage();
+            Log.i("ModelSelectionActivity", "Models loaded from storage successfully.");
+        }catch (Exception e){
+            AppLogger.getInstance().log("Error loading models from storage: " + e.getMessage());
+            Log.e("ModelSelectionActivity", "Error loading models from storage: " + e.getMessage());
+            Toast.makeText(ModelSelectionActivity.this, "Error loading models from storage: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+
+        // Register for download progress broadcasts
+        IntentFilter filter = new IntentFilter();
+        filter.addAction("DOWNLOAD_PROGRESS");
+        filter.addAction("DOWNLOAD_COMPLETE");
+        LocalBroadcastManager.getInstance(this).registerReceiver(downloadReceiver, filter);
+    }
+
+    private void loadModelsFromFirestore() {
+        firestore.collection("models")
+                .get()
+                .addOnSuccessListener(queryDocumentSnapshots -> {
+                    modelList.clear();
+                    for (DocumentSnapshot doc : queryDocumentSnapshots) {
+                        try {
+                            Model model = doc.toObject(Model.class);
+                            if (model != null && model.getModelName() != null && model.getModelDownloadUrl() != null) {
+                                modelList.add(model);
+                                Log.i("ModelSelectionActivity", "Loaded model: " + model.getModelName());
+                            } else {
+                                Log.e("ModelSelectionActivity", "Invalid or null model from Firestore doc: " + doc.getId());
+                            }
+                        } catch (Exception ex) {
+                            Log.e("ModelSelectionActivity", "Exception while parsing Firestore doc: " + doc.getId() + ", error: " + ex.getMessage());
+                        }
+                    }
+                    try{
+                        adapter.notifyDataSetChanged();
+                    }catch (Exception e){
+                        Log.e("ModelSelectionActivity", "Error notifying adapter: " + e.getMessage());
+                        AppLogger.getInstance().log("Error notifying adapter: " + e.getMessage());
+                    }
+                    loadingIndicator.setVisibility(View.GONE);
+//                    loadFromStorage();
+                })
+                .addOnFailureListener(e -> {
+                    errorText.setVisibility(View.VISIBLE);
+                    errorText.setText("Error loading models: " + e.getMessage());
+
+                });
+    }
+
+    private void loadFromStorage() {
+        loadingIndicator.setVisibility(View.VISIBLE);
+        new Thread(() -> {
+            List<Model> storageModels = new ArrayList<>();
+            File internalFilesDir = getFilesDir();
+            File llmsDir = new File(internalFilesDir, "llms");
+            if (llmsDir.exists() && llmsDir.isDirectory()) {
+                File[] modelDirs = llmsDir.listFiles();
+                if (modelDirs != null) {
+                    for (File modelDir : modelDirs) {
+                        if (modelDir.isDirectory()) {
+                            String modelName = modelDir.getName();
+                            File[] files = modelDir.listFiles();
+                            if (files != null && files.length > 0) {
+                                File modelInfoFile = new File(modelDir, "model_info.json");
+                                if (modelInfoFile.exists()) {
+                                    try {
+                                        AppLogger.getInstance().log("Reading model_info.json for model: " + modelName);
+                                        String jsonContent = new String(java.nio.file.Files.readAllBytes(modelInfoFile.toPath()));
+                                        Log.i("ModelSelectionActivity", "Reading model_info.json for model: " + jsonContent);
+                                        if(jsonContent.trim().isEmpty()) continue;
+                                        Gson gson = new Gson();
+                                        Log.i("JSON Content", jsonContent);
+                                        Model model = gson.fromJson(jsonContent, Model.class);
+                                        storageModels.add(model);
+                                        AppLogger.getInstance().log("Loaded model: " + model.getModelName());
+                                        Log.i("ModelSelectionActivity", "Loaded model: " + model.getModelName());
+                                    } catch (Exception e) {
+                                        e.printStackTrace();
+                                        AppLogger.getInstance().log("Error reading model_info.json: " + e.getMessage());
+                                        Log.e("ModelSelectionActivity", "Error reading model_info.json: " + e.getMessage());
+                                        Model model = new Model(modelName, "Unknown Company", "Unknown Size", "Unknown Image URL", files[0].getAbsolutePath(), true);
+                                        storageModels.add(model);
+                                    }
+                                } else {
+                                    Model model = new Model(modelName, "Unknown Company", "Unknown Size", "Unknown Image URL", files[0].getAbsolutePath(), true);
+                                    storageModels.add(model);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            runOnUiThread(() -> {
+                modelList.addAll(storageModels);
+                loadingIndicator.setVisibility(View.GONE);
+                adapter.notifyDataSetChanged();
+            });
+        }).start();
+    }
+
+    private final BroadcastReceiver downloadReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(android.content.Context context, Intent intent) {
+            if ("DOWNLOAD_PROGRESS".equals(intent.getAction())) {
+                int progress = intent.getIntExtra("progress", 0);
+                // Find the downloading model (assume only one at a time)
+                for (Model m : modelList) {
+                    if (m.getIsDownloading() != null && m.getIsDownloaded()) {
+                        m.setDownloadProgress(progress);
+                        adapter.notifyDataSetChanged();
+                        break;
+                    }
+                }
+            } else if ("DOWNLOAD_COMPLETE".equals(intent.getAction())) {
+                // Mark all as not downloading
+                for (Model m : modelList) {
+                    m.setIsDownloading(false);
+                    m.setDownloadProgress(0);
+                }
+                adapter.notifyDataSetChanged();
+            }
+        }
+    };
+}
