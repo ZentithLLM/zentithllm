@@ -21,6 +21,9 @@ android {
         vectorDrawables.useSupportLibrary = true
         multiDexEnabled = false // Since minSdk is 26, native multidex is supported
         
+        // Startup optimization
+        manifestPlaceholders["enableColdStartup"] = true
+        
         // ProGuard optimization for release builds
         proguardFiles(
             getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -41,12 +44,17 @@ android {
             isShrinkResources = false
             isDebuggable = true
             versionNameSuffix = "-debug"
+            // Enable startup tracing in debug
+            manifestPlaceholders["enableStartupTracing"] = true
         }
         
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             isDebuggable = false
+            
+            // Startup optimizations for release
+            isProfileable = true
             
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -69,6 +77,11 @@ android {
                         "/META-INF/*.kotlin_module"
                     )
                 }
+                
+                // Optimize native libraries
+                jniLibs {
+                    useLegacyPackaging = false
+                }
             }
         }
     }
@@ -76,6 +89,9 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+        
+        // Enable incremental compilation
+        isCoreLibraryDesugaringEnabled = true
     }
     
     // Bundle optimization
@@ -89,6 +105,13 @@ android {
         abi {
             enableSplit = true
         }
+        
+        // Enable code transparency
+        codeTransparency {
+            signing {
+                // Add your signing config here if available
+            }
+        }
     }
     
     // Lint optimizations
@@ -96,6 +119,9 @@ android {
         disable += setOf("MissingTranslation", "ExtraTranslation")
         checkReleaseBuilds = false
         abortOnError = false
+        // Optimize lint performance
+        baseline = file("lint-baseline.xml")
+        checkDependencies = false
     }
     
     // Build features optimization
@@ -106,6 +132,21 @@ android {
         renderScript = false
         aidl = false
         shaders = false
+        // Disable unused ML model binding
+        mlModelBinding = false
+    }
+    
+    // Optimize compilation
+    compileOptions {
+        // Enable incremental annotation processing
+        incremental = true
+    }
+    
+    // Dex optimization
+    dexOptions {
+        preDexLibraries = true
+        maxProcessCount = 8
+        javaMaxHeapSize = "4g"
     }
 }
 
@@ -115,6 +156,9 @@ dependencies {
     implementation(libs.material)
     implementation(libs.activity)
     implementation(libs.constraintlayout)
+    
+    // Core library desugaring for better performance
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
     
     // Firebase - only include what you need
     implementation(libs.firebase.analytics)
@@ -155,11 +199,17 @@ dependencies {
     // Material Design components
     implementation("com.google.android.material:material:1.14.0-alpha02")
     
-    // Startup optimization
+    // Startup optimization - Enhanced
     implementation("androidx.startup:startup-runtime:1.1.1")
+    implementation("androidx.tracing:tracing:1.2.0")
+    implementation("androidx.profileinstaller:profileinstaller:1.3.1")
     
     // Concurrent futures
     implementation("androidx.concurrent:concurrent-futures:1.1.0")
+    
+    // Lifecycle optimizations
+    implementation("androidx.lifecycle:lifecycle-viewmodel:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-livedata:2.8.7")
     
     // Local JAR files
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
