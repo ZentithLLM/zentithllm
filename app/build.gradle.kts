@@ -16,10 +16,11 @@ android {
         versionName = "1.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
         // Optimize for better performance
         vectorDrawables.useSupportLibrary = true
-        multiDexEnabled = false // Since minSdk is 26, native multidex is supported
+        multiDexEnabled = true // Since minSdk is 26, native multidex is supported
         
         // Startup optimization
         manifestPlaceholders["enableColdStartup"] = true
@@ -137,10 +138,6 @@ android {
     }
     
     // Optimize compilation
-    compileOptions {
-        // Enable incremental annotation processing
-        incremental = true
-    }
     
     // Dex optimization
     dexOptions {

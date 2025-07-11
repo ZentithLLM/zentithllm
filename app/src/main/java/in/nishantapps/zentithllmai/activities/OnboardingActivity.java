@@ -210,10 +210,5 @@ public class OnboardingActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        
-        // Clean up view pager callback
-        if (viewPager != null) {
-            viewPager.clearOnPageChangeCallbacks();
-        }
     }
 }
