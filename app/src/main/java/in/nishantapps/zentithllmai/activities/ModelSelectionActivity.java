@@ -55,14 +55,13 @@ public class ModelSelectionActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
-        loadModels=findViewById(R.id.loadingModels);
 
+        loadModels = findViewById(R.id.loadingModels);
         recyclerView = findViewById(R.id.modelList);
         modelList = new ArrayList<>();
         adapter = new ModelAdapter(this, modelList);
         loadingIndicator = findViewById(R.id.loadingModelsIndicator);
         errorText = findViewById(R.id.errorText);
-
 
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         recyclerView.setAdapter(adapter);
@@ -70,16 +69,16 @@ public class ModelSelectionActivity extends AppCompatActivity {
         firestore = FirebaseFirestore.getInstance();
         loadModelsFromFirestore();
         AppLogger.getInstance().log("Loading models from Firestore");
+
         try {
             loadFromStorage();
             Log.i("ModelSelectionActivity", "Models loaded from storage successfully.");
-        }catch (Exception e){
+        } catch (Exception e) {
             AppLogger.getInstance().log("Error loading models from storage: " + e.getMessage());
             Log.e("ModelSelectionActivity", "Error loading models from storage: " + e.getMessage());
             Toast.makeText(ModelSelectionActivity.this, "Error loading models from storage: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
 
-        // Register for download progress broadcasts
         IntentFilter filter = new IntentFilter();
         filter.addAction("DOWNLOAD_PROGRESS");
         filter.addAction("DOWNLOAD_COMPLETE");
@@ -90,13 +89,16 @@ public class ModelSelectionActivity extends AppCompatActivity {
         firestore.collection("models")
                 .get()
                 .addOnSuccessListener(queryDocumentSnapshots -> {
-                    modelList.clear();
                     for (DocumentSnapshot doc : queryDocumentSnapshots) {
                         try {
                             Model model = doc.toObject(Model.class);
                             if (model != null && model.getModelName() != null && model.getModelDownloadUrl() != null) {
-                                modelList.add(model);
-                                Log.i("ModelSelectionActivity", "Loaded model: " + model.getModelName());
+                                if (!containsModel(modelList, model)) {
+                                    modelList.add(model);
+                                    Log.i("ModelSelectionActivity", "Loaded model from Firestore: " + model.getModelName());
+                                } else {
+                                    Log.i("ModelSelectionActivity", "Skipped duplicate Firestore model: " + model.getModelName());
+                                }
                             } else {
                                 Log.e("ModelSelectionActivity", "Invalid or null model from Firestore doc: " + doc.getId());
                             }
@@ -104,9 +106,9 @@ public class ModelSelectionActivity extends AppCompatActivity {
                             Log.e("ModelSelectionActivity", "Exception while parsing Firestore doc: " + doc.getId() + ", error: " + ex.getMessage());
                         }
                     }
-                    try{
+                    try {
                         adapter.notifyDataSetChanged();
-                    }catch (Exception e){
+                    } catch (Exception e) {
                         Log.e("ModelSelectionActivity", "Error notifying adapter: " + e.getMessage());
                         AppLogger.getInstance().log("Error notifying adapter: " + e.getMessage());
                     }
@@ -116,7 +118,7 @@ public class ModelSelectionActivity extends AppCompatActivity {
                 .addOnFailureListener(e -> {
                     errorText.setVisibility(View.VISIBLE);
                     errorText.setText("Error loading models: " + e.getMessage());
-
+                    Log.e("ModelSelectionActivity", "Error loading models from Firestore: " + e.getMessage());
                 });
     }
 
@@ -139,16 +141,13 @@ public class ModelSelectionActivity extends AppCompatActivity {
                                     try {
                                         AppLogger.getInstance().log("Reading model_info.json for model: " + modelName);
                                         String jsonContent = new String(java.nio.file.Files.readAllBytes(modelInfoFile.toPath()));
-                                        Log.i("ModelSelectionActivity", "Reading model_info.json for model: " + jsonContent);
-                                        if(jsonContent.trim().isEmpty()) continue;
+                                        Log.i("ModelSelectionActivity", "Reading model_info.json: " + jsonContent);
+                                        if (jsonContent.trim().isEmpty()) continue;
                                         Gson gson = new Gson();
-                                        Log.i("JSON Content", jsonContent);
                                         Model model = gson.fromJson(jsonContent, Model.class);
                                         storageModels.add(model);
-                                        AppLogger.getInstance().log("Loaded model: " + model.getModelName());
-                                        Log.i("ModelSelectionActivity", "Loaded model: " + model.getModelName());
+                                        AppLogger.getInstance().log("Loaded model from storage: " + model.getModelName());
                                     } catch (Exception e) {
-                                        e.printStackTrace();
                                         AppLogger.getInstance().log("Error reading model_info.json: " + e.getMessage());
                                         Log.e("ModelSelectionActivity", "Error reading model_info.json: " + e.getMessage());
                                         Model model = new Model(modelName, "Unknown Company", "Unknown Size", "Unknown Image URL", files[0].getAbsolutePath(), true);
@@ -163,12 +162,29 @@ public class ModelSelectionActivity extends AppCompatActivity {
                     }
                 }
             }
+
             runOnUiThread(() -> {
-                modelList.addAll(storageModels);
+                for (Model model : storageModels) {
+                    if (!containsModel(modelList, model)) {
+                        modelList.add(model);
+                        Log.i("ModelSelectionActivity", "Added model from storage: " + model.getModelName());
+                    } else {
+                        Log.i("ModelSelectionActivity", "Skipped duplicate storage model: " + model.getModelName());
+                    }
+                }
                 loadingIndicator.setVisibility(View.GONE);
                 adapter.notifyDataSetChanged();
             });
         }).start();
+    }
+
+    private boolean containsModel(List<Model> list, Model model) {
+        for (Model m : list) {
+            if (m.getModelName() != null && m.getModelName().equalsIgnoreCase(model.getModelName())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private final BroadcastReceiver downloadReceiver = new BroadcastReceiver() {
@@ -176,16 +192,14 @@ public class ModelSelectionActivity extends AppCompatActivity {
         public void onReceive(android.content.Context context, Intent intent) {
             if ("DOWNLOAD_PROGRESS".equals(intent.getAction())) {
                 int progress = intent.getIntExtra("progress", 0);
-                // Find the downloading model (assume only one at a time)
                 for (Model m : modelList) {
-                    if (m.getIsDownloading() != null && m.getIsDownloaded()) {
+                    if (m.getIsDownloading() != null && m.getIsDownloading()) {
                         m.setDownloadProgress(progress);
                         adapter.notifyDataSetChanged();
                         break;
                     }
                 }
             } else if ("DOWNLOAD_COMPLETE".equals(intent.getAction())) {
-                // Mark all as not downloading
                 for (Model m : modelList) {
                     m.setIsDownloading(false);
                     m.setDownloadProgress(0);

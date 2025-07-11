@@ -2,6 +2,8 @@ package in.nishantapps.zentithllmai.extras;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.util.Log;
+
 import androidx.tracing.Trace;
 import com.google.mediapipe.tasks.genai.llminference.LlmInference;
 import com.google.mediapipe.tasks.genai.llminference.LlmInference.LlmInferenceOptions;
@@ -342,8 +344,6 @@ public class ModelManager {
     
     // Getters
     public boolean isModelReady() { return isModelLoaded(); }
-    public String getCurrentModelName() { return currentModel != null ? currentModel.getName() : null; }
-    public LlmInference getLlmInference() { return currentModel; }
     
     /**
      * Cleanup resources

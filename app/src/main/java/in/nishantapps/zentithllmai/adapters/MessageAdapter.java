@@ -12,7 +12,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.cardview.widget.CardView;
-import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.List;
@@ -25,25 +24,17 @@ import in.nishantapps.zentithllmai.models.Message;
 import io.noties.markwon.Markwon;
 import pl.droidsonroids.gif.GifImageView;
 
-/**
- * Optimized MessageAdapter with improved performance and memory efficiency
- */
 public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     private List<Message> messages;
     private static final int TYPE_USER = 0;
     private static final int TYPE_AI = 1;
 
-    private final Context context;
-    private final Markwon markwon;
+    private Context context;
+    private Markwon markwon;
     private static final Pattern THINK_PATTERN = Pattern.compile("<think>(.*?)</think>", Pattern.DOTALL);
-    
-    // Interface listeners
     private OnRegenerateListener regenerateListener;
     private OnReadAloudListener readAloudListener;
-
-    // Cache for ViewHolders to reduce findViewById calls
-    private static final int VIEW_HOLDER_CACHE_SIZE = 10;
 
     public interface OnRegenerateListener {
         void onRegenerate(int position);
@@ -57,7 +48,6 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         this.context = context;
         this.messages = messages;
         this.markwon = Markwon.create(context);
-        setHasStableIds(true); // Enable stable IDs for better performance
     }
 
     public void setOnRegenerateListener(OnRegenerateListener listener) {
@@ -69,12 +59,6 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     @Override
-    public long getItemId(int position) {
-        // Use message hash as stable ID
-        return messages.get(position).hashCode();
-    }
-
-    @Override
     public int getItemViewType(int position) {
         return messages.get(position).isUser() ? TYPE_USER : TYPE_AI;
     }
@@ -82,13 +66,11 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     @NonNull
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        LayoutInflater inflater = LayoutInflater.from(parent.getContext());
-        
         if (viewType == TYPE_USER) {
-            View view = inflater.inflate(R.layout.usermessage, parent, false);
+            View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.usermessage, parent, false);
             return new UserViewHolder(view);
         } else {
-            View view = inflater.inflate(R.layout.airesponse, parent, false);
+            View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.airesponse, parent, false);
             return new AIViewHolder(view);
         }
     }
@@ -98,144 +80,94 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         Message msg = messages.get(position);
 
         if (holder instanceof UserViewHolder) {
-            bindUserMessage((UserViewHolder) holder, msg);
+            ((UserViewHolder) holder).usermessage.setText(msg.getText());
         } else if (holder instanceof AIViewHolder) {
-            bindAIMessage((AIViewHolder) holder, msg, position);
-        }
-    }
+            AIViewHolder aiHolder = (AIViewHolder) holder;
 
-    /**
-     * Optimized user message binding
-     */
-    private void bindUserMessage(UserViewHolder holder, Message message) {
-        holder.usermessage.setText(message.getText());
-    }
+            // Handle empty message state (show dot animation)
+            if (msg.getText().isEmpty() && msg.getThinkingText().isEmpty()) {
+                aiHolder.dotAnimation.setVisibility(View.VISIBLE);
+                aiHolder.responseContainer.setVisibility(View.GONE);
+                aiHolder.thinkingText.setVisibility(View.GONE);
+                aiHolder.totalResponseTime.setVisibility(View.GONE);
+                aiHolder.statsToggleContainer.setVisibility(View.GONE);
+                aiHolder.statsContainer.setVisibility(View.GONE);
+                aiHolder.streamLoader.setVisibility(View.GONE);
+            } else {
+                aiHolder.dotAnimation.setVisibility(View.GONE);
 
-    /**
-     * Optimized AI message binding with reduced complexity
-     */
-    private void bindAIMessage(AIViewHolder holder, Message msg, int position) {
-        // Reset visibility states efficiently
-        resetAIViewHolderState(holder);
+                // Handle thinking text
+                if (!msg.getThinkingText().isEmpty()) {
+                    aiHolder.thinkingText.setVisibility(View.VISIBLE);
+                    aiHolder.thinkingText.setText(msg.getThinkingText());
+                } else {
+                    aiHolder.thinkingText.setVisibility(View.GONE);
+                }
 
-        // Handle empty message state (show dot animation)
-        if (msg.getText().isEmpty() && msg.getThinkingText().isEmpty()) {
-            holder.dotAnimation.setVisibility(View.VISIBLE);
-            return;
-        }
+                // Handle main AI response text
+                if (!msg.getText().isEmpty()) {
+                    aiHolder.responseContainer.setVisibility(View.VISIBLE);
+                    aiHolder.textAI.setVisibility(View.VISIBLE);
+                    markwon.setMarkdown(aiHolder.textAI, msg.getText());
 
-        holder.dotAnimation.setVisibility(View.GONE);
+                    // Add long press listener for the AI response
+                    aiHolder.textAI.setOnLongClickListener(v -> {
+                        ResponseOptionsBottomSheet bottomSheet = ResponseOptionsBottomSheet.newInstance(msg.getText());
+                        bottomSheet.setOnRegenerateListener(() -> {
+                            if (regenerateListener != null) {
+                                regenerateListener.onRegenerate(position);
+                            }
+                        });
+                        // Add a listener for 'Read Aloud'
+                        bottomSheet.setOnReadAloudListener(() -> {
+                            if (readAloudListener != null) {
+                                readAloudListener.onReadAloud(msg.getText());
+                            }
+                        });
+                        bottomSheet.show(((AppCompatActivity) context).getSupportFragmentManager(), "response_options");
+                        return true;
+                    });
 
-        // Handle thinking text
-        if (!msg.getThinkingText().isEmpty()) {
-            holder.thinkingText.setVisibility(View.VISIBLE);
-            holder.thinkingText.setText(msg.getThinkingText());
-        }
+                    // Show response time and stats only when we have the full response
+                    if (msg.getResponseTime() > 0) {
+                        aiHolder.totalResponseTime.setVisibility(View.VISIBLE);
+                        aiHolder.totalResponseTime.setText(String.format("%.1f s", msg.getResponseTime() / 1000.0));
+                        aiHolder.statsToggleContainer.setVisibility(View.VISIBLE);
 
-        // Handle main AI response text
-        if (!msg.getText().isEmpty()) {
-            setupAIResponseText(holder, msg, position);
-            setupResponseMetrics(holder, msg);
-        }
+                        // Set stats container visibility based on the Message object's state
+                        aiHolder.statsContainer.setVisibility(msg.isShowStats() ? View.VISIBLE : View.GONE);
 
-        setupStatsToggle(holder, msg, position);
-    }
+                        if (msg.getFirstTokenTime() > 0) {
+                            aiHolder.firstTokenTime.setText(String.format("%.2f sec", msg.getFirstTokenTime()));
+                            aiHolder.prefillSpeed.setText(String.format("%.2f ", msg.getPrefillSpeed()));
+                            aiHolder.decodeSpeed.setText(String.format("%.2f ", msg.getDecodeSpeed()));
+                            aiHolder.latency.setText(String.format(" %.2f ", msg.getLatency()));
+                            Log.d("Dta","First Token Time: " + msg.getFirstTokenTime() + ", Prefill Speed: " + msg.getPrefillSpeed() + ", Decode Speed: " + msg.getDecodeSpeed() + ", Latency: " + msg.getLatency());
+                        }
+                    } else {
+                        aiHolder.totalResponseTime.setVisibility(View.GONE);
+                        aiHolder.statsToggleContainer.setVisibility(View.GONE);
+                        aiHolder.statsContainer.setVisibility(View.GONE);
+                        aiHolder.streamLoader.setVisibility(View.VISIBLE); // Show loader when streaming
+                    }
+                } else {
+                    aiHolder.responseContainer.setVisibility(View.GONE);
+                    aiHolder.textAI.setVisibility(View.GONE);
+                    aiHolder.totalResponseTime.setVisibility(View.GONE);
+                    aiHolder.statsToggleContainer.setVisibility(View.GONE);
+                    aiHolder.statsContainer.setVisibility(View.GONE);
+                }
 
-    /**
-     * Efficiently reset AI ViewHolder state
-     */
-    private void resetAIViewHolderState(AIViewHolder holder) {
-        holder.dotAnimation.setVisibility(View.GONE);
-        holder.responseContainer.setVisibility(View.GONE);
-        holder.thinkingText.setVisibility(View.GONE);
-        holder.totalResponseTime.setVisibility(View.GONE);
-        holder.statsToggleContainer.setVisibility(View.GONE);
-        holder.statsContainer.setVisibility(View.GONE);
-        holder.streamLoader.setVisibility(View.GONE);
-    }
-
-    /**
-     * Setup AI response text with optimized rendering
-     */
-    private void setupAIResponseText(AIViewHolder holder, Message msg, int position) {
-        holder.responseContainer.setVisibility(View.VISIBLE);
-        holder.textAI.setVisibility(View.VISIBLE);
-        
-        // Use markwon for markdown rendering
-        markwon.setMarkdown(holder.textAI, msg.getText());
-
-        // Set long press listener only once to avoid multiple listeners
-        holder.textAI.setOnLongClickListener(v -> {
-            showResponseOptions(msg.getText(), position);
-            return true;
-        });
-    }
-
-    /**
-     * Setup response metrics display
-     */
-    private void setupResponseMetrics(AIViewHolder holder, Message msg) {
-        if (msg.getResponseTime() > 0) {
-            holder.totalResponseTime.setVisibility(View.VISIBLE);
-            holder.totalResponseTime.setText(String.format("%.1f s", msg.getResponseTime() / 1000.0));
-            holder.statsToggleContainer.setVisibility(View.VISIBLE);
-
-            // Update detailed stats if they exist
-            if (msg.getFirstTokenTime() > 0) {
-                updateDetailedStats(holder, msg);
+                aiHolder.hideStatsButton.setOnClickListener(v -> {
+                    // Toggle the showStats state in the Message object
+                    msg.setShowStats(!msg.isShowStats());
+                    // Update the UI based on the new state
+                    aiHolder.statsContainer.setVisibility(msg.isShowStats() ? View.VISIBLE : View.GONE);
+                    // Notify adapter to rebind this specific item to ensure layout updates smoothly
+                    notifyItemChanged(position);
+                });
             }
-        } else {
-            holder.streamLoader.setVisibility(View.VISIBLE); // Show loader when streaming
         }
-    }
-
-    /**
-     * Update detailed performance statistics
-     */
-    private void updateDetailedStats(AIViewHolder holder, Message msg) {
-        holder.firstTokenTime.setText(String.format("%.2f sec", msg.getFirstTokenTime()));
-        holder.prefillSpeed.setText(String.format("%.2f ", msg.getPrefillSpeed()));
-        holder.decodeSpeed.setText(String.format("%.2f ", msg.getDecodeSpeed()));
-        holder.latency.setText(String.format(" %.2f ", msg.getLatency()));
-        
-        Log.d("MessageAdapter", String.format("Stats - First Token: %.2f, Prefill: %.2f, Decode: %.2f, Latency: %.2f",
-                msg.getFirstTokenTime(), msg.getPrefillSpeed(), msg.getDecodeSpeed(), msg.getLatency()));
-    }
-
-    /**
-     * Setup stats toggle functionality
-     */
-    private void setupStatsToggle(AIViewHolder holder, Message msg, int position) {
-        holder.statsContainer.setVisibility(msg.isShowStats() ? View.VISIBLE : View.GONE);
-        
-        // Set click listener only once to avoid multiple listeners
-        holder.hideStatsButton.setOnClickListener(v -> {
-            msg.setShowStats(!msg.isShowStats());
-            holder.statsContainer.setVisibility(msg.isShowStats() ? View.VISIBLE : View.GONE);
-            // Only notify for this specific item to avoid unnecessary redraws
-            notifyItemChanged(position, "stats_toggle");
-        });
-    }
-
-    /**
-     * Show response options bottom sheet
-     */
-    private void showResponseOptions(String text, int position) {
-        ResponseOptionsBottomSheet bottomSheet = ResponseOptionsBottomSheet.newInstance(text);
-        
-        bottomSheet.setOnRegenerateListener(() -> {
-            if (regenerateListener != null) {
-                regenerateListener.onRegenerate(position);
-            }
-        });
-        
-        bottomSheet.setOnReadAloudListener(() -> {
-            if (readAloudListener != null) {
-                readAloudListener.onReadAloud(text);
-            }
-        });
-        
-        bottomSheet.show(((AppCompatActivity) context).getSupportFragmentManager(), "response_options");
     }
 
     @Override
@@ -243,24 +175,13 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         return messages.size();
     }
 
-    /**
-     * Optimized method to add message with animation
-     */
     public void addMessage(Message message) {
         messages.add(message);
         notifyItemInserted(messages.size() - 1);
     }
 
-    /**
-     * Optimized AI message update with partial payload
-     */
-    public void updateAIMessage(int position, String newTextWithThinking, long responseTime, 
-                               double firstTokenTime, double prefillSpeed, double decodeSpeed, 
-                               double latency, boolean done) {
+    public void updateAIMessage(int position, String newTextWithThinking, long responseTime, double firstTokenTime, double prefillSpeed, double decodeSpeed, double latency, boolean done) {
         if (position >= 0 && position < messages.size()) {
-            Message message = messages.get(position);
-            
-            // Parse thinking text
             String thinkingText = "";
             String mainText = newTextWithThinking;
 
@@ -270,104 +191,21 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 mainText = newTextWithThinking.replace(matcher.group(0), "").trim();
             }
 
-            // Update message data
-            message.setText(mainText);
-            message.setThinkingText(thinkingText);
-            message.setResponseTime(responseTime);
-            message.setFirstTokenTime(firstTokenTime);
-            message.setPrefillSpeed(prefillSpeed);
-            message.setDecodeSpeed(decodeSpeed);
-            message.setLatency(latency);
-            message.setDone(done);
-
-            // Use partial update payload for better performance
-            notifyItemChanged(position, "content_update");
+            messages.get(position).setText(mainText);
+            messages.get(position).setThinkingText(thinkingText);
+            messages.get(position).setResponseTime(responseTime);
+            messages.get(position).setFirstTokenTime(firstTokenTime);
+            messages.get(position).setPrefillSpeed(prefillSpeed);
+            messages.get(position).setDecodeSpeed(decodeSpeed);
+            messages.get(position).setLatency(latency);
+            messages.get(position).setDone(done);
+            // Do not change showStats here, it should be controlled by user interaction
+            notifyItemChanged(position);
         }
     }
 
-    @Override
-    public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position, @NonNull List<Object> payloads) {
-        if (payloads.isEmpty()) {
-            super.onBindViewHolder(holder, position, payloads);
-        } else {
-            // Handle partial updates for better performance
-            for (Object payload : payloads) {
-                if ("content_update".equals(payload) && holder instanceof AIViewHolder) {
-                    Message msg = messages.get(position);
-                    updateAIMessageContent((AIViewHolder) holder, msg);
-                } else if ("stats_toggle".equals(payload) && holder instanceof AIViewHolder) {
-                    Message msg = messages.get(position);
-                    ((AIViewHolder) holder).statsContainer.setVisibility(msg.isShowStats() ? View.VISIBLE : View.GONE);
-                }
-            }
-        }
-    }
-
-    /**
-     * Partial update for AI message content only
-     */
-    private void updateAIMessageContent(AIViewHolder holder, Message msg) {
-        if (!msg.getText().isEmpty()) {
-            markwon.setMarkdown(holder.textAI, msg.getText());
-        }
-        
-        if (!msg.getThinkingText().isEmpty()) {
-            holder.thinkingText.setText(msg.getThinkingText());
-        }
-        
-        setupResponseMetrics(holder, msg);
-    }
-
-    /**
-     * Update messages list using DiffUtil for better performance
-     */
-    public void updateMessages(List<Message> newMessages) {
-        MessageDiffCallback diffCallback = new MessageDiffCallback(this.messages, newMessages);
-        DiffUtil.DiffResult diffResult = DiffUtil.calculateDiff(diffCallback);
-        
-        this.messages = newMessages;
-        diffResult.dispatchUpdatesTo(this);
-    }
-
-    /**
-     * DiffUtil callback for efficient list updates
-     */
-    private static class MessageDiffCallback extends DiffUtil.Callback {
-        private final List<Message> oldList;
-        private final List<Message> newList;
-
-        public MessageDiffCallback(List<Message> oldList, List<Message> newList) {
-            this.oldList = oldList;
-            this.newList = newList;
-        }
-
-        @Override
-        public int getOldListSize() {
-            return oldList.size();
-        }
-
-        @Override
-        public int getNewListSize() {
-            return newList.size();
-        }
-
-        @Override
-        public boolean areItemsTheSame(int oldItemPosition, int newItemPosition) {
-            return oldList.get(oldItemPosition).equals(newList.get(newItemPosition));
-        }
-
-        @Override
-        public boolean areContentsTheSame(int oldItemPosition, int newItemPosition) {
-            Message oldMessage = oldList.get(oldItemPosition);
-            Message newMessage = newList.get(newItemPosition);
-            return oldMessage.getText().equals(newMessage.getText()) &&
-                   oldMessage.getResponseTime() == newMessage.getResponseTime();
-        }
-    }
-
-    // Optimized ViewHolder classes
     static class UserViewHolder extends RecyclerView.ViewHolder {
-        final TextView usermessage;
+        TextView usermessage;
 
         UserViewHolder(View itemView) {
             super(itemView);
@@ -376,19 +214,19 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     static class AIViewHolder extends RecyclerView.ViewHolder {
-        final TextView textAI;
-        final GifImageView dotAnimation;
-        final ProgressBar streamLoader;
-        final LinearLayout responseContainer;
-        final TextView totalResponseTime;
-        final CardView hideStatsButton;
-        final CardView statsToggleContainer;
-        final CardView statsContainer;
-        final TextView firstTokenTime;
-        final TextView prefillSpeed;
-        final TextView decodeSpeed;
-        final TextView latency;
-        final TextView thinkingText;
+        TextView textAI;
+        GifImageView dotAnimation;
+        ProgressBar streamLoader;
+        LinearLayout responseContainer;
+        TextView totalResponseTime;
+        CardView hideStatsButton;
+        CardView statsToggleContainer;
+        CardView statsContainer;
+        TextView firstTokenTime;
+        TextView prefillSpeed;
+        TextView decodeSpeed;
+        TextView latency;
+        TextView thinkingText;
 
         AIViewHolder(View itemView) {
             super(itemView);
