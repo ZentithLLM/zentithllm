@@ -10,10 +10,10 @@ android {
 
     defaultConfig {
         applicationId = "in.nishantapps.zentithllmai"
-        minSdk = 26
+        minSdk = 29
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.5"
+        versionCode = 11
+        versionName = "2.0.1-stable-release"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -153,7 +153,9 @@ dependencies {
     implementation(libs.material)
     implementation(libs.activity)
     implementation(libs.constraintlayout)
-    
+    implementation(libs.firebase.config)
+    implementation(libs.cardview)
+
     // Core library desugaring for better performance
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
     
@@ -210,4 +212,7 @@ dependencies {
     
     // Local JAR files
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
+
+    implementation("com.google.android.gms:play-services-tflite-java:16.1.0")
+    implementation("com.google.android.gms:play-services-tflite-support:16.1.0")
 }

@@ -6,7 +6,7 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    tools:context=".ChatActivity">
+    tools:context=".activities.ChatActivity">
 
 
 
@@ -69,15 +69,15 @@
             android:layout_above="@+id/input_layout">
 
             <ImageView
-                android:id="@+id/imageView2"
-                android:layout_width="150dp"
-                android:layout_height="150dp"
+                android:id="@+id/bg_image"
+                android:layout_width="200dp"
+                android:layout_height="200dp"
                 android:layout_gravity="center"
                 android:alpha="0.2"
                 android:scaleType="centerCrop"
                 android:src="@drawable/background"
                 android:visibility="visible"
-                app:tint="?attr/colorPrimaryContainer" />
+                />
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/recyclerView"
