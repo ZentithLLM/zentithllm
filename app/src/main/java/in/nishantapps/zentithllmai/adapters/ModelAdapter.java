@@ -1,11 +1,10 @@
 package in.nishantapps.zentithllmai.adapters;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.provider.Settings;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -37,8 +36,8 @@ import in.nishantapps.zentithllmai.extras.FileUtils;
 import in.nishantapps.zentithllmai.models.Model;
 
 public class ModelAdapter extends RecyclerView.Adapter<ModelAdapter.ModelViewHolder> {
-    private Context context;
-    private List<Model> modelList;
+    private final Context context;
+    private final List<Model> modelList;
 
     public ModelAdapter(Context context, List<Model> modelList) {
         this.context = context;
@@ -52,6 +51,7 @@ public class ModelAdapter extends RecyclerView.Adapter<ModelAdapter.ModelViewHol
         return new ModelViewHolder(view);
     }
 
+    @SuppressLint("SetTextI18n")
     @Override
     public void onBindViewHolder(@NonNull ModelViewHolder holder, int position) {
         Model model = modelList.get(position);
@@ -168,7 +168,7 @@ public class ModelAdapter extends RecyclerView.Adapter<ModelAdapter.ModelViewHol
             if (model.getIsDownloaded()) {
                 boolean visible = holder.deleteButton.getVisibility() == View.VISIBLE;
                 holder.deleteButton.setVisibility(visible ? View.GONE : View.VISIBLE);
-                holder.setDefaultButton.setVisibility(visible ? View.GONE : View.VISIBLE);
+//                holder.setDefaultButton.setVisibility(visible ? View.GONE : View.VISIBLE);
             }
         });
 
@@ -185,19 +185,25 @@ public class ModelAdapter extends RecyclerView.Adapter<ModelAdapter.ModelViewHol
         });
 
         holder.deleteButton.setOnClickListener(v -> {
-            new MaterialAlertDialogBuilder(context)
-                    .setTitle("Delete Model")
-                    .setMessage("Are you sure you want to delete the model: " + modelName + "? This action cannot be undone.")
-                    .setPositiveButton("Yes", (dialog, id) -> {
-                        String modelDirName1 = modelName.toLowerCase().replace(" ", "-").split("\\.")[0];
-                        File modelDir = new File(context.getFilesDir(), "llms/" + modelDirName1);
-                        boolean deleted = FileUtils.deleteRecursive(modelDir);
-                        Toast.makeText(context,
-                                deleted ? "Deleted: " + modelDirName : "Failed to delete: " + modelDirName,
-                                Toast.LENGTH_SHORT).show();
-                    })
-                    .setNegativeButton("No", (dialog, id) -> dialog.dismiss())
-                    .show();
+            MaterialAlertDialogBuilder materialAlertDialogBuilder = new MaterialAlertDialogBuilder(context);
+            materialAlertDialogBuilder.setTitle("Delete Model");
+            materialAlertDialogBuilder.setMessage("Are you sure you want to delete the model: " + modelName + "? This action cannot be undone.");
+            materialAlertDialogBuilder.setPositiveButton("Yes", (dialog, id) -> {
+                String modelDirName1 = modelName.toLowerCase().replace(" ", "-").split("\\.")[0];
+                File modelDir = new File(context.getFilesDir(), "llms/" + modelDirName1);
+                boolean deleted = FileUtils.deleteRecursive(modelDir);
+                if (deleted) {
+                    model.setIsDownloaded(false);
+                    notifyDataSetChanged();
+                    MaterialAlertDialogBuilder successDialog = new MaterialAlertDialogBuilder(context);
+                    successDialog.setTitle("Success");
+                    successDialog.setMessage("Model " + modelName + " deleted successfully.");
+                    successDialog.setPositiveButton("OK", (dialog1, which) -> dialog1.dismiss());
+                    successDialog.show();
+                }
+            });
+            materialAlertDialogBuilder.setNegativeButton("No", (dialog, id) -> dialog.dismiss());
+            materialAlertDialogBuilder.show();
         });
 
         holder.actionIcon.setOnClickListener(v -> {

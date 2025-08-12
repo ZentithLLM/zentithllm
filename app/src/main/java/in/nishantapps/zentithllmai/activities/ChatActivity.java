@@ -1,14 +1,16 @@
 package in.nishantapps.zentithllmai.activities;
 
-import static android.content.ContentValues.TAG;
-
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.graphics.PorterDuff;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.method.ScrollingMovementMethod;
 import android.text.TextWatcher;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -27,6 +29,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.color.DynamicColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.play.core.appupdate.AppUpdateManager;
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory;
 import com.google.android.play.core.install.model.AppUpdateType;
@@ -66,7 +69,6 @@ import in.nishantapps.zentithllmai.extras.AppStartupInitializer;
 import in.nishantapps.zentithllmai.extras.TTSBottomSheet;
 import in.nishantapps.zentithllmai.models.Message;
 
-import com.nothing.ketchum.Common;
 import com.nothing.ketchum.Glyph;
 import com.nothing.ketchum.GlyphException;
 import com.nothing.ketchum.GlyphFrame;
@@ -83,6 +85,8 @@ public class ChatActivity extends AppCompatActivity implements TextToSpeech.OnIn
     private MessageAdapter adapter;
     private TextView modelName;
     private LinearLayout hintsLayout;
+
+    ImageView bgImg;
 
     private float originalCardRadius;
     private int originalCardMarginLeft;
@@ -108,6 +112,7 @@ public class ChatActivity extends AppCompatActivity implements TextToSpeech.OnIn
     private LlmInferenceSession.LlmInferenceSessionOptions sessionOptions;
 
     private TextToSpeech tts;
+    private ObjectAnimator pulseAnimator;
 
     private TTSBottomSheet ttsBottomSheet;
 
@@ -130,9 +135,82 @@ public class ChatActivity extends AppCompatActivity implements TextToSpeech.OnIn
         //TODO: check if the phone is of nothing brand for gylph to work
         glyphManager = GlyphManager.getInstance(this);
         glyphManager.init(callback);
+        bgImg = findViewById(R.id.bg_image);
+        TypedValue typedValue = new TypedValue();
+        getTheme().resolveAttribute(com.google.android.material.R.attr.colorPrimaryContainer, typedValue, true);
+        int colorPrimaryContainer = typedValue.data;
+        bgImg.setColorFilter(colorPrimaryContainer, PorterDuff.Mode.SRC_ATOP);
 
 
         AppLogger.getInstance().log("Loaded Chat Activity");
+
+        MaterialAlertDialogBuilder dialogBuilder = new MaterialAlertDialogBuilder(this);
+        //alert user that local models are not so accurate may give incorrect results. Check it.
+        //make a elaborate
+
+        dialogBuilder.setTitle("Local Models Warning");
+        dialogBuilder.setMessage("Local models may not be as accurate as cloud-based models and may not work properly. " +
+                "Please use them with caution and verify results independently.");
+        dialogBuilder.setPositiveButton("OK", (dialog, which) ->{
+            SharedPreferences prefs = getSharedPreferences("app_prefs", MODE_PRIVATE);
+            SharedPreferences.Editor editor = prefs.edit();
+            editor.putBoolean("local_model_warning_shown", true);
+            editor.apply();
+            dialog.dismiss();
+        });
+
+
+        //Ask user if they want to send telementary data to improve the app
+        MaterialAlertDialogBuilder telemetryDialogBuilder = new MaterialAlertDialogBuilder(this);
+        telemetryDialogBuilder.setTitle("Telemetry Data");
+        telemetryDialogBuilder.setMessage("Do you want to send telemetry data to help improve the app? " +
+                "This data is anonymous and helps us understand usage patterns.");
+        telemetryDialogBuilder.setPositiveButton("Yes", (dialog, which) -> {
+            // Add in local storage that telemetry is enabled
+            SharedPreferences prefs = getSharedPreferences("app_prefs", MODE_PRIVATE);
+            SharedPreferences.Editor editor = prefs.edit();
+            editor.putBoolean("telemetry_enabled", true);
+            editor.apply();
+            MaterialAlertDialogBuilder thankYouDialog = new MaterialAlertDialogBuilder(ChatActivity.this);
+            thankYouDialog.setTitle("Thank You!");
+            thankYouDialog.setMessage("Thank you for agreeing to send telemetry data. " + "This helps us improve the app and provide better features. No personal data is collected.");
+            thankYouDialog.setPositiveButton("OK", (thankYouDialog1, which1) -> thankYouDialog1.dismiss());
+            thankYouDialog.show();
+
+                            }
+        );
+        telemetryDialogBuilder.setNegativeButton("No", (dialog, which) -> {
+            // Add in local storage that telemetry is disabled
+            SharedPreferences prefs = getSharedPreferences("app_prefs", MODE_PRIVATE);
+            SharedPreferences.Editor editor = prefs.edit();
+            editor.putBoolean("telemetry_enabled", false);
+            editor.apply();
+            MaterialAlertDialogBuilder thankYouDialog = new MaterialAlertDialogBuilder(ChatActivity.this);
+            thankYouDialog.setTitle("Thank You!");
+            thankYouDialog.setMessage("Thank you for using the app. " + "We respect your privacy and will not collect any telemetry data.");
+            thankYouDialog.setPositiveButton("OK", (thankYouDialog1, which1) -> thankYouDialog1.dismiss());
+            thankYouDialog.show();
+        });
+
+        //check if telemetry related is there in shared preferences
+        SharedPreferences prefss = getSharedPreferences("app_prefs", MODE_PRIVATE);
+        boolean telemetryEnabled = prefss.getBoolean("telemetry_enabled", false);
+        if (!telemetryEnabled) {
+            telemetryDialogBuilder.show();
+        }
+
+       //check if user knows about local model warning
+        boolean localModelWarningShown = prefss.getBoolean("local_model_warning_shown", false);
+        if (!localModelWarningShown) {
+            dialogBuilder.show();
+            // Set flag to true after showing the dialog
+            SharedPreferences.Editor editor = prefss.edit();
+            editor.putBoolean("local_model_warning_shown", true);
+            editor.apply();
+        }
+
+
+
         hintsLayout = findViewById(R.id.hintBoxesSection);
         AppLogger.getInstance().init(ChatActivity.this);
         // 📦 Initialize Play Core update manager
@@ -182,7 +260,7 @@ public class ChatActivity extends AppCompatActivity implements TextToSpeech.OnIn
         CardView modelSelectionCard = findViewById(R.id.modelSelectionCard);
         modelStatus = findViewById(R.id.modelStatus);
         modelName = findViewById(R.id.modelName);
-        ImageView backgroundImageView = findViewById(R.id.imageView2);
+        ImageView backgroundImageView = findViewById(R.id.bg_image);
         recyclerView = findViewById(R.id.recyclerView);
 
         prompt.setMovementMethod(new ScrollingMovementMethod());
@@ -349,11 +427,11 @@ public class ChatActivity extends AppCompatActivity implements TextToSpeech.OnIn
             Intent intent = new Intent(ChatActivity.this, ModelSelectionActivity.class);
             startActivity(intent);
         });
-        modelSelectionCard.setOnLongClickListener(v -> {
-            Intent intent = new Intent(ChatActivity.this, LogsActivity.class);
-            startActivity(intent);
-            return true;
-        });
+//        modelSelectionCard.setOnLongClickListener(v -> {
+//            Intent intent = new Intent(ChatActivity.this, LogsActivity.class);
+//            startActivity(intent);
+//            return true;
+//        });
 
         if (hintsLayout != null) {
             for (int i = 0; i < hintsLayout.getChildCount(); i++) {
@@ -466,7 +544,6 @@ public class ChatActivity extends AppCompatActivity implements TextToSpeech.OnIn
                 } catch (Exception e) {
                     isGenerating.set(false);
                     e.printStackTrace();
-                    runOnUiThread(() -> Toast.makeText(ChatActivity.this, "Error generating response: " + e.getMessage(), Toast.LENGTH_LONG).show());
                 }
             });
         });
@@ -491,6 +568,7 @@ public class ChatActivity extends AppCompatActivity implements TextToSpeech.OnIn
     private void loadModel(File modelFile) {
         runOnUiThread(() -> {
             modelStatus.setCardBackgroundColor(getResources().getColor(android.R.color.holo_orange_light));
+            startPulseAnimation(bgImg);
         });
 
         AppStartupInitializer.getBackgroundExecutor().submit(() -> {
@@ -541,6 +619,7 @@ public class ChatActivity extends AppCompatActivity implements TextToSpeech.OnIn
                     isModelReady = true;
                     AppLogger.getInstance().log("Model loaded successfully: " + modelFile.getName());
                     modelStatus.setCardBackgroundColor(getResources().getColor(android.R.color.holo_green_light));
+                    stopPulseAnimation(bgImg);
                 });
 
             } catch (Exception e) {
@@ -649,6 +728,37 @@ public class ChatActivity extends AppCompatActivity implements TextToSpeech.OnIn
             }
         };
         helpSessionRef.child("chat").addValueEventListener(helpChatListener);
+    }
+
+    private void startPulseAnimation(ImageView imageView) {
+        // Remove any existing tint
+        imageView.clearColorFilter();
+        TypedValue typedValue = new TypedValue();
+        getTheme().resolveAttribute(com.google.android.material.R.color.mtrl_btn_transparent_bg_color, typedValue, true);
+        int colorPrimaryContainer = typedValue.data;
+        imageView.setColorFilter(colorPrimaryContainer, PorterDuff.Mode.SRC_ATOP);
+        // Start pulsing alpha animation
+        pulseAnimator = ObjectAnimator.ofFloat(imageView, View.ALPHA, 0.2f, 1.0f);
+        pulseAnimator.setDuration(1000);
+        pulseAnimator.setRepeatMode(ValueAnimator.REVERSE);
+        pulseAnimator.setRepeatCount(ValueAnimator.INFINITE);
+        pulseAnimator.start();
+    }
+
+    private void stopPulseAnimation(ImageView imageView) {
+        if (pulseAnimator != null) {
+            pulseAnimator.cancel();
+            pulseAnimator = null;
+        }
+
+        // Apply colorPrimaryContainer tint
+        TypedValue typedValue = new TypedValue();
+        getTheme().resolveAttribute(com.google.android.material.R.attr.colorPrimaryContainer, typedValue, true);
+        int colorPrimaryContainer = typedValue.data;
+        imageView.setColorFilter(colorPrimaryContainer, PorterDuff.Mode.SRC_ATOP);
+
+        // Reset alpha
+        imageView.setAlpha(1.0f);
     }
 
     // Returns the user prompt corresponding to a given AI response
