@@ -20,6 +20,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
 import com.google.android.material.loadingindicator.LoadingIndicator;
+import com.google.firebase.analytics.FirebaseAnalytics;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.gson.Gson;
@@ -69,7 +70,7 @@ public class ModelSelectionActivity extends AppCompatActivity {
         firestore = FirebaseFirestore.getInstance();
         loadModelsFromFirestore();
         AppLogger.getInstance().log("Loading models from Firestore");
-
+        FirebaseAnalytics mFirebaseAnalytics = FirebaseAnalytics.getInstance(this);
         try {
             loadFromStorage();
             Log.i("ModelSelectionActivity", "Models loaded from storage successfully.");

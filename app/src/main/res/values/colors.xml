@@ -3,4 +3,9 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <color name="text_color">#FF000000</color>
+
+    <color name="bg_new">#E8D6D6</color>
+    <color name="textarea_bg">#D2C5C5</color>
+    <color name="select_model_bg">#FFFFFFFF</color>"
+
 </resources>

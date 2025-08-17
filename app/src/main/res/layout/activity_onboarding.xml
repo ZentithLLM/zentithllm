@@ -41,21 +41,25 @@
 
         <Button
             android:id="@+id/skipButton"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_margin="10dp"
             android:layout_weight="1"
             android:text="Skip"
-            android:textColor="?attr/colorOnSurface"
-            style="@style/Widget.MaterialComponents.Button.TextButton" />
+            android:textColor="?attr/colorOnSurface" />
 
         <Button
             android:id="@+id/nextButton"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_margin="10dp"
             android:layout_weight="1"
+            android:background="@android:color/holo_orange_light"
+            android:backgroundTint="@android:color/holo_orange_light"
             android:text="Next"
             android:textColor="?attr/colorOnSurface"
-            style="@style/Widget.MaterialComponents.Button.TextButton"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />
 

@@ -1,10 +1,6 @@
 package in.nishantapps.zentithllmai.adapters;
 
-import static android.content.ContentValues.TAG;
-
 import android.content.Context;
-import android.os.Handler;
-import android.os.Looper;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -19,7 +15,6 @@ import androidx.cardview.widget.CardView;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -34,6 +29,7 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private List<Message> messages;
     private static final int TYPE_USER = 0;
     private static final int TYPE_AI = 1;
+    public static final String PAYLOAD_TEXT_UPDATE = "PAYLOAD_TEXT_UPDATE";
 
     private Context context;
     private Markwon markwon;
@@ -53,13 +49,6 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         this.context = context;
         this.messages = messages;
         this.markwon = Markwon.create(context);
-        setHasStableIds(true);
-    }
-
-    @Override
-    public long getItemId(int position) {
-        Message message = messages.get(position);
-        return message.getId();
     }
 
     public void setOnRegenerateListener(OnRegenerateListener listener) {
@@ -96,68 +85,37 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         } else if (holder instanceof AIViewHolder) {
             AIViewHolder aiHolder = (AIViewHolder) holder;
 
-            if (holder.isRecyclable()) {
-                aiHolder.stopTyping();
-                aiHolder.textAI.setText("");
-                aiHolder.textAI.setVisibility(View.GONE);
-            }
-
-            boolean hasMainText = !msg.getText().isEmpty();
+            boolean isInitialLoading = msg.getText().isEmpty() && msg.getThinkingText().isEmpty();
             boolean hasThinkingText = !msg.getThinkingText().isEmpty();
-            boolean isMessageDone = msg.isDone();
+            boolean hasMainText = !msg.getText().isEmpty();
+            boolean isResponseComplete = msg.getResponseTime() > 0;
 
-            if (hasThinkingText) {
+            // Manage dot animation (initial loading state)
+            aiHolder.dotAnimation.setVisibility(isInitialLoading ? View.VISIBLE : View.GONE);
+
+            // Manage thinking text
+            if (!isInitialLoading && hasThinkingText) { // Show thinking text only if not in initial loading
                 aiHolder.thinkingText.setText(msg.getThinkingText());
                 aiHolder.thinkingText.setVisibility(View.VISIBLE);
             } else {
                 aiHolder.thinkingText.setVisibility(View.GONE);
             }
 
+            // Manage main response container and its contents
             if (hasMainText) {
-                aiHolder.dotAnimation.setVisibility(View.GONE);
                 aiHolder.responseContainer.setVisibility(View.VISIBLE);
+                aiHolder.textAI.setVisibility(View.VISIBLE);
+                markwon.setMarkdown(aiHolder.textAI, msg.getText());
 
-                if (!msg.isAnimationComplete() || !msg.getLastAnimatedText().equals(msg.getText())) {
-                    aiHolder.animateText(msg.getText(), markwon, msg);
-                } else {
-                    markwon.setMarkdown(aiHolder.textAI, msg.getText());
-                    aiHolder.textAI.setVisibility(View.VISIBLE);
-                }
-            } else {
-                aiHolder.animateText(null, markwon, msg);
-                aiHolder.responseContainer.setVisibility(View.GONE);
-
-                if (isMessageDone) {
-                    aiHolder.dotAnimation.setVisibility(View.GONE);
-                    aiHolder.streamLoader.setVisibility(View.GONE);
-                } else {
-                    if (hasThinkingText) {
-                        aiHolder.dotAnimation.setVisibility(View.GONE);
-                        aiHolder.streamLoader.setVisibility(View.VISIBLE);
-                    } else {
-                        aiHolder.dotAnimation.setVisibility(View.VISIBLE);
-                        aiHolder.streamLoader.setVisibility(View.GONE);
-                    }
-                }
-            }
-
-            if (hasMainText && isMessageDone && msg.getResponseTime() > 0) {
-                aiHolder.totalResponseTime.setVisibility(View.VISIBLE);
-                aiHolder.totalResponseTime.setText(String.format("%.1f s", msg.getResponseTime() / 1000.0));
-                aiHolder.statsToggleContainer.setVisibility(View.VISIBLE);
-                aiHolder.statsContainer.setVisibility(msg.isShowStats() ? View.VISIBLE : View.GONE);
-
-                if (msg.getFirstTokenTime() > 0) {
-                    aiHolder.firstTokenTime.setText(String.format("%.2f sec", msg.getFirstTokenTime()));
-                    aiHolder.prefillSpeed.setText(String.format("%.2f ", msg.getPrefillSpeed()));
-                    aiHolder.decodeSpeed.setText(String.format("%.2f ", msg.getDecodeSpeed()));
-                    aiHolder.latency.setText(String.format(" %.2f ", msg.getLatency()));
-                }
                 aiHolder.textAI.setOnLongClickListener(v -> {
                     ResponseOptionsBottomSheet bottomSheet = ResponseOptionsBottomSheet.newInstance(msg.getText());
                     bottomSheet.setOnRegenerateListener(() -> {
                         if (regenerateListener != null) {
-                            regenerateListener.onRegenerate(holder.getBindingAdapterPosition());
+                            // Use holder.getAdapterPosition() to get current position safely
+                            int currentPosition = holder.getAdapterPosition();
+                            if (currentPosition != RecyclerView.NO_POSITION) {
+                                regenerateListener.onRegenerate(currentPosition);
+                            }
                         }
                     });
                     bottomSheet.setOnReadAloudListener(() -> {
@@ -168,47 +126,60 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     bottomSheet.show(((AppCompatActivity) context).getSupportFragmentManager(), "response_options");
                     return true;
                 });
+
+                if (isResponseComplete) {
+                    // Response is complete, show stats summary, hide loader
+                    aiHolder.totalResponseTime.setText(String.format("%.1f s", msg.getResponseTime() / 1000.0));
+                    aiHolder.totalResponseTime.setVisibility(View.VISIBLE);
+
+                    aiHolder.statsToggleContainer.setVisibility(View.VISIBLE);
+                    aiHolder.statsContainer.setVisibility(msg.isShowStats() ? View.VISIBLE : View.GONE);
+
+                    if (msg.isShowStats() && msg.getFirstTokenTime() > 0) {
+                        aiHolder.firstTokenTime.setText(String.format("%.2f sec", msg.getFirstTokenTime()));
+                        aiHolder.prefillSpeed.setText(String.format("%.2f t/s", msg.getPrefillSpeed()));
+                        aiHolder.decodeSpeed.setText(String.format("%.2f t/s", msg.getDecodeSpeed()));
+                        aiHolder.latency.setText(String.format("%.2f ms", msg.getLatency()));
+                        Log.d("Dta","First Token Time: " + msg.getFirstTokenTime() + ", Prefill Speed: " + msg.getPrefillSpeed() + ", Decode Speed: " + msg.getDecodeSpeed() + ", Latency: " + msg.getLatency());
+                    } else if (!msg.isShowStats() || msg.getFirstTokenTime() <= 0) {
+                        // Clear stats text if not shown or not available, to prevent stale data
+                        aiHolder.firstTokenTime.setText("");
+                        aiHolder.prefillSpeed.setText("");
+                        aiHolder.decodeSpeed.setText("");
+                        aiHolder.latency.setText("");
+                    }
+
+                    aiHolder.streamLoader.setVisibility(View.GONE);
+                } else {
+                    // Response is streaming or hasn\'t fully processed, show loader, hide stats summary
+                    aiHolder.totalResponseTime.setVisibility(View.GONE);
+                    aiHolder.statsToggleContainer.setVisibility(View.GONE);
+                    aiHolder.statsContainer.setVisibility(View.GONE);
+                    aiHolder.streamLoader.setVisibility(View.VISIBLE);
+                }
             } else {
+                // No main text (could be initial loading, or just thinking text, or cleared state)
+                aiHolder.responseContainer.setVisibility(View.GONE);
+                aiHolder.textAI.setVisibility(View.GONE); // textAI is likely inside responseContainer
+
+                // Hide all elements that depend on main text or completed response
                 aiHolder.totalResponseTime.setVisibility(View.GONE);
                 aiHolder.statsToggleContainer.setVisibility(View.GONE);
                 aiHolder.statsContainer.setVisibility(View.GONE);
-                if (hasMainText) {
-                    aiHolder.textAI.setOnLongClickListener(v -> {
-                        ResponseOptionsBottomSheet bottomSheet = ResponseOptionsBottomSheet.newInstance(msg.getText());
-                        bottomSheet.setOnRegenerateListener(() -> {
-                            if (regenerateListener != null) {
-                                regenerateListener.onRegenerate(holder.getBindingAdapterPosition());
-                            }
-                        });
-                        bottomSheet.setOnReadAloudListener(() -> {
-                            if (readAloudListener != null) {
-                                readAloudListener.onReadAloud(msg.getText());
-                            }
-                        });
-                        bottomSheet.show(((AppCompatActivity) context).getSupportFragmentManager(), "response_options");
-                        return true;
-                    });
-                } else {
-                    aiHolder.textAI.setOnLongClickListener(null);
-                }
+                aiHolder.streamLoader.setVisibility(View.GONE); // Ensure loader is hidden if no main text
             }
 
+            // Manage hide/show stats button listener
+            // Ensure this button is only visible when appropriate (e.g., when statsToggleContainer is visible)
+            aiHolder.hideStatsButton.setVisibility(aiHolder.statsToggleContainer.getVisibility());
             aiHolder.hideStatsButton.setOnClickListener(v -> {
                 msg.setShowStats(!msg.isShowStats());
-                notifyItemChanged(holder.getBindingAdapterPosition());
+                // Use holder.getAdapterPosition() to get current position safely
+                int currentPosition = holder.getAdapterPosition();
+                if (currentPosition != RecyclerView.NO_POSITION) {
+                    notifyItemChanged(currentPosition);
+                }
             });
-        }
-    }
-
-    @Override
-    public void onViewRecycled(@NonNull RecyclerView.ViewHolder holder) {
-        super.onViewRecycled(holder);
-        if (holder instanceof AIViewHolder) {
-            ((AIViewHolder) holder).stopTyping();
-            ((AIViewHolder) holder).textAI.setText("");
-            ((AIViewHolder) holder).textAI.setVisibility(View.GONE);
-            ((AIViewHolder) holder).thinkingText.setText("");
-            ((AIViewHolder) holder).thinkingText.setVisibility(View.GONE);
         }
     }
 
@@ -224,6 +195,11 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     public void updateAIMessage(int position, String newTextWithThinking, long responseTime, double firstTokenTime, double prefillSpeed, double decodeSpeed, double latency, boolean done) {
         if (position >= 0 && position < messages.size()) {
+            Message msg = messages.get(position);
+            String oldText = msg.getText();
+            String oldThinkingText = msg.getThinkingText();
+            boolean wasDone = msg.isDone();
+
             String thinkingText = "";
             String mainText = newTextWithThinking;
 
@@ -233,16 +209,25 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 mainText = newTextWithThinking.replace(matcher.group(0), "").trim();
             }
 
-            Message currentMessage = messages.get(position);
-            currentMessage.setText(mainText);
-            currentMessage.setThinkingText(thinkingText);
-            currentMessage.setResponseTime(responseTime);
-            currentMessage.setFirstTokenTime(firstTokenTime);
-            currentMessage.setPrefillSpeed(prefillSpeed);
-            currentMessage.setDecodeSpeed(decodeSpeed);
-            currentMessage.setLatency(latency);
-            currentMessage.setDone(done);
-            notifyItemChanged(position);
+            msg.setText(mainText);
+            msg.setThinkingText(thinkingText);
+            msg.setResponseTime(responseTime);
+            msg.setFirstTokenTime(firstTokenTime);
+            msg.setPrefillSpeed(prefillSpeed);
+            msg.setDecodeSpeed(decodeSpeed);
+            msg.setLatency(latency);
+            msg.setDone(done);
+
+            // Determine if this is a minor text update or a more significant state change
+            boolean significantChange = done != wasDone || // Response completion status changed
+                                        (oldText.isEmpty() && !mainText.isEmpty()) || // Main text just appeared
+                                        (!oldThinkingText.isEmpty() && thinkingText.isEmpty()); // Thinking text just disappeared
+
+            if (significantChange) {
+                notifyItemChanged(position);
+            } else {
+                notifyItemChanged(position, PAYLOAD_TEXT_UPDATE);
+            }
         }
     }
 
@@ -270,12 +255,6 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         TextView latency;
         TextView thinkingText;
 
-        private Handler animationHandler = new Handler(Looper.getMainLooper());
-        private Runnable typingRunnable;
-        private int currentCharIndex;
-        private static final long CHARACTER_DELAY = 30;
-        private Markwon localMarkwonInstance;
-
         AIViewHolder(View itemView) {
             super(itemView);
             textAI = itemView.findViewById(R.id.airesponse);
@@ -292,66 +271,5 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             latency = itemView.findViewById(R.id.latency);
             thinkingText = itemView.findViewById(R.id.thinkingText);
         }
-
-        public void animateText(final String newText, Markwon markwon, Message message) {
-            // Cancel any old animation
-            stopTyping();
-
-            // If nothing new or animation already done, just set the text instantly
-            if (newText == null || newText.isEmpty()) {
-                message.setLastAnimatedText(null);
-                message.setAnimationComplete(false);
-                textAI.setText("");
-                textAI.setVisibility(View.GONE);
-                return;
-            }
-
-            // Prevent restarting animation if already completed with same text
-            if (message.isAnimationComplete() && newText.equals(message.getLastAnimatedText())) {
-                textAI.setVisibility(View.VISIBLE);
-                markwon.setMarkdown(textAI, newText);
-                return;
-            }
-
-            message.setLastAnimatedText(newText);
-            message.setAnimationComplete(false);
-            currentCharIndex = 0;
-            localMarkwonInstance = markwon;
-
-            textAI.setText("");
-            textAI.setVisibility(View.VISIBLE);
-
-            typingRunnable = new Runnable() {
-                @Override
-                public void run() {
-                    if (currentCharIndex < newText.length()) {
-                        String partialText = newText.substring(0, currentCharIndex + 1);
-                        if (localMarkwonInstance != null) {
-                            localMarkwonInstance.setMarkdown(textAI, partialText);
-                        } else {
-                            textAI.setText(partialText);
-                        }
-                        currentCharIndex++;
-                        animationHandler.postDelayed(this, CHARACTER_DELAY);
-                    } else {
-                        // Final render
-                        if (localMarkwonInstance != null) {
-                            localMarkwonInstance.setMarkdown(textAI, newText);
-                        }
-                        message.setAnimationComplete(true);
-                        typingRunnable = null;
-                    }
-                }
-            };
-            animationHandler.postDelayed(typingRunnable, CHARACTER_DELAY);
-        }
-
-        public void stopTyping() {
-            if (typingRunnable != null) {
-                animationHandler.removeCallbacksAndMessages(null);
-                typingRunnable = null;
-            }
-        }
-
     }
 }

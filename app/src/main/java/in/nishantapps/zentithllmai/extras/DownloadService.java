@@ -3,6 +3,7 @@ package in.nishantapps.zentithllmai.extras;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Notification;
+import android.app.PendingIntent; // Added import
 import android.app.Service;
 import android.content.ComponentName;
 import android.content.Context;
@@ -33,6 +34,7 @@ import javax.net.ssl.HttpsURLConnection;
 
 import in.nishantapps.zentithllmai.activities.ChatActivity;
 import in.nishantapps.zentithllmai.activities.ModelSelectionActivity;
+import in.nishantapps.zentithllmai.activities.NewUIActivity;
 import in.nishantapps.zentithllmai.models.Model;
 
 // Glyph imports
@@ -94,6 +96,11 @@ public class DownloadService extends Service {
 
         Model model = new Model(modelImage, modelName, modelCompany, modelSize, modelDownloadUrl, true);
         AppLogger.getInstance().log("Model info: "+ model.toString() );
+
+        // Create an Intent for the activity you want to start
+        Intent notificationIntent = new Intent(this, ChatActivity.class); // Assuming ChatActivity
+        PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, notificationIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
         if (!isDownloading) {
             AppLogger.getInstance().log("Starting download for.: " + fileName);
             NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
@@ -103,7 +110,8 @@ public class DownloadService extends Service {
                     .setPriority(NotificationCompat.PRIORITY_LOW)
                     .setOngoing(true)
                     .setOnlyAlertOnce(true)
-                    .setProgress(100, 0, true); // Indeterminate progress
+                    .setProgress(100, 0, true) // Indeterminate progress
+                    .setContentIntent(pendingIntent); // Added PendingIntent
             startForeground(NOTIFICATION_ID, builder.build());
             AppStartupInitializer.getBackgroundExecutor().submit(() -> downloadFile(fileName, fileUrls, model));
         }
@@ -281,6 +289,11 @@ public class DownloadService extends Service {
         try {
             createNotificationChannel();
             Log.i("DownloadService", "Starting download for: " + fileName);
+
+            // Create an Intent for the activity you want to start
+            Intent notificationIntent = new Intent(this, ChatActivity.class); // Assuming ChatActivity
+            PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, notificationIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
             NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
                     .setContentTitle("Downloading " + model.getModelName())
                     .setContentText("Preparing download...")
@@ -288,7 +301,8 @@ public class DownloadService extends Service {
                     .setPriority(NotificationCompat.PRIORITY_LOW)
                     .setOngoing(true)
                     .setOnlyAlertOnce(true)
-                    .setProgress(100, 0, true); // Indeterminate progress
+                    .setProgress(100, 0, true) // Indeterminate progress
+                    .setContentIntent(pendingIntent); // Added PendingIntent
             startForeground(NOTIFICATION_ID, builder.build());
             AppLogger.getInstance().log("Notification started for download");
 
@@ -378,11 +392,13 @@ public class DownloadService extends Service {
                                     progress,
                                     formatSpeed(speed),
                                     formatTimeRemaining(timeRemaining)));
+                    // Ensure PendingIntent is set for updated notifications too
+                    builder.setContentIntent(pendingIntent);
                     NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
                     manager.notify(NOTIFICATION_ID, builder.build());
                 }
                 if (currentTime - lastSpeedUpdate >= 1000) {
-                    updateProgress();
+                    updateProgress(); // This will call updateNotification which also needs the PendingIntent
                     lastSpeedUpdate = currentTime;
                     bytesSinceLastUpdate = 0;
                 }
@@ -398,12 +414,14 @@ public class DownloadService extends Service {
                     .setContentText(fileName + " downloaded")
                     .setProgress(0, 0, false)
                     .setOngoing(false)
+                    .setContentIntent(pendingIntent) // Add PendingIntent to final notification
                     .setSmallIcon(android.R.drawable.stat_sys_download_done);
             Log.i("DownloadService", "Download complete: " + outFile.getAbsolutePath());
             NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             manager.notify(NOTIFICATION_ID, builder.build());
             saveModelInfo(model);
-            Intent intent = new Intent(this, ModelSelectionActivity.class);
+            Intent intent = new Intent(this, NewUIActivity.class);
+            intent.putExtra("action", "downloaded_model_popup");
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK); // ✅ FIXED
             startActivity(intent);
             stopForeground(false);
@@ -420,11 +438,17 @@ public class DownloadService extends Service {
     private void notifyAlreadyExists(String fileName, Model model) {
         Log.i("DownloadService", "File already exists.");
         AppLogger.getInstance().log("File already exists: " + fileName);
+
+        Intent notificationIntent = new Intent(this, ChatActivity.class); // Assuming ChatActivity
+        notificationIntent.putExtra("modelName", model.getModelName().replace(" ", "-"));
+        PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, notificationIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
         Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setContentTitle("Download Skipped")
                 .setContentText(fileName + " already exists.")
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setContentIntent(pendingIntent) // Added PendingIntent
                 .build();
 
         NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
@@ -518,7 +542,7 @@ public class DownloadService extends Service {
         long timeDiff = currentTime - lastUpdateTime;
         long bytesDiff = downloadedBytes - lastDownloadedBytes;
         double currentSpeed = 0;
-        if (timeDiff >= 100) {
+        if (timeDiff >= 100) { // Ensure timeDiff is not zero
             currentSpeed = (bytesDiff * 1000.0) / timeDiff;
         }
         long timeRemaining = -1;
@@ -541,6 +565,11 @@ public class DownloadService extends Service {
                 formatSpeed(currentSpeed),
                 formatTimeRemaining(timeRemaining)
         );
+        // Ensure PendingIntent is set for notifications from updateProgress
+        Intent notificationIntent = new Intent(this, ChatActivity.class); // Assuming ChatActivity
+        PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, notificationIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        builder.setContentIntent(pendingIntent);
+
         startForeground(NOTIFICATION_ID, builder.build());
         Intent progressIntent = new Intent(ACTION_PROGRESS);
         progressIntent.putExtra(EXTRA_PROGRESS, progress);
@@ -586,11 +615,18 @@ public class DownloadService extends Service {
     }
 
     private NotificationCompat.Builder updateNotification(String message, int progress, String speed, String timeRemaining) {
+         // The PendingIntent should be created and set where this method is called,
+         // or passed as a parameter if it needs to be dynamic.
+         // For simplicity, we'll assume ChatActivity for now and create it here.
+        Intent notificationIntent = new Intent(this, ChatActivity.class);
+        PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, notificationIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.stat_sys_download)
                 .setContentTitle("Downloading Model")
                 .setContentText(String.format("%s • %s • %s", message, speed, timeRemaining))
                 .setProgress(100, progress, false)
+                .setContentIntent(pendingIntent) // Added PendingIntent
                 .setPriority(NotificationCompat.PRIORITY_LOW);
         return builder;
     }

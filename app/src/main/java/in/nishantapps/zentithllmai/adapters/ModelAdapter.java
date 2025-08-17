@@ -32,6 +32,7 @@ import java.util.Map;
 import in.nishantapps.zentithllmai.R;
 import in.nishantapps.zentithllmai.activities.ChatActivity;
 import in.nishantapps.zentithllmai.activities.DownloadActivity;
+import in.nishantapps.zentithllmai.activities.NewUIActivity;
 import in.nishantapps.zentithllmai.extras.FileUtils;
 import in.nishantapps.zentithllmai.models.Model;
 
@@ -208,7 +209,7 @@ public class ModelAdapter extends RecyclerView.Adapter<ModelAdapter.ModelViewHol
 
         holder.actionIcon.setOnClickListener(v -> {
             if (model.getIsDownloaded()) {
-                Intent intent = new Intent(context, ChatActivity.class);
+                Intent intent = new Intent(context, NewUIActivity.class);
                 intent.putExtra("modelName", modelName.replace(" ", "-"));
                 String modelFileName = (!modelDownloadUrl.isEmpty() && modelDownloadUrl.contains("/"))
                         ? modelDownloadUrl.substring(modelDownloadUrl.lastIndexOf('/') + 1)

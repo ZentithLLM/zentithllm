@@ -34,6 +34,7 @@ import com.google.android.play.core.appupdate.AppUpdateManager;
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory;
 import com.google.android.play.core.install.model.AppUpdateType;
 import com.google.android.play.core.install.model.UpdateAvailability;
+import com.google.firebase.analytics.FirebaseAnalytics;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
@@ -85,6 +86,8 @@ public class ChatActivity extends AppCompatActivity implements TextToSpeech.OnIn
     private MessageAdapter adapter;
     private TextView modelName;
     private LinearLayout hintsLayout;
+
+    private FirebaseAnalytics mFirebaseAnalytics;
 
     ImageView bgImg;
 
@@ -158,6 +161,8 @@ public class ChatActivity extends AppCompatActivity implements TextToSpeech.OnIn
             editor.apply();
             dialog.dismiss();
         });
+
+        mFirebaseAnalytics = FirebaseAnalytics.getInstance(this);
 
 
         //Ask user if they want to send telementary data to improve the app
@@ -958,10 +963,12 @@ public class ChatActivity extends AppCompatActivity implements TextToSpeech.OnIn
         runOnUiThread(() -> {
             messages.clear();
             adapter.notifyDataSetChanged();
+
             recyclerView.scrollToPosition(0);
             if (prompt != null) {
                 prompt.setText("");
             }
+
             AppLogger.getInstance().log("Chat cleared");
         });
     }
