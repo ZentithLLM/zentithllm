@@ -27,6 +27,7 @@ import in.nishantapps.zentithllmai.extras.AppLogger;
 import in.nishantapps.zentithllmai.extras.DownloadService;
 
 // Glyph SDK imports
+import com.google.firebase.analytics.FirebaseAnalytics;
 import com.nothing.ketchum.Common;
 import com.nothing.ketchum.Glyph;
 import com.nothing.ketchum.GlyphException;
@@ -84,6 +85,7 @@ public class DownloadActivity extends AppCompatActivity {
         sizeLeftText = findViewById(R.id.sizeLeftText);
         timeRemainingText = findViewById(R.id.timeRemainingText);
 
+        FirebaseAnalytics mFirebaseAnalytics = FirebaseAnalytics.getInstance(this);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                         != PackageManager.PERMISSION_GRANTED) {

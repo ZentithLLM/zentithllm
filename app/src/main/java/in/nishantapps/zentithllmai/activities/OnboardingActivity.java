@@ -12,6 +12,7 @@ import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
+import com.google.firebase.analytics.FirebaseAnalytics;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,7 +40,7 @@ public class OnboardingActivity extends AppCompatActivity {
         Trace.beginSection("OnboardingActivity.onCreate");
         
         super.onCreate(savedInstanceState);
-        
+        FirebaseAnalytics mFirebaseAnalytics = FirebaseAnalytics.getInstance(this);
         try {
             // Quick check for onboarding completion - do this first
             SharedPreferences prefs = getSharedPreferences("app_prefs", MODE_PRIVATE);

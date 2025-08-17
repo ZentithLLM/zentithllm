@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.google.gms.google.services)
     alias(libs.plugins.google.firebase.firebase.perf)
+    alias(libs.plugins.google.firebase.crashlytics)
 }
 
 android {
@@ -53,10 +54,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             isDebuggable = false
-            
-            // Startup optimizations for release
             isProfileable = true
-            
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -155,6 +153,8 @@ dependencies {
     implementation(libs.constraintlayout)
     implementation(libs.firebase.config)
     implementation(libs.cardview)
+    implementation(libs.recyclerview)
+    implementation(libs.firebase.crashlytics)
 
     // Core library desugaring for better performance
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")

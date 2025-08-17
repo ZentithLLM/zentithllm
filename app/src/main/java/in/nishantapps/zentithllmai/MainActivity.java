@@ -17,6 +17,7 @@ import com.google.firebase.remoteconfig.FirebaseRemoteConfig;
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings;
 
 import in.nishantapps.zentithllmai.activities.ChatActivity;
+import in.nishantapps.zentithllmai.activities.NewUIActivity;
 import in.nishantapps.zentithllmai.extras.TermsBottomSheetDialog;
 
 public class MainActivity extends AppCompatActivity {
@@ -98,7 +99,7 @@ public class MainActivity extends AppCompatActivity {
     private void proceedToChatActivity() {
         Handler handler = new Handler();
         handler.postDelayed(() -> {
-            Intent intent = new Intent(MainActivity.this, ChatActivity.class);
+            Intent intent = new Intent(MainActivity.this, NewUIActivity.class);
             startActivity(intent);
             finish();
         }, 5000);
