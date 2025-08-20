@@ -34,3 +34,10 @@
 -dontwarn com.google.protobuf.ProtoField
 -dontwarn com.google.protobuf.ProtoPresenceBits
 -dontwarn com.google.protobuf.ProtoPresenceCheckedField
+
+# --- Firestore models ---
+-keepclassmembers class in.nishantapps.zentithllmai.models.** {
+    public <init>();
+    public *;
+}
+
