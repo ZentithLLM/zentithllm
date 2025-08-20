@@ -115,6 +115,7 @@ public class ChatActivity extends AppCompatActivity implements TextToSpeech.OnIn
     private LlmInferenceSession.LlmInferenceSessionOptions sessionOptions;
 
     private TextToSpeech tts;
+
     private ObjectAnimator pulseAnimator;
 
     private TTSBottomSheet ttsBottomSheet;
@@ -130,6 +131,10 @@ public class ChatActivity extends AppCompatActivity implements TextToSpeech.OnIn
         DynamicColors.applyToActivityIfAvailable(this);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_chat);
+
+        Intent in = new Intent(ChatActivity.this, NewUIActivity.class);
+        startActivity(in);
+        finishAffinity();
 
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
