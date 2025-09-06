@@ -61,7 +61,7 @@ public class ModelSelectionActivity extends AppCompatActivity {
         recyclerView = findViewById(R.id.modelList);
         modelList = new ArrayList<>();
         adapter = new ModelAdapter(this, modelList);
-        loadingIndicator = findViewById(R.id.loadingModelsIndicator);
+        loadingIndicator = findViewById(R.id.loadingModelsProgression);
         errorText = findViewById(R.id.errorText);
 
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
@@ -146,7 +146,12 @@ public class ModelSelectionActivity extends AppCompatActivity {
                                         if (jsonContent.trim().isEmpty()) continue;
                                         Gson gson = new Gson();
                                         Model model = gson.fromJson(jsonContent, Model.class);
-                                        storageModels.add(model);
+                                        if(model.getModelName() != "unknown" || model.getModelName() != null) {
+                                            storageModels.add(model);
+                                        }else{
+                                            return;
+                                        }
+
                                         AppLogger.getInstance().log("Loaded model from storage: " + model.getModelName());
                                     } catch (Exception e) {
                                         AppLogger.getInstance().log("Error reading model_info.json: " + e.getMessage());

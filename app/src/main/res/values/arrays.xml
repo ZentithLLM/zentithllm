@@ -1,3 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string-array name="font_options">
+        <item>Roboto</item>
+        <item>Inter</item>
+        <item>Open Sans</item>
+        <item>Lato</item>
+    </string-array>
 </resources>

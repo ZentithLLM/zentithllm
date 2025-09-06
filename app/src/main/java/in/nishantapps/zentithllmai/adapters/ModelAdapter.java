@@ -217,14 +217,14 @@ public class ModelAdapter extends RecyclerView.Adapter<ModelAdapter.ModelViewHol
                 intent.putExtra("modelFileName", modelFileName);
                 context.startActivity(intent);
             } else {
-                Intent intent = new Intent(context, DownloadActivity.class);
-                intent.putExtra("url", modelDownloadUrl);
-                intent.putExtra("fileName", modelName.toLowerCase().replace(" ", "-") + ".task");
-                intent.putExtra("modelName", modelName);
-                intent.putExtra("modelImage", modelImage);
-                intent.putExtra("modelCompany", modelCompany);
-                intent.putExtra("modelSize", modelSize);
-                intent.putExtra("modelDownloadUrl", modelDownloadUrl);
+                Intent intent = new Intent(context, NewUIActivity.class);
+                intent.putExtra("model_url", modelDownloadUrl);
+                intent.putExtra("model_fileName", modelName.toLowerCase().replace(" ", "-") + ".task");
+                intent.putExtra("model_modelName", modelName);
+                intent.putExtra("model_modelImage", modelImage);
+                intent.putExtra("model_modelCompany", modelCompany);
+                intent.putExtra("model_modelSize", modelSize);
+                intent.putExtra("model_modelDownloadUrl", modelDownloadUrl);
                 context.startActivity(intent);
             }
         });

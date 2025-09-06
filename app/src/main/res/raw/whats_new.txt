@@ -1,0 +1,12 @@
+🚀 New Features in ZenithLLM!
+
+• Model configuration dialog with advanced settings
+• Auto-scroll during response generation (smart scroll detection)
+• Improved download progress tracking with real-time updates
+• Enhanced error handling and comprehensive logging
+• Better UI responsiveness and performance optimizations
+
+🔗 Learn more about these features and get support:
+https://github.com/your-repo/zentithllm
+
+Thank you for using ZenithLLM!

@@ -155,6 +155,8 @@ dependencies {
     implementation(libs.constraintlayout)
     implementation(libs.firebase.config)
     implementation(libs.cardview)
+    implementation(libs.firebase.messaging)
+    implementation(libs.recyclerview)
 
     // Core library desugaring for better performance
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
@@ -175,7 +177,7 @@ dependencies {
     androidTestImplementation(libs.espresso.core)
 
     // MediaPipe for LLM inference
-    implementation("com.google.mediapipe:tasks-genai:0.10.25")
+    implementation("com.google.mediapipe:tasks-genai:0.10.27")
 
     // Image loading - Picasso for efficient image handling
     implementation("com.squareup.picasso:picasso:2.71828")

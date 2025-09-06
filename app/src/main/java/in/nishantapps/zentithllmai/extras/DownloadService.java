@@ -85,7 +85,6 @@ public class DownloadService extends Service {
         AppLogger.getInstance().init(this);
         AppLogger.getInstance().log("DownloadService started");
         createNotificationChannel();
-
         String fileName = intent.getStringExtra("fileName");
         String fileUrls = intent.getStringExtra("url");
         String modelName = intent.getStringExtra("modelName");
@@ -138,6 +137,10 @@ public class DownloadService extends Service {
     @Override
     public void onDestroy() {
         super.onDestroy();
+        
+        // Clear download state from SharedPreferences when service is destroyed
+        clearDownloadStateOnDestroy();
+        
         // Clean up Glyph resources
         if (glyphManager != null) {
             try {
@@ -147,6 +150,26 @@ public class DownloadService extends Service {
             } catch (Exception e) {
                 Log.e("DownloadService", "Error cleaning up Glyph", e);
             }
+        }
+        
+        Log.i("DownloadService", "DownloadService destroyed");
+    }
+    
+    /**
+     * Clears download state when service is destroyed to prevent stale states
+     */
+    private void clearDownloadStateOnDestroy() {
+        try {
+            android.content.SharedPreferences downloadPrefs = getSharedPreferences("download_prefs", MODE_PRIVATE);
+            if (downloadPrefs.getBoolean("is_downloading", false)) {
+                downloadPrefs.edit()
+                        .remove("current_download_url")
+                        .putBoolean("is_downloading", false)
+                        .apply();
+                Log.i("DownloadService", "Cleared download state on service destroy");
+            }
+        } catch (Exception e) {
+            Log.e("DownloadService", "Error clearing download state on destroy", e);
         }
     }
 
@@ -327,11 +350,12 @@ public class DownloadService extends Service {
             AppLogger.getInstance().log("Total size of file: " + totalBytes + " bytes");
             // Send DOWNLOAD_STARTED broadcast to update UI
             Intent startIntent = new Intent("DOWNLOAD_STARTED");
+            startIntent.putExtra("download_url", fileUrl);
             LocalBroadcastManager.getInstance(this).sendBroadcast(startIntent);
-            File modelDir = new File(getFilesDir(), "llms/" + fileName.split("\\.")[0]);
+            File modelDir = new File(getFilesDir(), "llms/" + urlParser.getRepoName(model.getModelDownloadUrl()).split("\\.")[0].toLowerCase());
             if (!modelDir.exists()) modelDir.mkdirs();
             AppLogger.getInstance().log("Model directory created: " + modelDir.getAbsolutePath());
-            File outFile = new File(modelDir, model.getModelDownloadUrl().substring(model.getModelDownloadUrl().lastIndexOf('/')+1));
+            File outFile = new File(modelDir, urlParser.getFilename(model.getModelDownloadUrl()));
             AppLogger.getInstance().log("Output file path: " + outFile.getAbsolutePath());
             if (outFile.exists() && outFile.length() == totalBytes) {
                 Log.i("DownloadService", "File already exists: " + outFile.getAbsolutePath());
@@ -351,6 +375,10 @@ public class DownloadService extends Service {
             while ((count = input.read(data)) != -1) {
                 if (cancelRequested) {
                     Log.i("DownloadService", "Download cancelled by user");
+                    // Send DOWNLOAD_CANCELLED broadcast
+                    Intent cancelIntent = new Intent("DOWNLOAD_CANCELLED");
+                    cancelIntent.putExtra("download_url", fileUrl);
+                    LocalBroadcastManager.getInstance(this).sendBroadcast(cancelIntent);
                     turnOffGlyph();
                     stopSelf();
                     return;
@@ -410,6 +438,11 @@ public class DownloadService extends Service {
             // Show download complete animation on Glyph
             showGlyphDownloadComplete();
             
+            // Send DOWNLOAD_COMPLETED broadcast
+            Intent completeIntent = new Intent("DOWNLOAD_COMPLETED");
+            completeIntent.putExtra("download_url", fileUrl);
+            LocalBroadcastManager.getInstance(this).sendBroadcast(completeIntent);
+            
             builder.setContentTitle("Download complete")
                     .setContentText(fileName + " downloaded")
                     .setProgress(0, 0, false)
@@ -420,10 +453,6 @@ public class DownloadService extends Service {
             NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             manager.notify(NOTIFICATION_ID, builder.build());
             saveModelInfo(model);
-            Intent intent = new Intent(this, NewUIActivity.class);
-            intent.putExtra("action", "downloaded_model_popup");
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK); // ✅ FIXED
-            startActivity(intent);
             stopForeground(false);
             stopSelf();
         } catch (Exception e) {
@@ -509,29 +538,6 @@ public class DownloadService extends Service {
             if (manager != null) {
                 manager.createNotificationChannel(channel);
             }
-        }
-    }
-
-    private JSONObject authorizeBackblaze(String keyId, String appKey) {
-        try {
-            String authString = keyId + ":" + appKey;
-            String encodedAuth = Base64.encodeToString(authString.getBytes(), Base64.NO_WRAP);
-
-            URL url = new URL("https://api.backblazeb2.com/b2api/v2/b2_authorize_account");
-            HttpsURLConnection conn = (HttpsURLConnection) url.openConnection();
-            conn.setRequestMethod("GET");
-            conn.setRequestProperty("Authorization", "Basic " + encodedAuth);
-
-            BufferedReader in = new BufferedReader(new InputStreamReader(conn.getInputStream()));
-            StringBuilder response = new StringBuilder();
-            String line;
-            while ((line = in.readLine()) != null) response.append(line);
-            in.close();
-
-            return new JSONObject(response.toString());
-        } catch (Exception e) {
-            Log.e("DownloadService", "B2 Auth Error: " + e.getMessage());
-            return null;
         }
     }
 
