@@ -88,16 +88,7 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".activities.ModelSelectionActivity"
-            android:exported="false" />
-        <activity
             android:name=".activities.LogsActivity"
-            android:exported="false" />
-        <activity
-            android:name=".activities.DownloadActivity"
-            android:exported="false" />
-        <activity
-            android:name=".activities.ChatActivity"
             android:exported="false" />
         <activity
             android:name=".MainActivity"
