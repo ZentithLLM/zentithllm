@@ -4,6 +4,6 @@
     <color name="white">#FFFFFFFF</color>
     <color name="text_color">#FFFFFF</color>
 
-    <color name="bg_new">#232323</color>
-    <color name="textarea_bg">#2C2929</color>
+    <color name="bg_new">#111214</color>
+    <color name="textarea_bg">#181c1f</color>
 </resources>

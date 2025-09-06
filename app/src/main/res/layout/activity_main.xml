@@ -5,6 +5,7 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/bg_new"
     tools:context=".MainActivity">
 
     <ImageView
@@ -25,7 +26,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="36dp"
         android:text="Offline AI • Private AI "
-        android:textColor="?attr/colorOnSurface"
+        android:textColor="@color/text_color"
         android:textSize="20sp"
         android:textStyle="bold"
         app:layout_constraintEnd_toEndOf="parent"

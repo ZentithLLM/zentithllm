@@ -105,7 +105,7 @@ public class ModelSelectionAdapter extends RecyclerView.Adapter<ModelSelectionAd
         }
 
         public void bind(Model model) {
-            if (model != null) {
+            if (model != null && model.getModelName() != null && model.getModelCompany() != null && model.getModelSize() != null && model.getModelImage() != null) {
                 modelName.setText(model.getModelName() != null ? model.getModelName() : "Unknown Model");
                 modelCompany.setText(model.getModelCompany() != null ? model.getModelCompany() : "Unknown Company");
                 modelSize.setText(model.getModelSize() != null ? model.getModelSize() : "Unknown Size");

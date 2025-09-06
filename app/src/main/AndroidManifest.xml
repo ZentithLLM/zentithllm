@@ -26,20 +26,47 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.ZentithLLM">
         <activity
-            android:name=".activities.NewUIActivity"
+            android:name=".activities.SettingsActivity"
             android:exported="false" />
         <activity
-            android:name=".activities.Test_Activity"
+            android:name=".activities.ThemeActivity"
             android:exported="false" />
+        <activity
+            android:name=".activities.NewDownloadActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activities.NewUIActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="zai.nishantapps.in"
+                    android:scheme="https" />
+            </intent-filter>
+        </activity>
 
         <service
             android:name=".extras.DownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <service
+            android:name=".extras.FCMService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
 
         <meta-data
             android:name="NothingKey"
             android:value="test" />
+        <meta-data
+            android:name="preloaded_fonts"
+            android:resource="@array/preloaded_fonts" />
 
         <provider
             android:name="androidx.startup.InitializationProvider"
@@ -75,7 +102,6 @@
         <activity
             android:name=".MainActivity"
             android:exported="false" />
-
     </application>
 
 </manifest>

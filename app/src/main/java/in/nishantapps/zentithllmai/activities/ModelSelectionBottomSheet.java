@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -127,7 +128,7 @@ public class ModelSelectionBottomSheet extends BottomSheetDialogFragment {
         
         try {
             modelsRecyclerView = view.findViewById(R.id.modelsRecyclerView);
-            searchEditText = view.findViewById(R.id.searchEditText);
+            searchEditText = view.findViewById(R.id.search);
             emptyStateLayout = view.findViewById(R.id.emptyStateLayout);
             loadingLayout = view.findViewById(R.id.loadingLayout);
 
@@ -181,6 +182,7 @@ public class ModelSelectionBottomSheet extends BottomSheetDialogFragment {
                             if (getContext() == null) return;
                             
                             File modelDir = new File(getContext().getFilesDir(), "llms/" + model.getModelName().toLowerCase().replace(" ", "-").split("\\.")[0]);
+                            Log.d("ModelSelection", "Checking model directory: " + modelDir.getAbsolutePath());
                             if (modelDir.exists() && modelDir.isDirectory()) {
                                 File[] files = modelDir.listFiles();
                                 if (files != null && files.length > 0) {
@@ -379,11 +381,12 @@ public class ModelSelectionBottomSheet extends BottomSheetDialogFragment {
                                                 if (!jsonContent.trim().isEmpty()) {
                                                     com.google.gson.Gson gson = new com.google.gson.Gson();
                                                     Model model = gson.fromJson(jsonContent, Model.class);
+                                                    Log.i("ModelSelection", "Loaded model: " + model.getModelName());
                                                     storageModels.add(model);
                                                 }
                                             } catch (Exception e) {
                                                 // Create a basic model if JSON parsing fails
-                                                Model model = new Model(modelName, "Unknown Company", "Unknown Size", "Unknown Image URL", files[0].getAbsolutePath(), true);
+                                                Model model = new Model(modelName, e.getMessage(), "Unknown Size", "Unknown Image URL", files[0].getAbsolutePath(), true);
                                                 storageModels.add(model);
                                             }
                                         } else {

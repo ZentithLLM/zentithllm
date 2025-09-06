@@ -1,83 +1,119 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@drawable/bottom_sheet_background"
     android:orientation="vertical"
     android:padding="16dp">
 
-    <TextView
-        android:id="@+id/readAloudOption"
+    <androidx.cardview.widget.CardView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:padding="16dp"
-        android:text="Read Aloud"
-        android:textSize="16sp"
-        android:drawablePadding="16dp"
-        android:drawableStart="@drawable/outline_speaker_24"
-        android:gravity="start|center_vertical"/>
+        android:layout_height="match_parent"
+        app:cardBackgroundColor="@color/bg_new"
+        app:cardCornerRadius="50dp"
+        app:cardElevation="0dp"
+        app:cardMaxElevation="0dp">
 
-    <View
+        <TextView
+            android:id="@+id/readAloudOption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:drawableStart="@drawable/outline_speaker_24"
+            android:drawablePadding="16dp"
+            android:gravity="start|center_vertical"
+            android:padding="16dp"
+            android:text="Read Aloud"
+            android:textColor="@color/text_color"
+            android:textSize="16sp" />
+    </androidx.cardview.widget.CardView>
+
+    <androidx.cardview.widget.CardView
         android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="?android:attr/listDivider"/>
+        android:layout_height="match_parent"
+        android:layout_marginTop="10dp"
+        app:cardBackgroundColor="@color/bg_new"
+        app:cardCornerRadius="50dp"
+        app:cardElevation="0dp"
+        app:cardMaxElevation="0dp">
 
-    <TextView
-        android:id="@+id/copyOption"
+        <TextView
+            android:id="@+id/copyOption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:drawableStart="@drawable/baseline_copy_all_24"
+            android:drawablePadding="16dp"
+            android:gravity="start|center_vertical"
+            android:padding="16dp"
+            android:text="Copy"
+            android:textColor="@color/text_color"
+            android:textSize="16sp" />
+    </androidx.cardview.widget.CardView>
+
+    <androidx.cardview.widget.CardView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:padding="16dp"
-        android:text="Copy"
-        android:textSize="16sp"
-        android:drawablePadding="16dp"
-        android:drawableStart="@drawable/baseline_copy_all_24"
-        android:gravity="start|center_vertical"/>
+        android:layout_height="match_parent"
+        android:layout_marginTop="10dp"
+        app:cardBackgroundColor="@color/bg_new"
+        app:cardCornerRadius="50dp"
+        app:cardElevation="0dp"
+        app:cardMaxElevation="0dp">
 
-    <View
+        <TextView
+            android:id="@+id/regenerateOption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:drawableStart="@drawable/outline_refresh_24"
+            android:drawablePadding="16dp"
+            android:gravity="start|center_vertical"
+            android:padding="16dp"
+            android:text="Regenerate"
+            android:textColor="@color/text_color"
+            android:textSize="16sp" />
+    </androidx.cardview.widget.CardView>
+
+    <androidx.cardview.widget.CardView
         android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="?android:attr/listDivider"/>
+        android:layout_height="match_parent"
+        android:layout_marginTop="10dp"
+        app:cardBackgroundColor="@color/bg_new"
+        app:cardCornerRadius="50dp"
+        app:cardElevation="0dp"
+        app:cardMaxElevation="0dp">
 
-    <TextView
-        android:id="@+id/regenerateOption"
+        <TextView
+            android:id="@+id/reportOption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:drawableStart="@drawable/baseline_report_problem_24"
+            android:drawablePadding="16dp"
+            android:gravity="start|center_vertical"
+            android:padding="16dp"
+            android:text="Report"
+            android:textColor="@color/text_color"
+            android:textSize="16sp" />
+    </androidx.cardview.widget.CardView>
+
+    <androidx.cardview.widget.CardView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:padding="16dp"
-        android:text="Regenerate"
-        android:textSize="16sp"
-        android:drawablePadding="16dp"
-        android:drawableStart="@drawable/outline_refresh_24"
-        android:gravity="start|center_vertical"/>
+        android:layout_height="match_parent"
+        android:layout_marginTop="10dp"
+        app:cardBackgroundColor="@color/bg_new"
+        app:cardCornerRadius="50dp"
+        app:cardElevation="0dp"
+        app:cardMaxElevation="0dp">
 
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="?android:attr/listDivider"/>
+        <TextView
+            android:id="@+id/selectTextOption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:drawableStart="@drawable/outline_text_select_start_24"
+            android:drawablePadding="16dp"
+            android:gravity="start|center_vertical"
+            android:padding="16dp"
+            android:text="Select Text"
+            android:textColor="@color/text_color"
+            android:textSize="16sp" />
+    </androidx.cardview.widget.CardView>
 
-    <TextView
-        android:id="@+id/reportOption"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:padding="16dp"
-        android:text="Report"
-        android:textSize="16sp"
-        android:drawablePadding="16dp"
-        android:drawableStart="@drawable/baseline_report_problem_24"
-        android:gravity="start|center_vertical"/>
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="?android:attr/listDivider"/>
-
-    <TextView
-        android:id="@+id/selectTextOption"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:padding="16dp"
-        android:text="Select Text"
-        android:textSize="16sp"
-        android:drawablePadding="16dp"
-        android:drawableStart="@drawable/outline_text_select_start_24"
-        android:gravity="start|center_vertical"/>
-
-</LinearLayout> 
+</LinearLayout>

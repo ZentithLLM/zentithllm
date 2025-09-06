@@ -473,8 +473,6 @@ public class ChatActivity extends AppCompatActivity implements TextToSpeech.OnIn
             String input = prompt.getText().toString().trim();
             prompt.setText("");
             if (input.isEmpty()) return;
-
-            // --- HELP SYSTEM ---
             if (input.equalsIgnoreCase("help")) {
                 showHelpCodeDialog();
                 return;
@@ -722,7 +720,6 @@ public class ChatActivity extends AppCompatActivity implements TextToSpeech.OnIn
                         String from = chatMsg.get("from") != null ? chatMsg.get("from").toString() : "helpdesk";
                         String text = chatMsg.get("text") != null ? chatMsg.get("text").toString() : "";
                         if (!text.isEmpty()) {
-                            // Show help desk message in chat
                             runOnUiThread(() -> {
                                 messages.add(new Message("[Help Desk] " + text, false));
                                 adapter.notifyItemInserted(messages.size() - 1);
@@ -806,6 +803,8 @@ public class ChatActivity extends AppCompatActivity implements TextToSpeech.OnIn
         final com.google.android.material.textfield.TextInputEditText randomSeedInput = dialogView.findViewById(R.id.randomSeedInput);
 
         // Set initial values (could be from current config)
+   
+
         int initialTopK = 40;
         float initialTopP = 0.95f;
         float initialTemperature = 0.99f;
