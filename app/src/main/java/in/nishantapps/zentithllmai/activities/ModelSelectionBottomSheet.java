@@ -148,7 +148,7 @@ public class ModelSelectionBottomSheet extends BottomSheetDialogFragment {
             if (downloadModels != null) {
                 downloadModels.setOnClickListener(v -> {
                     try {
-                        Intent intent = new Intent(getContext(), ModelSelectionActivity.class);
+                        Intent intent = new Intent(getContext(), NewDownloadActivity.class);
                         startActivity(intent);
                         dismiss();
                     } catch (Exception e) {

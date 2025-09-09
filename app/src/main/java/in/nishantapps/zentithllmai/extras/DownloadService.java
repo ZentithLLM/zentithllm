@@ -10,7 +10,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.os.IBinder;
-import android.util.Base64;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
@@ -20,20 +19,14 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import org.json.JSONObject;
 
 import java.io.BufferedInputStream;
-import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.FileWriter;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.concurrent.TimeUnit;
 
-import javax.net.ssl.HttpsURLConnection;
-
-import in.nishantapps.zentithllmai.activities.ChatActivity;
-import in.nishantapps.zentithllmai.activities.ModelSelectionActivity;
 import in.nishantapps.zentithllmai.activities.NewUIActivity;
 import in.nishantapps.zentithllmai.models.Model;
 
@@ -97,7 +90,7 @@ public class DownloadService extends Service {
         AppLogger.getInstance().log("Model info: "+ model.toString() );
 
         // Create an Intent for the activity you want to start
-        Intent notificationIntent = new Intent(this, ChatActivity.class); // Assuming ChatActivity
+        Intent notificationIntent = new Intent(this, NewUIActivity.class); // Assuming NewUIActivity
         PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, notificationIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         if (!isDownloading) {
@@ -314,7 +307,7 @@ public class DownloadService extends Service {
             Log.i("DownloadService", "Starting download for: " + fileName);
 
             // Create an Intent for the activity you want to start
-            Intent notificationIntent = new Intent(this, ChatActivity.class); // Assuming ChatActivity
+            Intent notificationIntent = new Intent(this, NewUIActivity.class); // Assuming NewUIActivity
             PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, notificationIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
             NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
@@ -468,7 +461,7 @@ public class DownloadService extends Service {
         Log.i("DownloadService", "File already exists.");
         AppLogger.getInstance().log("File already exists: " + fileName);
 
-        Intent notificationIntent = new Intent(this, ChatActivity.class); // Assuming ChatActivity
+        Intent notificationIntent = new Intent(this, NewUIActivity.class); // Assuming NewUIActivity
         notificationIntent.putExtra("modelName", model.getModelName().replace(" ", "-"));
         PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, notificationIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
@@ -485,7 +478,7 @@ public class DownloadService extends Service {
 
         saveModelInfo(model);
 
-        Intent intent = new Intent(this, ChatActivity.class);
+        Intent intent = new Intent(this, NewUIActivity.class);
         intent.putExtra("modelName", model.getModelName().replace(" ", "-"));
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK); // ✅ FIXED
         startActivity(intent);
@@ -572,7 +565,7 @@ public class DownloadService extends Service {
                 formatTimeRemaining(timeRemaining)
         );
         // Ensure PendingIntent is set for notifications from updateProgress
-        Intent notificationIntent = new Intent(this, ChatActivity.class); // Assuming ChatActivity
+        Intent notificationIntent = new Intent(this, NewUIActivity.class); // Assuming NewUIaCTIVITY
         PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, notificationIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         builder.setContentIntent(pendingIntent);
 
@@ -623,8 +616,8 @@ public class DownloadService extends Service {
     private NotificationCompat.Builder updateNotification(String message, int progress, String speed, String timeRemaining) {
          // The PendingIntent should be created and set where this method is called,
          // or passed as a parameter if it needs to be dynamic.
-         // For simplicity, we'll assume ChatActivity for now and create it here.
-        Intent notificationIntent = new Intent(this, ChatActivity.class);
+         // For simplicity, we'll assume NewUIActivity for now and create it here.
+        Intent notificationIntent = new Intent(this, NewUIActivity.class);
         PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, notificationIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)

@@ -16,7 +16,7 @@ import androidx.annotation.Nullable;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
 import in.nishantapps.zentithllmai.R;
-import in.nishantapps.zentithllmai.activities.ChatActivity;
+import in.nishantapps.zentithllmai.activities.NewUIActivity;
 
 public class ResponseOptionsBottomSheet extends BottomSheetDialogFragment {
     private String responseText;
@@ -124,8 +124,8 @@ public class ResponseOptionsBottomSheet extends BottomSheetDialogFragment {
     private void sendReportToFirestore(String feedback, Context safeContext) {
         // Get user prompt from parent activity if possible
         String userPrompt = null;
-        if (getActivity() instanceof ChatActivity) {
-            userPrompt = ((ChatActivity) getActivity()).getLastUserPromptForResponse(responseText);
+        if (getActivity() instanceof NewUIActivity) {
+            userPrompt = ((NewUIActivity) getActivity()).getLastUserPromptForResponse(responseText);
         }
         com.google.firebase.firestore.FirebaseFirestore db = com.google.firebase.firestore.FirebaseFirestore.getInstance();
         java.util.Map<String, Object> report = new java.util.HashMap<>();

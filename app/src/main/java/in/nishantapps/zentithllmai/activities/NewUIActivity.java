@@ -171,10 +171,12 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                                 if (modelFile != null && validateModelFile(modelFile)) {
                                     modelName.setText(modelNameM);
                                     loadModel(modelFile);
+                                    confirmBox.setVisibility(View.GONE);
                                 } else {
                                     String errorMsg = "Model file not found or invalid: " + (modelFile != null ? modelFile.getAbsolutePath() : "null");
                                     Toast.makeText(NewUIActivity.this, errorMsg, Toast.LENGTH_LONG).show();
                                     AppLogger.getInstance().log(errorMsg);
+                                    confirmBox.setVisibility(View.GONE);
                                 }
                             });
                         }
@@ -500,7 +502,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         if(getIntent().getStringExtra("action") !=null){
             if(getIntent().getStringExtra("action") == "downloaded_model_popup"){
 //                showModelSelectionBottomSheet();
-                Intent modelIntent = new Intent(NewUIActivity.this, ModelSelectionActivity.class);
+                Intent modelIntent = new Intent(NewUIActivity.this, NewUIActivity.class);
                 startActivity(modelIntent);
             }
         }
@@ -1366,6 +1368,27 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             AppLogger.getInstance().log("Error getting all available models: " + e.getMessage());
         }
         return models;
+    }
+
+    /**
+     * Gets the user prompt that corresponds to the given AI response
+     * @param aiResponse The AI response text to find the corresponding prompt for
+     * @return The user prompt that generated the response, or empty string if not found
+     */
+    public String getLastUserPromptForResponse(String aiResponse) {
+        for (int i = 0; i < messages.size(); i++) {
+            Message msg = messages.get(i);
+            if (!msg.isUser() && msg.getText().equals(aiResponse)) {
+                // Find the previous user message
+                for (int j = i - 1; j >= 0; j--) {
+                    Message prev = messages.get(j);
+                    if (prev.isUser()) {
+                        return prev.getText();
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     @Override

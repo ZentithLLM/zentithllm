@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-
+    <!-- Core app permissions -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission
@@ -11,8 +11,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-    <uses-permission android:name="com.nothing.ketchum.permission.ENABLE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" /> <!-- Nothing Phone specific (remove if not needed) -->
     <uses-permission android:name="com.nothing.ketchum.permission.ENABLE" />
     <uses-permission android:name="com.nothing.permission.GLYPH_INTERFACE" />
 
@@ -26,6 +25,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.ZentithLLM">
         <activity
+            android:name=".activities.ImageGenerationActivity"
+            android:exported="false" />
+        <!-- Activities -->
+        <activity
             android:name=".activities.SettingsActivity"
             android:exported="false" />
         <activity
@@ -36,48 +39,7 @@
             android:exported="false" />
         <activity
             android:name=".activities.NewUIActivity"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data
-                    android:host="zai.nishantapps.in"
-                    android:scheme="https" />
-            </intent-filter>
-        </activity>
-
-        <service
-            android:name=".extras.DownloadService"
-            android:exported="false"
-            android:foregroundServiceType="dataSync" />
-        <service
-            android:name=".extras.FCMService"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="com.google.firebase.MESSAGING_EVENT" />
-            </intent-filter>
-        </service>
-
-        <meta-data
-            android:name="NothingKey"
-            android:value="test" />
-        <meta-data
-            android:name="preloaded_fonts"
-            android:resource="@array/preloaded_fonts" />
-
-        <provider
-            android:name="androidx.startup.InitializationProvider"
-            android:authorities="${applicationId}.androidx-startup"
-            android:exported="false"
-            tools:node="merge">
-            <meta-data
-                android:name="in.nishantapps.zentithllmai.extras.AppStartupInitializer"
-                android:value="androidx.startup" />
-        </provider>
-
+            android:exported="false" />
         <activity
             android:name=".activities.OnboardingActivity"
             android:exported="true">
@@ -92,7 +54,34 @@
             android:exported="false" />
         <activity
             android:name=".MainActivity"
-            android:exported="false" />
+            android:exported="false" /> <!-- Services -->
+        <service
+            android:name=".extras.DownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" /> <!-- Firebase Messaging Service -->
+        <service
+            android:name=".extras.FCMService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service> <!-- Metadata -->
+        <meta-data
+            android:name="NothingKey"
+            android:value="test" />
+        <meta-data
+            android:name="preloaded_fonts"
+            android:resource="@array/preloaded_fonts" /> <!-- Startup provider -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="in.nishantapps.zentithllmai.extras.AppStartupInitializer"
+                android:value="androidx.startup" />
+        </provider>
     </application>
 
 </manifest>
