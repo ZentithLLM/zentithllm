@@ -178,7 +178,7 @@ dependencies {
 
     // MediaPipe for LLM inference
     implementation("com.google.mediapipe:tasks-genai:0.10.27")
-
+    implementation("com.google.mediapipe:tasks-vision-image-generator:0.10.26")
     // Image loading - Picasso for efficient image handling
     implementation("com.squareup.picasso:picasso:2.71828")
 

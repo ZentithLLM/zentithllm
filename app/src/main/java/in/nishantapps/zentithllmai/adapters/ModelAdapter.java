@@ -30,8 +30,6 @@ import java.util.List;
 import java.util.Map;
 
 import in.nishantapps.zentithllmai.R;
-import in.nishantapps.zentithllmai.activities.ChatActivity;
-import in.nishantapps.zentithllmai.activities.DownloadActivity;
 import in.nishantapps.zentithllmai.activities.NewUIActivity;
 import in.nishantapps.zentithllmai.extras.FileUtils;
 import in.nishantapps.zentithllmai.models.Model;

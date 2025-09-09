@@ -88,7 +88,6 @@ public class TermsBottomSheetDialog extends BottomSheetDialogFragment {
             dismiss();
             
             // Show recommended model download prompt
-            RecommendedModelBottomSheetDialog.newInstance().show(getParentFragmentManager(), "recommended_model");
             // Proceed to ChatActivity (will be done after download or skip)
         });
     }
