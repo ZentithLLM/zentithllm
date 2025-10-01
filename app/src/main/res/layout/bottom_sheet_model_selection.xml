@@ -47,11 +47,7 @@
 
     <!-- Search bar -->
     <com.google.android.material.textfield.TextInputLayout
-<<<<<<< HEAD
         android:id="@+id/searchLayoutLang"
-=======
-        android:id="@+id/searchLayout"
->>>>>>> origin/master
         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -66,11 +62,7 @@
         app:startIconTint="?attr/colorOnSurfaceVariant">
 
         <com.google.android.material.textfield.TextInputEditText
-<<<<<<< HEAD
             android:id="@+id/searchLang"
-=======
-            android:id="@+id/search"
->>>>>>> origin/master
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="Search models"

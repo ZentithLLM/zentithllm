@@ -128,11 +128,7 @@ public class ModelSelectionBottomSheet extends BottomSheetDialogFragment {
         
         try {
             modelsRecyclerView = view.findViewById(R.id.modelsRecyclerView);
-<<<<<<< HEAD
             searchEditText = view.findViewById(R.id.searchLang);
-=======
-            searchEditText = view.findViewById(R.id.search);
->>>>>>> origin/master
             emptyStateLayout = view.findViewById(R.id.emptyStateLayout);
             loadingLayout = view.findViewById(R.id.loadingLayout);
 

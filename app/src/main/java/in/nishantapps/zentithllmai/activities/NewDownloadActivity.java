@@ -73,11 +73,7 @@ public class NewDownloadActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_new_download);
 
-<<<<<<< HEAD
-        searchEditText = findViewById(R.id.searchLang);
-=======
-        searchEditText = findViewById(R.id.search);
->>>>>>> origin/master
+        searchEditText = findViewById(R.id.modelSearch);
         modelsRecyclerView = findViewById(R.id.modelLists);
         loadingModelsProgression = findViewById(R.id.loadingModelsProgression);
 

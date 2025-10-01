@@ -13,12 +13,9 @@
         </DropdownSelection>
         <DialogSelection />
       </SelectionState>
-<<<<<<< HEAD
       <SelectionState runConfigName="llama">
         <option name="selectionMode" value="DROPDOWN" />
       </SelectionState>
-=======
->>>>>>> origin/master
     </selectionStates>
   </component>
 </project>
