@@ -23,7 +23,6 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-<<<<<<< HEAD
         android:theme="@style/Theme.ZentithLLM"
         android:usesCleartextTraffic="true">
         <activity
@@ -35,12 +34,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-=======
-        android:theme="@style/Theme.ZentithLLM">
-        <activity
-            android:name=".activities.ImageGenerationActivity"
-            android:exported="false" />
->>>>>>> origin/master
         <!-- Activities -->
         <activity
             android:name=".activities.SettingsActivity"
@@ -57,15 +50,6 @@
         <activity
             android:name=".activities.OnboardingActivity"
             android:exported="true">
-<<<<<<< HEAD
-
-=======
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
->>>>>>> origin/master
         </activity>
         <activity
             android:name=".activities.LogsActivity"
@@ -100,7 +84,6 @@
                 android:name="in.nishantapps.zentithllmai.extras.AppStartupInitializer"
                 android:value="androidx.startup" />
         </provider>
-<<<<<<< HEAD
 
         <uses-native-library
             android:name="libOpenCL.so"
@@ -111,8 +94,6 @@
         <uses-native-library
             android:name="libOpenCL-pixel.so"
             android:required="false" />
-=======
->>>>>>> origin/master
     </application>
 
 </manifest>
