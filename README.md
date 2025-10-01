@@ -418,7 +418,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## ⭐ Show Your Support
 
-If you find this project useful, please consider:
+If you find this project useful, please consider:-
 - ⭐ Starring the repository
 - 🐛 Reporting bugs
 - 💡 Suggesting features
