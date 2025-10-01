@@ -11,7 +11,10 @@
           <set>
             <option value="$PROJECT_DIR$" />
             <option value="$PROJECT_DIR$/app" />
+<<<<<<< HEAD
             <option value="$PROJECT_DIR$/llama" />
+=======
+>>>>>>> origin/master
           </set>
         </option>
       </GradleProjectSettings>

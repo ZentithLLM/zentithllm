@@ -21,4 +21,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "Zentithllmai"
 include(":app")
+<<<<<<< HEAD
 include(":llama")
+=======
+>>>>>>> origin/master

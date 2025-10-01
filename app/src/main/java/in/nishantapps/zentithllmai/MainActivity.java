@@ -4,7 +4,10 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.Handler;
+<<<<<<< HEAD
 import android.widget.TextView;
+=======
+>>>>>>> origin/master
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -12,6 +15,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+<<<<<<< HEAD
 import in.nishantapps.zentithllmai.activities.LanguageSelectionActivity;
 import in.nishantapps.zentithllmai.activities.NewUIActivity;
 import in.nishantapps.zentithllmai.extras.TermsBottomSheetDialog;
@@ -19,6 +23,14 @@ import in.nishantapps.zentithllmai.utils.LanguageUtils;
 
 public class MainActivity extends AppCompatActivity {
     TextView tagline;
+=======
+import in.nishantapps.zentithllmai.activities.NewUIActivity;
+import in.nishantapps.zentithllmai.extras.TermsBottomSheetDialog;
+
+public class MainActivity extends AppCompatActivity {
+
+
+>>>>>>> origin/master
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -29,6 +41,7 @@ public class MainActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+<<<<<<< HEAD
 
         tagline = findViewById(R.id.tagline);
 
@@ -37,6 +50,8 @@ public class MainActivity extends AppCompatActivity {
         if(taglineOnBoard != null && !taglineOnBoard.isEmpty()){
             tagline.setText(taglineOnBoard);
         }
+=======
+>>>>>>> origin/master
         // Check if terms have been accepted
         SharedPreferences prefs = getSharedPreferences("app_prefs", MODE_PRIVATE);
         boolean termsAccepted = prefs.getBoolean("terms_accepted", false);
