@@ -1,0 +1,275 @@
+package in.nishantapps.zentithllmai.adapters;
+
+import android.content.Context;
+import android.util.Log;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.cardview.widget.CardView;
+import androidx.recyclerview.widget.RecyclerView;
+
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import in.nishantapps.zentithllmai.R;
+import in.nishantapps.zentithllmai.extras.ResponseOptionsBottomSheet;
+import in.nishantapps.zentithllmai.models.Message;
+import io.noties.markwon.Markwon;
+import pl.droidsonroids.gif.GifImageView;
+
+public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+
+    private List<Message> messages;
+    private static final int TYPE_USER = 0;
+    private static final int TYPE_AI = 1;
+    public static final String PAYLOAD_TEXT_UPDATE = "PAYLOAD_TEXT_UPDATE";
+
+    private Context context;
+    private Markwon markwon;
+    private static final Pattern THINK_PATTERN = Pattern.compile("<think>(.*?)</think>", Pattern.DOTALL);
+    private OnRegenerateListener regenerateListener;
+    private OnReadAloudListener readAloudListener;
+
+    public interface OnRegenerateListener {
+        void onRegenerate(int position);
+    }
+
+    public interface OnReadAloudListener {
+        void onReadAloud(String text);
+    }
+
+    public MessageAdapter(Context context, List<Message> messages) {
+        this.context = context;
+        this.messages = messages;
+        this.markwon = Markwon.create(context);
+    }
+
+    public void setOnRegenerateListener(OnRegenerateListener listener) {
+        this.regenerateListener = listener;
+    }
+
+    public void setOnReadAloudListener(OnReadAloudListener listener) {
+        this.readAloudListener = listener;
+    }
+
+    @Override
+    public int getItemViewType(int position) {
+        return messages.get(position).isUser() ? TYPE_USER : TYPE_AI;
+    }
+
+    @NonNull
+    @Override
+    public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        if (viewType == TYPE_USER) {
+            View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.usermessage, parent, false);
+            return new UserViewHolder(view);
+        } else {
+            View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.airesponse, parent, false);
+            return new AIViewHolder(view);
+        }
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+        Message msg = messages.get(position);
+
+        if (holder instanceof UserViewHolder) {
+            ((UserViewHolder) holder).usermessage.setText(msg.getText());
+        } else if (holder instanceof AIViewHolder) {
+            AIViewHolder aiHolder = (AIViewHolder) holder;
+
+            boolean isInitialLoading = msg.getText().isEmpty() && msg.getThinkingText().isEmpty();
+            boolean hasThinkingText = !msg.getThinkingText().isEmpty();
+            boolean hasMainText = !msg.getText().isEmpty();
+            boolean isResponseComplete = msg.getResponseTime() > 0;
+
+            // Manage dot animation (initial loading state)
+            aiHolder.dotAnimation.setVisibility(isInitialLoading ? View.VISIBLE : View.GONE);
+
+            // Manage thinking text
+            if (!isInitialLoading && hasThinkingText) { // Show thinking text only if not in initial loading
+                aiHolder.thinkingText.setText(msg.getThinkingText());
+                aiHolder.thinkingText.setVisibility(View.VISIBLE);
+            } else {
+                aiHolder.thinkingText.setVisibility(View.GONE);
+            }
+
+            // Manage main response container and its contents
+            if (hasMainText) {
+                aiHolder.responseContainer.setVisibility(View.VISIBLE);
+                aiHolder.textAI.setVisibility(View.VISIBLE);
+                markwon.setMarkdown(aiHolder.textAI, msg.getText());
+
+                aiHolder.textAI.setOnLongClickListener(v -> {
+                    ResponseOptionsBottomSheet bottomSheet = ResponseOptionsBottomSheet.newInstance(msg.getText());
+                    bottomSheet.setOnRegenerateListener(() -> {
+                        if (regenerateListener != null) {
+                            // Use holder.getAdapterPosition() to get current position safely
+                            int currentPosition = holder.getAdapterPosition();
+                            if (currentPosition != RecyclerView.NO_POSITION) {
+                                regenerateListener.onRegenerate(currentPosition);
+                            }
+                        }
+                    });
+                    bottomSheet.setOnReadAloudListener(() -> {
+                        if (readAloudListener != null) {
+                            readAloudListener.onReadAloud(msg.getText());
+                        }
+                    });
+                    bottomSheet.show(((AppCompatActivity) context).getSupportFragmentManager(), "response_options");
+                    return true;
+                });
+
+                if (isResponseComplete) {
+                    // Response is complete, show stats summary, hide loader
+                    aiHolder.totalResponseTime.setText(String.format("%.1f s", msg.getResponseTime() / 1000.0));
+                    aiHolder.totalResponseTime.setVisibility(View.VISIBLE);
+
+                    aiHolder.statsToggleContainer.setVisibility(View.VISIBLE);
+                    aiHolder.statsContainer.setVisibility(msg.isShowStats() ? View.VISIBLE : View.GONE);
+
+                    if (msg.isShowStats() && msg.getFirstTokenTime() > 0) {
+                        aiHolder.firstTokenTime.setText(String.format("%.2f sec", msg.getFirstTokenTime()));
+                        aiHolder.prefillSpeed.setText(String.format("%.2f t/s", msg.getPrefillSpeed()));
+                        aiHolder.decodeSpeed.setText(String.format("%.2f t/s", msg.getDecodeSpeed()));
+                        aiHolder.latency.setText(String.format("%.2f ms", msg.getLatency()));
+                        Log.d("Dta","First Token Time: " + msg.getFirstTokenTime() + ", Prefill Speed: " + msg.getPrefillSpeed() + ", Decode Speed: " + msg.getDecodeSpeed() + ", Latency: " + msg.getLatency());
+                    } else if (!msg.isShowStats() || msg.getFirstTokenTime() <= 0) {
+                        // Clear stats text if not shown or not available, to prevent stale data
+                        aiHolder.firstTokenTime.setText("");
+                        aiHolder.prefillSpeed.setText("");
+                        aiHolder.decodeSpeed.setText("");
+                        aiHolder.latency.setText("");
+                    }
+
+                    aiHolder.streamLoader.setVisibility(View.GONE);
+                } else {
+                    // Response is streaming or hasn\'t fully processed, show loader, hide stats summary
+                    aiHolder.totalResponseTime.setVisibility(View.GONE);
+                    aiHolder.statsToggleContainer.setVisibility(View.GONE);
+                    aiHolder.statsContainer.setVisibility(View.GONE);
+                    aiHolder.streamLoader.setVisibility(View.VISIBLE);
+                }
+            } else {
+                // No main text (could be initial loading, or just thinking text, or cleared state)
+                aiHolder.responseContainer.setVisibility(View.GONE);
+                aiHolder.textAI.setVisibility(View.GONE); // textAI is likely inside responseContainer
+
+                // Hide all elements that depend on main text or completed response
+                aiHolder.totalResponseTime.setVisibility(View.GONE);
+                aiHolder.statsToggleContainer.setVisibility(View.GONE);
+                aiHolder.statsContainer.setVisibility(View.GONE);
+                aiHolder.streamLoader.setVisibility(View.GONE); // Ensure loader is hidden if no main text
+            }
+
+            // Manage hide/show stats button listener
+            // Ensure this button is only visible when appropriate (e.g., when statsToggleContainer is visible)
+            aiHolder.hideStatsButton.setVisibility(aiHolder.statsToggleContainer.getVisibility());
+            aiHolder.hideStatsButton.setOnClickListener(v -> {
+                msg.setShowStats(!msg.isShowStats());
+                // Use holder.getAdapterPosition() to get current position safely
+                int currentPosition = holder.getAdapterPosition();
+                if (currentPosition != RecyclerView.NO_POSITION) {
+                    notifyItemChanged(currentPosition);
+                }
+            });
+        }
+    }
+
+    @Override
+    public int getItemCount() {
+        return messages.size();
+    }
+
+    public void addMessage(Message message) {
+        messages.add(message);
+        notifyItemInserted(messages.size() - 1);
+    }
+
+    public void updateAIMessage(int position, String newTextWithThinking, long responseTime, double firstTokenTime, double prefillSpeed, double decodeSpeed, double latency, boolean done) {
+        if (position >= 0 && position < messages.size()) {
+            Message msg = messages.get(position);
+            String oldText = msg.getText();
+            String oldThinkingText = msg.getThinkingText();
+            boolean wasDone = msg.isDone();
+
+            String thinkingText = "";
+            String mainText = newTextWithThinking;
+
+            Matcher matcher = THINK_PATTERN.matcher(newTextWithThinking);
+            if (matcher.find()) {
+                thinkingText = matcher.group(1).trim();
+                mainText = newTextWithThinking.replace(matcher.group(0), "").trim();
+            }
+
+            msg.setText(mainText);
+            msg.setThinkingText(thinkingText);
+            msg.setResponseTime(responseTime);
+            msg.setFirstTokenTime(firstTokenTime);
+            msg.setPrefillSpeed(prefillSpeed);
+            msg.setDecodeSpeed(decodeSpeed);
+            msg.setLatency(latency);
+            msg.setDone(done);
+
+            // Determine if this is a minor text update or a more significant state change
+            boolean significantChange = done != wasDone || // Response completion status changed
+                                        (oldText.isEmpty() && !mainText.isEmpty()) || // Main text just appeared
+                                        (!oldThinkingText.isEmpty() && thinkingText.isEmpty()); // Thinking text just disappeared
+
+            if (significantChange) {
+                notifyItemChanged(position);
+            } else {
+                notifyItemChanged(position, PAYLOAD_TEXT_UPDATE);
+            }
+        }
+    }
+
+    static class UserViewHolder extends RecyclerView.ViewHolder {
+        TextView usermessage;
+
+        UserViewHolder(View itemView) {
+            super(itemView);
+            usermessage = itemView.findViewById(R.id.usermessage);
+        }
+    }
+
+    static class AIViewHolder extends RecyclerView.ViewHolder {
+        TextView textAI;
+        GifImageView dotAnimation;
+        ProgressBar streamLoader;
+        LinearLayout responseContainer;
+        TextView totalResponseTime;
+        CardView hideStatsButton;
+        CardView statsToggleContainer;
+        CardView statsContainer;
+        TextView firstTokenTime;
+        TextView prefillSpeed;
+        TextView decodeSpeed;
+        TextView latency;
+        TextView thinkingText;
+
+        AIViewHolder(View itemView) {
+            super(itemView);
+            textAI = itemView.findViewById(R.id.airesponse);
+            dotAnimation = itemView.findViewById(R.id.dotAnimation);
+            streamLoader = itemView.findViewById(R.id.streamLoader);
+            responseContainer = itemView.findViewById(R.id.responseContainer);
+            totalResponseTime = itemView.findViewById(R.id.totalResponseTime);
+            hideStatsButton = itemView.findViewById(R.id.hideStatsButton);
+            statsToggleContainer = itemView.findViewById(R.id.statsToggleContainer);
+            statsContainer = itemView.findViewById(R.id.statsContainer);
+            firstTokenTime = itemView.findViewById(R.id.firstTokenTime);
+            prefillSpeed = itemView.findViewById(R.id.prefillSpeed);
+            decodeSpeed = itemView.findViewById(R.id.decodeSpeed);
+            latency = itemView.findViewById(R.id.latency);
+            thinkingText = itemView.findViewById(R.id.thinkingText);
+        }
+    }
+}
