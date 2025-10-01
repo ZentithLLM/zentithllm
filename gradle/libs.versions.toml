@@ -21,7 +21,10 @@ recyclerview = "1.4.0"
 firebaseCrashlytics = "20.0.0"
 googleFirebaseCrashlytics = "3.0.6"
 firebaseMessaging = "25.0.0"
+<<<<<<< HEAD
 playServicesTfliteJava = "16.4.0"
+=======
+>>>>>>> origin/master
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -42,10 +45,17 @@ cardview = { group = "androidx.cardview", name = "cardview", version.ref = "card
 recyclerview = { group = "androidx.recyclerview", name = "recyclerview", version.ref = "recyclerview" }
 firebase-crashlytics = { group = "com.google.firebase", name = "firebase-crashlytics", version.ref = "firebaseCrashlytics" }
 firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging", version.ref = "firebaseMessaging" }
+<<<<<<< HEAD
 play-services-tflite-java = { group = "com.google.android.gms", name = "play-services-tflite-java", version.ref = "playServicesTfliteJava" }
+=======
+>>>>>>> origin/master
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 google-gms-google-services = { id = "com.google.gms.google-services", version.ref = "googleGmsGoogleServices" }
 google-firebase-firebase-perf = { id = "com.google.firebase.firebase-perf", version.ref = "googleFirebaseFirebasePerf" }
 google-firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "googleFirebaseCrashlytics" }
+<<<<<<< HEAD
+=======
+
+>>>>>>> origin/master
