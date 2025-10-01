@@ -1,0 +1,217 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.google.gms.google.services)
+    alias(libs.plugins.google.firebase.firebase.perf)
+}
+
+android {
+    namespace = "in.nishantapps.zentithllmai"
+    compileSdk = 36
+
+
+    defaultConfig {
+        applicationId = "in.nishantapps.zentithllmai"
+        minSdk = 29
+        targetSdk = 36
+        versionCode = 13
+        versionName = "2.0.3-stable-release"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        vectorDrawables.useSupportLibrary = true
+        multiDexEnabled = true
+
+        manifestPlaceholders["enableColdStartup"] = true
+
+        proguardFiles(
+            getDefaultProguardFile("proguard-android-optimize.txt"),
+            "proguard-rules.pro"
+        )
+
+        ndk {
+            abiFilters += setOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+        }
+        
+        // 16KB page size alignment for native libraries
+        externalNativeBuild {
+            cmake {
+                arguments += "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384"
+                arguments += "-DCMAKE_EXE_LINKER_FLAGS=-Wl,-z,max-page-size=16384"
+                arguments += "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,-z,max-page-size=16384"
+            }
+        }
+    }
+
+
+    sourceSets {
+        getByName("main") {
+            java.srcDirs("src/main/java")
+            resources.srcDirs("src/main/resources")
+        }
+    }
+
+    buildTypes {
+        debug {
+            isMinifyEnabled = false
+            isShrinkResources = false
+            isDebuggable = true
+            versionNameSuffix = "-debug"
+            manifestPlaceholders["enableStartupTracing"] = true
+        }
+
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            isDebuggable = false
+            isProfileable = true
+
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+
+            packaging {
+                resources {
+                    excludes += listOf(
+                        "/META-INF/{AL2.0,LGPL2.1}",
+                        "/META-INF/DEPENDENCIES",
+                        "/META-INF/LICENSE",
+                        "/META-INF/LICENSE.txt",
+                        "/META-INF/license.txt",
+                        "/META-INF/NOTICE",
+                        "/META-INF/NOTICE.txt",
+                        "/META-INF/notice.txt",
+                        "/META-INF/ASL2.0",
+                        "/META-INF/*.kotlin_module"
+                    )
+                }
+                jniLibs {
+                    useLegacyPackaging = false
+                    // Ensure 16KB alignment for all native libraries
+                    pickFirsts += listOf(
+                        "**/lib/**/*.so",
+                        "**/libllama*.so",
+                        "**/libc++_shared.so"
+                    )
+                }
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+        isCoreLibraryDesugaringEnabled = true
+    }
+
+    lint {
+        disable += setOf("MissingTranslation", "ExtraTranslation")
+        checkReleaseBuilds = false
+        abortOnError = false
+        baseline = file("lint-baseline.xml")
+        checkDependencies = false
+    }
+
+    buildFeatures {
+        buildConfig = true
+        viewBinding = false
+        dataBinding = false
+        renderScript = false
+        aidl = false
+        shaders = false
+        mlModelBinding = false
+    }
+
+    dexOptions {
+        preDexLibraries = true
+        maxProcessCount = 8
+        javaMaxHeapSize = "4g"
+    }
+}
+
+dependencies {
+    // Llama module
+    implementation(project(":llama"))
+    
+    // Core libraries
+    implementation(libs.appcompat)
+    implementation(libs.material)
+    implementation(libs.activity)
+    implementation(libs.constraintlayout)
+    implementation(libs.firebase.config)
+    implementation(libs.cardview)
+    implementation(libs.firebase.messaging)
+    implementation(libs.recyclerview)
+    implementation(libs.play.services.tflite.java)
+
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
+
+    // Firebase
+    implementation(libs.firebase.analytics) {
+        exclude(group = "com.google.protobuf", module = "protobuf-javalite")
+    }
+    implementation(libs.firebase.firestore) {
+        exclude(group = "com.google.protobuf", module = "protobuf-javalite")
+    }
+    implementation(libs.firebase.perf) {
+        exclude(group = "com.google.protobuf", module = "protobuf-javalite")
+    }
+    implementation(libs.firebase.database) {
+        exclude(group = "com.google.protobuf", module = "protobuf-javalite")
+    }
+
+    // Navigation
+    implementation(libs.navigation.fragment)
+    implementation(libs.navigation.ui)
+
+    // Testing
+    testImplementation(libs.junit)
+    androidTestImplementation(libs.ext.junit)
+    androidTestImplementation(libs.espresso.core)
+
+    // MediaPipe for LLM inference
+    implementation("com.google.mediapipe:tasks-genai:0.10.29")
+
+    // Force protobuf-java (no javalite)
+
+    // Image loading
+    implementation("com.squareup.picasso:picasso:2.71828")
+
+    // GIF support
+    implementation("pl.droidsonroids.gif:android-gif-drawable:1.2.29")
+
+    // JSON parsing
+    implementation("com.google.code.gson:gson:2.13.1")
+
+    // Networking
+    implementation("com.squareup.okhttp3:okhttp:5.0.0")
+
+    // Markdown rendering
+    implementation("io.noties.markwon:core:4.6.2")
+
+    // App updates
+    implementation("com.google.android.play:app-update:2.1.0")
+
+    // Material Design
+    implementation("com.google.android.material:material:1.14.0-alpha02")
+
+    // Startup optimization
+    implementation("androidx.startup:startup-runtime:1.1.1")
+    implementation("androidx.tracing:tracing:1.2.0")
+    implementation("androidx.profileinstaller:profileinstaller:1.3.1")
+
+    // Futures
+    implementation("androidx.concurrent:concurrent-futures:1.1.0")
+
+    // Lifecycle
+    implementation("androidx.lifecycle:lifecycle-viewmodel:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-livedata:2.8.7")
+
+    // Local jars
+    implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
+
+    implementation("com.google.android.gms:play-services-tflite-java:16.4.0")
+    implementation("com.google.android.gms:play-services-tflite-support:16.4.0")
+}
+
+// ---- resolutionStrategy to kill protobuf conflicts ----
