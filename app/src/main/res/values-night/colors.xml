@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="text_color">#FFFFFF</color>
+
+    <color name="bg_new">#111214</color>
+    <color name="textarea_bg">#181c1f</color>
+</resources>
