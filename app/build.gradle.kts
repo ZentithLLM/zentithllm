@@ -196,7 +196,7 @@ dependencies {
 
     // Startup optimization
     implementation("androidx.startup:startup-runtime:1.2.0")
-    implementation("androidx.tracing:tracing:1.2.0")
+    implementation("androidx.tracing:tracing:1.3.0")
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
 
     // Futures
