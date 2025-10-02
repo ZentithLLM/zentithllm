@@ -38,7 +38,6 @@ import in.nishantapps.zentithllmai.utils.LanguageUtils;
 public class LanguageSelectorBottomSheet extends BottomSheetDialogFragment {
 
     private static final String PREFS_NAME = "LanguagePrefs";
-    private static final String SELECTED_LANGUAGE_KEY = "selected_language";
 
     private RecyclerView languagesRecyclerView;
     private ImageView flagImageView;

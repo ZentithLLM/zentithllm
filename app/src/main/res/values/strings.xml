@@ -43,4 +43,7 @@
         libero vel nunc consequat, quis tincidunt nisl eleifend. Cras bibendum enim a justo luctus
         vestibulum. Fusce dictum libero quis erat maximus, vitae volutpat diam dignissim.
     </string>
+    <string name="language_flag">Language Flag</string>
+    <string name="select_language">Select Language</string>
+    <string name="search_languages">Search languages</string>
 </resources>
