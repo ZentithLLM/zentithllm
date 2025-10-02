@@ -180,7 +180,7 @@ dependencies {
     implementation("pl.droidsonroids.gif:android-gif-drawable:1.2.29")
 
     // JSON parsing
-    implementation("com.google.code.gson:gson:2.13.1")
+    implementation("com.google.code.gson:gson:2.13.2")
 
     // Networking
     implementation("com.squareup.okhttp3:okhttp:5.1.0")
