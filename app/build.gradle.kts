@@ -143,7 +143,7 @@ dependencies {
     implementation(libs.recyclerview)
     implementation(libs.play.services.tflite.java)
 
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 
     // Firebase
     implementation(libs.firebase.analytics) {
@@ -192,15 +192,15 @@ dependencies {
     implementation("com.google.android.play:app-update:2.1.0")
 
     // Material Design
-    implementation("com.google.android.material:material:1.14.0-alpha02")
+    implementation("com.google.android.material:material:1.13.0")
 
     // Startup optimization
-    implementation("androidx.startup:startup-runtime:1.1.1")
+    implementation("androidx.startup:startup-runtime:1.2.0")
     implementation("androidx.tracing:tracing:1.2.0")
-    implementation("androidx.profileinstaller:profileinstaller:1.3.1")
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
 
     // Futures
-    implementation("androidx.concurrent:concurrent-futures:1.1.0")
+    implementation("androidx.concurrent:concurrent-futures:1.3.0")
 
     // Lifecycle
     implementation("androidx.lifecycle:lifecycle-viewmodel:2.8.7")
