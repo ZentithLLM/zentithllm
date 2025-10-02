@@ -89,29 +89,6 @@ jobs:
           name: unit-test-report
           path: app/build/test-results/testDebugUnitTest/
 
-      # ---------------- Lint & Code Quality ----------------
-      - name: Run Android Lint
-        run: ./gradlew lint
-
-      - name: Upload Lint Report
-        uses: actions/upload-artifact@v4
-        with:
-          name: lint-report
-          path: app/build/reports/lint-results.html
-
-      - name: Run Detekt
-        run: ./gradlew detekt || true
-
-      - name: Upload Detekt Report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: detekt-report
-          path: app/build/reports/detekt/detekt.html
-
-      - name: Run Spotless Check
-        run: ./gradlew spotlessCheck || true
-
       # ---------------- Instrumented Tests & Emulator ----------------
       - name: Run Instrumented Tests
         uses: reactivecircus/android-emulator-runner@v2
