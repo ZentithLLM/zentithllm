@@ -131,7 +131,6 @@ jobs:
           sudo apt update && sudo apt install ngrok jq -y
 
       - name: Auth ngrok
-        if: ${{ secrets.NGROK_AUTH_TOKEN }}
         run: ngrok config add-authtoken ${{ secrets.NGROK_AUTH_TOKEN }}
 
       - name: Serve HTML Reports via HTTP
@@ -140,7 +139,6 @@ jobs:
           sleep 3
 
       - name: Expose ngrok Public URL
-        if: ${{ secrets.NGROK_AUTH_TOKEN }}
         run: |
           nohup ngrok http 8080 > ngrok.log 2>&1 &
           sleep 5
