@@ -183,7 +183,7 @@ dependencies {
     implementation("com.google.code.gson:gson:2.13.1")
 
     // Networking
-    implementation("com.squareup.okhttp3:okhttp:5.0.0")
+    implementation("com.squareup.okhttp3:okhttp:5.1.0")
 
     // Markdown rendering
     implementation("io.noties.markwon:core:4.6.2")
@@ -196,15 +196,15 @@ dependencies {
 
     // Startup optimization
     implementation("androidx.startup:startup-runtime:1.2.0")
-    implementation("androidx.tracing:tracing:1.2.0")
+    implementation("androidx.tracing:tracing:1.3.0")
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
 
     // Futures
     implementation("androidx.concurrent:concurrent-futures:1.3.0")
 
     // Lifecycle
-    implementation("androidx.lifecycle:lifecycle-viewmodel:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-livedata:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-viewmodel:2.9.4")
+    implementation("androidx.lifecycle:lifecycle-livedata:2.9.4")
 
     // Local jars
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
