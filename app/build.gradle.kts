@@ -143,7 +143,7 @@ dependencies {
     implementation(libs.recyclerview)
     implementation(libs.play.services.tflite.java)
 
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 
     // Firebase
     implementation(libs.firebase.analytics) {
