@@ -1,4 +1,4 @@
-name: Android Full CI Pipeline
+name: Android Full CI with Live Emulator
 
 on:
   workflow_dispatch:
@@ -9,17 +9,23 @@ on:
   release:
     types: [created]
 
+permissions:
+  contents: read
+  checks: write
+  actions: read
+
+
 jobs:
   android-ci:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
 
     steps:
-      # Checkout
+      # ---------------- Checkout ----------------
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # Set up Java
+      # ---------------- Setup Java ----------------
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -27,11 +33,11 @@ jobs:
           java-version: 17
           cache: gradle
 
-      # Gradle permissions
+      # Make gradlew executable
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      # ---------------- Build APK/AAB ----------------
+      # ---------------- Build APK / AAB ----------------
       - name: Build Debug APK
         run: ./gradlew assembleDebug --stacktrace
 
@@ -71,11 +77,17 @@ jobs:
 
       - name: Publish Unit Test Report
         uses: dorny/test-reporter@v1
-        if: always()
+        if: github.event_name != 'pull_request' || github.repository == github.event.pull_request.head.repo.full_name
         with:
           name: Unit Test Report
           path: app/build/test-results/testDebugUnitTest/*.xml
           reporter: java-junit
+
+      - name: Upload Unit Test Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-report
+          path: app/build/test-results/testDebugUnitTest/
 
       # ---------------- Lint & Code Quality ----------------
       - name: Run Android Lint
@@ -100,7 +112,7 @@ jobs:
       - name: Run Spotless Check
         run: ./gradlew spotlessCheck || true
 
-      # ---------------- Instrumented Tests ----------------
+      # ---------------- Instrumented Tests & Emulator ----------------
       - name: Run Instrumented Tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -123,24 +135,42 @@ jobs:
           name: instrumented-test-report
           path: reports
 
-      # ---------------- ngrok Optional Live Report ----------------
+      # ---------------- Install VNC + noVNC for Emulator ----------------
+      - name: Install VNC Server and noVNC
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tigervnc-standalone-server wget unzip python3-websockify
+          wget https://github.com/novnc/noVNC/archive/refs/heads/master.zip
+          unzip master.zip
+          mv noVNC-master noVNC
+          cd noVNC/utils
+          ln -s ../..
+
+      # ---------------- Start VNC Server ----------------
+      - name: Start VNC Server
+        run: |
+          vncserver :1 -geometry 1080x1920 -depth 24 -passwd <(echo "vncpassword") || true
+          export DISPLAY=:1
+
+      # ---------------- Start noVNC ----------------
+      - name: Start noVNC
+        run: |
+          cd noVNC
+          ./utils/launch.sh --vnc localhost:5901 --listen 6080 &
+          sleep 5
+
+      # ---------------- Install & Auth ngrok ----------------
       - name: Install ngrok
         run: |
           curl -s https://ngrok-agent.s3.amazonaws.com/ngrok.asc | sudo tee /etc/apt/trusted.gpg.d/ngrok.asc > /dev/null
           echo "deb https://ngrok-agent.s3.amazonaws.com buster main" | sudo tee /etc/apt/sources.list.d/ngrok.list
           sudo apt update && sudo apt install ngrok jq -y
+          ngrok config add-authtoken ${{ secrets.NGROK_AUTH_TOKEN }}
 
-      - name: Auth ngrok
-        run: ngrok config add-authtoken ${{ secrets.NGROK_AUTH_TOKEN }}
-
-      - name: Serve HTML Reports via HTTP
+      # ---------------- Expose Emulator via ngrok ----------------
+      - name: Expose noVNC via ngrok
         run: |
-          nohup python3 -m http.server 8080 --directory reports > server.log 2>&1 &
-          sleep 3
-
-      - name: Expose ngrok Public URL
-        run: |
-          nohup ngrok http 8080 > ngrok.log 2>&1 &
+          nohup ngrok http 6080 > ngrok.log 2>&1 &
           sleep 5
-          echo "🔗 Public HTML Report URL:"
+          echo "🔗 Public Emulator URL:"
           curl --silent --show-error http://127.0.0.1:4040/api/tunnels | jq -r '.tunnels[0].public_url'
