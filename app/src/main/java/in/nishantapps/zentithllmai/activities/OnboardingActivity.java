@@ -17,7 +17,6 @@ import com.google.firebase.analytics.FirebaseAnalytics;
 import java.util.ArrayList;
 import java.util.List;
 
-import in.nishantapps.zentithllmai.MainActivity;
 import in.nishantapps.zentithllmai.R;
 import in.nishantapps.zentithllmai.adapters.OnboardingAdapter;
 import in.nishantapps.zentithllmai.extras.AppStartupInitializer;
