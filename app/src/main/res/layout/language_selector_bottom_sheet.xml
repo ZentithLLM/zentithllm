@@ -30,7 +30,7 @@
             android:layout_height="60dp"
             android:layout_gravity="center_horizontal"
             android:layout_marginBottom="16dp"
-            android:contentDescription="Language Flag"
+            android:contentDescription="@string/language_flag"
             android:scaleType="fitXY"
             app:srcCompat="@drawable/background" />
 
@@ -40,7 +40,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
             android:layout_marginBottom="24dp"
-            android:text="Select Language"
+            android:text="@string/select_language"
             android:textColor="@color/text_color"
             android:textSize="24sp"
             android:textStyle="bold" />
@@ -65,7 +65,7 @@
                 android:id="@+id/searchLang"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Search languages"
+                android:hint="@string/search_languages"
                 android:inputType="text"
                 android:maxLines="1"
                 android:textColor="@color/text_color"
