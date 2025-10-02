@@ -200,7 +200,7 @@ dependencies {
     implementation("androidx.profileinstaller:profileinstaller:1.3.1")
 
     // Futures
-    implementation("androidx.concurrent:concurrent-futures:1.1.0")
+    implementation("androidx.concurrent:concurrent-futures:1.3.0")
 
     // Lifecycle
     implementation("androidx.lifecycle:lifecycle-viewmodel:2.8.7")
