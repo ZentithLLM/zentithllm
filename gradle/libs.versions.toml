@@ -20,7 +20,7 @@ cardview = "1.0.0"
 recyclerview = "1.4.0"
 firebaseCrashlytics = "20.0.0"
 googleFirebaseCrashlytics = "3.0.6"
-firebaseMessaging = "25.0.0"
+firebaseMessaging = "25.0.1"
 playServicesTfliteJava = "16.4.0"
 
 [libraries]
