@@ -192,7 +192,7 @@ dependencies {
     implementation("com.google.android.play:app-update:2.1.0")
 
     // Material Design
-    implementation("com.google.android.material:material:1.14.0-alpha02")
+    implementation("com.google.android.material:material:1.13.0")
 
     // Startup optimization
     implementation("androidx.startup:startup-runtime:1.2.0")
