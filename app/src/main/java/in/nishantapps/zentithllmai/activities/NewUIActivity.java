@@ -78,10 +78,13 @@ import in.nishantapps.zentithllmai.adapters.MessageAdapter;
 import in.nishantapps.zentithllmai.extras.AppLogger;
 import in.nishantapps.zentithllmai.extras.AppStartupInitializer;
 import in.nishantapps.zentithllmai.extras.DownloadService;
+import in.nishantapps.zentithllmai.extras.LanguageSelectorBottomSheet;
 import in.nishantapps.zentithllmai.extras.TTSBottomSheet;
 import in.nishantapps.zentithllmai.extras.urlParser;
 import in.nishantapps.zentithllmai.extras.Llama;
+import in.nishantapps.zentithllmai.models.Language;
 import in.nishantapps.zentithllmai.models.Message;
+import in.nishantapps.zentithllmai.utils.LanguageUtils;
 
 import com.nothing.ketchum.Glyph;
 import com.nothing.ketchum.GlyphException;
@@ -245,6 +248,30 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         // checkForActiveDownloads(); // Method removed, functionality handled elsewhere
 
         showWhatsNewDialog();
+
+        TextView logo_desc = findViewById(R.id.logo_desc);
+        TextView logo_text = findViewById(R.id.logo_text);
+        prompt = findViewById(R.id.userPrompt);
+        String logoTranslationDesc = LanguageUtils.getTranslation(NewUIActivity.this, "chat_screen[0].chat_description");
+        String logoTranslationName = LanguageUtils.getTranslation(NewUIActivity.this, "chat_screen[0].chat_title");
+        String chatInputPlaceholder = LanguageUtils.getTranslation(NewUIActivity.this, "chat_screen[0].chat_input_placeholder");
+        String modelNameTranslation = LanguageUtils.getTranslation(NewUIActivity.this, "chat_screen[0].chat_select_model");
+        if(logoTranslationDesc != null && !logoTranslationDesc.isEmpty()){
+            logo_desc.setText(logoTranslationDesc);
+        }
+        if(logoTranslationName != null && !logoTranslationName.isEmpty()){
+            logo_text.setText(logoTranslationName);
+        }
+        if(chatInputPlaceholder != null && !chatInputPlaceholder.isEmpty()){
+            prompt.setHint(chatInputPlaceholder);
+            }
+        modelName = findViewById(R.id.modelName_new);
+        if(modelNameTranslation != null && !modelNameTranslation.isEmpty()) {
+            modelName.setText(modelNameTranslation);
+        }
+
+
+
 
         MaterialAlertDialogBuilder dialogBuilder = new MaterialAlertDialogBuilder(this);
         //alert user that local models are not so accurate may give incorrect results. Check it.
@@ -475,7 +502,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             return insets;
         });
 
-        prompt = findViewById(R.id.userPrompt);
+
         ImageView ask = findViewById(R.id.ask);
 
         CardView modelSelectionCard = findViewById(R.id.modelSelectionCard_new);
@@ -910,9 +937,21 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         // Add click listeners for new chat and model adjust buttons
         ImageView newChatButton = findViewById(R.id.newChat);
         ImageView modelAdjustButton = findViewById(R.id.modelAdjust);
+        CardView languageSelector = findViewById(R.id.languageSelector);
         
         Log.d("NewUIActivity", "newChatButton: " + (newChatButton != null ? "found" : "null"));
         Log.d("NewUIActivity", "modelAdjustButton: " + (modelAdjustButton != null ? "found" : "null"));
+        Log.d("NewUIActivity", "languageSelector: " + (languageSelector != null ? "found" : "null"));
+
+        // Language selector click listener
+        if (languageSelector != null) {
+            languageSelector.setOnClickListener(v -> {
+                Log.d("NewUIActivity", "Language selector clicked");
+                showLanguageSelectorBottomSheet();
+            });
+        } else {
+            Log.e("NewUIActivity", "languageSelector is null - cannot set click listener");
+        }
 
         newChatButton.setOnClickListener(v -> {
             //show material dialog for confirmation
@@ -2582,6 +2621,23 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                 recyclerView.scrollToPosition(messages.size() - 1);
             }
         }
+    }
+
+    private void showLanguageSelectorBottomSheet() {
+        Log.d("NewUIActivity", "showLanguageSelectorBottomSheet() called");
+        LanguageSelectorBottomSheet bottomSheet = LanguageSelectorBottomSheet.newInstance();
+        
+        // Set language selection listener
+        bottomSheet.setOnLanguageSelectedListener(language -> {
+            Log.d("NewUIActivity", "Language selected: " + language.getLanguageName() + " (" + language.getLanguageCode() + ")");
+            
+            // You can add any additional logic here when a language is selected
+            // For example, update UI to show the selected language
+            Toast.makeText(this, "Language changed to: " + language.getLanguageName(), Toast.LENGTH_SHORT).show();
+        });
+        
+        // Show the bottom sheet
+        bottomSheet.show(getSupportFragmentManager(), "LanguageSelectorBottomSheet");
     }
 
 }

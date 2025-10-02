@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai;
+package in.nishantapps.zentithllmai.activities;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -12,8 +12,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import in.nishantapps.zentithllmai.activities.LanguageSelectionActivity;
-import in.nishantapps.zentithllmai.activities.NewUIActivity;
+import in.nishantapps.zentithllmai.R;
 import in.nishantapps.zentithllmai.extras.TermsBottomSheetDialog;
 import in.nishantapps.zentithllmai.utils.LanguageUtils;
 
