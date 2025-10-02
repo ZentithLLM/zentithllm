@@ -195,7 +195,7 @@ dependencies {
     implementation("com.google.android.material:material:1.14.0-alpha02")
 
     // Startup optimization
-    implementation("androidx.startup:startup-runtime:1.1.1")
+    implementation("androidx.startup:startup-runtime:1.2.0")
     implementation("androidx.tracing:tracing:1.2.0")
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
 
