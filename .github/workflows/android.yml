@@ -1,22 +1,25 @@
-name: Android CI
+name: Android Full CI Pipeline
 
 on:
-  workflow_dispatch:  # Enables manual triggering
+  workflow_dispatch:
   push:
-    branches: [ "master" ]
+    branches: ["master"]
   pull_request:
-    branches: [ "master" ]
+    branches: ["master"]
+  release:
+    types: [created]
 
 jobs:
-  build:
+  android-ci:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
 
     steps:
-      # Checkout repo
+      # Checkout
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # Set up Java 17
+      # Set up Java
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -24,28 +27,122 @@ jobs:
           java-version: 17
           cache: gradle
 
-      # Make gradlew executable
+      # Gradle permissions
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      # Build debug APK
+      # ---------------- Build APK/AAB ----------------
       - name: Build Debug APK
         run: ./gradlew assembleDebug --stacktrace
 
-      # Build release AAB (optional if you plan to publish to Play Store)
       - name: Build Release AAB
         run: ./gradlew bundleRelease --stacktrace
 
-      # Upload Debug APK artifact
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/*.apk
 
-      # Upload Release AAB artifact
       - name: Upload Release AAB
         uses: actions/upload-artifact@v4
         with:
           name: app-release
           path: app/build/outputs/bundle/release/*.aab
+
+      - name: Generate Build Report
+        run: |
+          mkdir -p build/reports/ci
+          echo "<html><body><h2>Build Report</h2>" > build/reports/ci/index.html
+          echo "<p>✅ Debug APK built</p>" >> build/reports/ci/index.html
+          echo "<p>✅ Release AAB built</p>" >> build/reports/ci/index.html
+          echo "<p>Artifacts available in GitHub Actions run.</p>" >> build/reports/ci/index.html
+          echo "</body></html>" >> build/reports/ci/index.html
+
+      - name: Upload Build Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-report
+          path: build/reports/ci/index.html
+
+      # ---------------- Unit Tests ----------------
+      - name: Run Unit Tests
+        run: ./gradlew testDebugUnitTest
+
+      - name: Publish Unit Test Report
+        uses: dorny/test-reporter@v1
+        if: always()
+        with:
+          name: Unit Test Report
+          path: app/build/test-results/testDebugUnitTest/*.xml
+          reporter: java-junit
+
+      # ---------------- Lint & Code Quality ----------------
+      - name: Run Android Lint
+        run: ./gradlew lint
+
+      - name: Upload Lint Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results.html
+
+      - name: Run Detekt
+        run: ./gradlew detekt || true
+
+      - name: Upload Detekt Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: detekt-report
+          path: app/build/reports/detekt/detekt.html
+
+      - name: Run Spotless Check
+        run: ./gradlew spotlessCheck || true
+
+      # ---------------- Instrumented Tests ----------------
+      - name: Run Instrumented Tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          script: ./gradlew connectedDebugAndroidTest --stacktrace
+
+      - name: Generate Instrumented Test HTML Report
+        run: |
+          mkdir -p reports
+          ./gradlew connectedDebugAndroidTest jacocoTestReport createDebugCoverageReport
+          cp -r app/build/reports/* reports/ || true
+          cp -r app/build/outputs/androidTest-results/* reports/ || true
+
+      - name: Upload Instrumented Test Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: instrumented-test-report
+          path: reports
+
+      # ---------------- ngrok Optional Live Report ----------------
+      - name: Install ngrok
+        run: |
+          curl -s https://ngrok-agent.s3.amazonaws.com/ngrok.asc | sudo tee /etc/apt/trusted.gpg.d/ngrok.asc > /dev/null
+          echo "deb https://ngrok-agent.s3.amazonaws.com buster main" | sudo tee /etc/apt/sources.list.d/ngrok.list
+          sudo apt update && sudo apt install ngrok jq -y
+
+      - name: Auth ngrok
+        if: ${{ secrets.NGROK_AUTH_TOKEN }}
+        run: ngrok config add-authtoken ${{ secrets.NGROK_AUTH_TOKEN }}
+
+      - name: Serve HTML Reports via HTTP
+        run: |
+          nohup python3 -m http.server 8080 --directory reports > server.log 2>&1 &
+          sleep 3
+
+      - name: Expose ngrok Public URL
+        if: ${{ secrets.NGROK_AUTH_TOKEN }}
+        run: |
+          nohup ngrok http 8080 > ngrok.log 2>&1 &
+          sleep 5
+          echo "🔗 Public HTML Report URL:"
+          curl --silent --show-error http://127.0.0.1:4040/api/tunnels | jq -r '.tunnels[0].public_url'
