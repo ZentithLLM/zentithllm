@@ -14,11 +14,12 @@ permissions:
   checks: write
   actions: read
 
-
 jobs:
   android-ci:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    env:
+      DISPLAY: :1
 
     steps:
       # ---------------- Checkout ----------------
@@ -33,7 +34,6 @@ jobs:
           java-version: 17
           cache: gradle
 
-      # Make gradlew executable
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
@@ -97,12 +97,13 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_4
+          disk-size: 4G
           script: ./gradlew connectedDebugAndroidTest --stacktrace
 
       - name: Generate Instrumented Test HTML Report
         run: |
           mkdir -p reports
-          ./gradlew connectedDebugAndroidTest jacocoTestReport createDebugCoverageReport
+          ./gradlew connectedDebugAndroidTest jacocoTestReport createDebugCoverageReport || true
           cp -r app/build/reports/* reports/ || true
           cp -r app/build/outputs/androidTest-results/* reports/ || true
 
@@ -112,7 +113,7 @@ jobs:
           name: instrumented-test-report
           path: reports
 
-      # ---------------- Install VNC + noVNC for Emulator ----------------
+      # ---------------- Install VNC + noVNC ----------------
       - name: Install VNC Server and noVNC
         run: |
           sudo apt-get update
@@ -123,13 +124,10 @@ jobs:
           cd noVNC/utils
           ln -s ../..
 
-      # ---------------- Start VNC Server ----------------
       - name: Start VNC Server
         run: |
           vncserver :1 -geometry 1080x1920 -depth 24 -passwd <(echo "vncpassword") || true
-          export DISPLAY=:1
 
-      # ---------------- Start noVNC ----------------
       - name: Start noVNC
         run: |
           cd noVNC
@@ -144,10 +142,13 @@ jobs:
           sudo apt update && sudo apt install ngrok jq -y
           ngrok config add-authtoken ${{ secrets.NGROK_AUTH_TOKEN }}
 
-      # ---------------- Expose Emulator via ngrok ----------------
       - name: Expose noVNC via ngrok
         run: |
           nohup ngrok http 6080 > ngrok.log 2>&1 &
           sleep 5
-          echo "🔗 Public Emulator URL:"
-          curl --silent --show-error http://127.0.0.1:4040/api/tunnels | jq -r '.tunnels[0].public_url'
+          URL=$(curl --silent http://127.0.0.1:4040/api/tunnels | jq -r '.tunnels[0].public_url')
+          echo "🔗 Emulator available at: $URL"
+          echo "EMULATOR_URL=$URL" >> $GITHUB_ENV
+
+      - name: Add Emulator URL to Summary
+        run: echo "### 🔗 [Open Live Emulator]($EMULATOR_URL)" >> $GITHUB_STEP_SUMMARY
