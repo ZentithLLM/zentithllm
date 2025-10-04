@@ -16,9 +16,13 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        flatDir {
+            dirs("libs") // allow .aar inside app/libs
+        }
     }
 }
 
 rootProject.name = "Zentithllmai"
 include(":app")
 include(":llama")
+include(":NothingGylph")

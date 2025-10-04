@@ -6,7 +6,7 @@
     <string name="next">Next</string>
     <string name="previous">Previous</string>
     <string name="appbar_scrolling_view_behavior">com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior</string>
-
+    <string name="nothing_api_key">1897db6d0bfd45318a321a207e3bdbcd</string>
     <string name="lorem_ipsum">
         Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam in scelerisque sem. Mauris
         volutpat, dolor id interdum ullamcorper, risus dolor egestas lectus, sit amet mattis purus
@@ -46,4 +46,5 @@
     <string name="language_flag">Language Flag</string>
     <string name="select_language">Select Language</string>
     <string name="search_languages">Search languages</string>
+    <string name="title_nothinggylph">Nothing Gylph Support</string>
 </resources>
