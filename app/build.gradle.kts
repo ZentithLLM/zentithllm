@@ -8,6 +8,8 @@ android {
     namespace = "in.nishantapps.zentithllmai"
     compileSdk = 36
 
+    dynamicFeatures += setOf(":NothingGylph")
+
     defaultConfig {
         applicationId = "in.nishantapps.zentithllmai"
         minSdk = 29
@@ -20,6 +22,7 @@ android {
         vectorDrawables.useSupportLibrary = true
         multiDexEnabled = true
 
+
         manifestPlaceholders["enableColdStartup"] = true
 
         proguardFiles(
@@ -27,10 +30,11 @@ android {
             "proguard-rules.pro"
         )
 
+
         ndk {
             abiFilters += setOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
         }
-        
+
         // 16KB page size alignment for native libraries
         externalNativeBuild {
             cmake {
@@ -56,6 +60,7 @@ android {
             isDebuggable = true
             versionNameSuffix = "-debug"
             manifestPlaceholders["enableStartupTracing"] = true
+            matchingFallbacks += listOf("release")
         }
 
         release {
@@ -131,7 +136,7 @@ android {
 dependencies {
     // Llama module
     implementation(project(":llama"))
-    
+
     // Core libraries
     implementation(libs.appcompat)
     implementation(libs.material)
