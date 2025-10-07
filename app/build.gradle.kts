@@ -8,8 +8,6 @@ android {
     namespace = "in.nishantapps.zentithllmai"
     compileSdk = 36
 
-    dynamicFeatures += setOf(":NothingGylph")
-
     defaultConfig {
         applicationId = "in.nishantapps.zentithllmai"
         minSdk = 29
@@ -211,8 +209,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel:2.9.4")
     implementation("androidx.lifecycle:lifecycle-livedata:2.9.4")
 
-    // Local jars
-    implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
+    implementation(files("libs/glyph_sdk.jar"))
 
     implementation("com.google.android.gms:play-services-tflite-java:16.4.0")
     implementation("com.google.android.gms:play-services-tflite-support:16.4.0")

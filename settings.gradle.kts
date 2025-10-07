@@ -25,4 +25,3 @@ dependencyResolutionManagement {
 rootProject.name = "Zentithllmai"
 include(":app")
 include(":llama")
-include(":NothingGylph")

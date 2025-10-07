@@ -13,7 +13,6 @@ import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -33,6 +32,8 @@ import android.graphics.Canvas;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.loadingindicator.LoadingIndicator;
 import com.google.android.material.progressindicator.CircularProgressIndicator;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -53,7 +54,7 @@ import in.nishantapps.zentithllmai.extras.urlParser;
 public class NewDownloadActivity extends AppCompatActivity {
 
     private RecyclerView modelsRecyclerView;
-    private EditText searchEditText;
+    private TextInputLayout searchEditText;
     private ModelsAdapter modelsAdapter;
     private final List<ModelEntry> allModels = new ArrayList<>();
     private LoadingIndicator loadingModelsProgression;
@@ -88,13 +89,16 @@ public class NewDownloadActivity extends AppCompatActivity {
             return insets;
         });
 
-        searchEditText.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+        // Get the EditText from TextInputLayout and add TextWatcher
+        if (searchEditText.getEditText() != null) {
+            searchEditText.getEditText().addTextChangedListener(new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
             @Override public void afterTextChanged(Editable s) {
                 filterModels(s != null ? s.toString() : "");
             }
-        });
+            });
+        }
 
 
         // Initialize shared preferences for download state
@@ -178,7 +182,7 @@ public class NewDownloadActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 allModels.clear();
                 allModels.addAll(fetched);
-                String q = searchEditText != null && searchEditText.getText() != null ? searchEditText.getText().toString() : "";
+                String q = searchEditText != null && searchEditText.getEditText() != null && searchEditText.getEditText().getText() != null ? searchEditText.getEditText().getText().toString() : "";
                 filterModels(q);
                 if (loadingModelsProgression != null) loadingModelsProgression.setVisibility(View.GONE);
             });
