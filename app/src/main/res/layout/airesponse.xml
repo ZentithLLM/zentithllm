@@ -104,7 +104,7 @@
                         </LinearLayout>
 
                         <TextView
-                            android:id="@+id/textView5"
+                            android:id="@+id/aiDisclaimer"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginLeft="10dp"
@@ -179,7 +179,7 @@
                             app:srcCompat="@drawable/outline_nest_clock_farsight_analog_24" />
 
                         <TextView
-                            android:id="@+id/textView3"
+                            android:id="@+id/stats_text"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginLeft="10dp"

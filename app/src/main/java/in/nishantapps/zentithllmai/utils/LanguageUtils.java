@@ -10,6 +10,7 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -20,6 +21,56 @@ public class LanguageUtils {
     private static final String PREFS_NAME = "LanguagePrefs";
     private static final String SELECTED_LANGUAGE_KEY = "selected_language";
     private static final String DEFAULT_LANGUAGE = "en_US";
+
+    // Simple in-memory cache to avoid repeatedly reading the translation file
+    private static String cachedLanguageCode = null;
+    private static String cachedLanguageJson = null;
+
+    // Listener support for live language change updates
+    public interface LanguageChangeListener {
+        void onLanguageChanged(String newLanguageCode);
+    }
+
+    private static final List<WeakReference<LanguageChangeListener>> languageChangeListeners = new ArrayList<>();
+
+    public static void registerLanguageChangeListener(LanguageChangeListener listener) {
+        if (listener == null) return;
+        synchronized (LanguageUtils.class) {
+            // Avoid duplicates
+            for (WeakReference<LanguageChangeListener> ref : languageChangeListeners) {
+                LanguageChangeListener l = ref.get();
+                if (l == listener) return;
+            }
+            languageChangeListeners.add(new WeakReference<>(listener));
+        }
+    }
+
+    public static void unregisterLanguageChangeListener(LanguageChangeListener listener) {
+        if (listener == null) return;
+        synchronized (LanguageUtils.class) {
+            for (int i = languageChangeListeners.size() - 1; i >= 0; i--) {
+                LanguageChangeListener l = languageChangeListeners.get(i).get();
+                if (l == null || l == listener) {
+                    languageChangeListeners.remove(i);
+                }
+            }
+        }
+    }
+
+    private static void notifyLanguageChanged(String newLanguageCode) {
+        synchronized (LanguageUtils.class) {
+            for (int i = languageChangeListeners.size() - 1; i >= 0; i--) {
+                LanguageChangeListener l = languageChangeListeners.get(i).get();
+                if (l == null) {
+                    languageChangeListeners.remove(i);
+                } else {
+                    try {
+                        l.onLanguageChanged(newLanguageCode);
+                    } catch (Exception ignored) {}
+                }
+            }
+        }
+    }
 
     /**
      * Get the currently selected language code
@@ -33,10 +84,24 @@ public class LanguageUtils {
      * Set the selected language code
      */
     public static void setSelectedLanguage(Context context, String languageCode) {
+        if (languageCode == null || languageCode.isEmpty()) return;
         SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        String previous = prefs.getString(SELECTED_LANGUAGE_KEY, DEFAULT_LANGUAGE);
+        if (previous != null && previous.equalsIgnoreCase(languageCode)) {
+            // No change; skip
+            return;
+        }
         SharedPreferences.Editor editor = prefs.edit();
         editor.putString(SELECTED_LANGUAGE_KEY, languageCode);
         editor.apply();
+
+        // Invalidate cache
+        synchronized (LanguageUtils.class) {
+            cachedLanguageCode = null;
+            cachedLanguageJson = null;
+        }
+        // Notify listeners for immediate UI refresh
+        notifyLanguageChanged(languageCode);
     }
 
     /**
@@ -44,24 +109,31 @@ public class LanguageUtils {
      */
     public static String getCurrentLanguageJson(Context context) {
         String selectedLanguage = getSelectedLanguage(context);
-        String locale = selectedLanguage.toLowerCase();
-        
-        File translationFile = new File(context.getFilesDir(), "translations/" + locale + "/translation.json");
-        
-        if (!translationFile.exists()) {
-            return null; // Translation file doesn't exist
+        synchronized (LanguageUtils.class) {
+            if (selectedLanguage.equalsIgnoreCase(cachedLanguageCode) && cachedLanguageJson != null) {
+                return cachedLanguageJson;
+            }
         }
-        
-        try {
-            FileInputStream fis = new FileInputStream(translationFile);
-            byte[] data = new byte[(int) translationFile.length()];
-            fis.read(data);
-            fis.close();
-            return new String(data, StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            e.printStackTrace();
+
+        String locale = selectedLanguage.toLowerCase();
+        File translationFile = new File(context.getFilesDir(), "translations/" + locale + "/translation.json");
+        if (!translationFile.exists()) {
             return null;
         }
+        try (FileInputStream fis = new FileInputStream(translationFile)) {
+            byte[] data = new byte[(int) translationFile.length()];
+            if (fis.read(data) > 0) {
+                String json = new String(data, StandardCharsets.UTF_8);
+                synchronized (LanguageUtils.class) {
+                    cachedLanguageCode = selectedLanguage;
+                    cachedLanguageJson = json;
+                }
+                return json;
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return null;
     }
 
     /**
