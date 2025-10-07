@@ -280,7 +280,7 @@ public class LanguageSelectorBottomSheet extends BottomSheetDialogFragment {
 
         // Construct the download URL using the locale
         String locale = language.getLanguageCode().toLowerCase();
-        String downloadUrl = "https://raw.githubusercontent.com/ZentithLLM/translations/refs/heads/main/" + locale + "/translation.json";
+        String downloadUrl = "https://raw.githubusercontent.com/ZentithLLM/translations/refs/heads/master/" + locale + "/translation.json";
 
         // Create directory structure
         File translationsDir = new File(requireContext().getFilesDir(), "translations/" + locale);

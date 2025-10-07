@@ -19,8 +19,10 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import in.nishantapps.zentithllmai.R;
+import in.nishantapps.zentithllmai.activities.MainActivity;
 import in.nishantapps.zentithllmai.extras.ResponseOptionsBottomSheet;
 import in.nishantapps.zentithllmai.models.Message;
+import in.nishantapps.zentithllmai.utils.LanguageUtils;
 import io.noties.markwon.Markwon;
 import pl.droidsonroids.gif.GifImageView;
 
@@ -84,7 +86,11 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             ((UserViewHolder) holder).usermessage.setText(msg.getText());
         } else if (holder instanceof AIViewHolder) {
             AIViewHolder aiHolder = (AIViewHolder) holder;
-
+            String cautionText = LanguageUtils.getTranslation(
+                    context,
+                    "chat_screen[0].response[0].response_caution_text"
+            );
+            if(cautionText != null && !cautionText.isEmpty()) aiHolder.aiDisclaimer.setText(cautionText);
             boolean isInitialLoading = msg.getText().isEmpty() && msg.getThinkingText().isEmpty();
             boolean hasThinkingText = !msg.getThinkingText().isEmpty();
             boolean hasMainText = !msg.getText().isEmpty();
@@ -241,7 +247,7 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     static class AIViewHolder extends RecyclerView.ViewHolder {
-        TextView textAI;
+        TextView textAI, aiDisclaimer;
         GifImageView dotAnimation;
         ProgressBar streamLoader;
         LinearLayout responseContainer;
@@ -270,6 +276,7 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             decodeSpeed = itemView.findViewById(R.id.decodeSpeed);
             latency = itemView.findViewById(R.id.latency);
             thinkingText = itemView.findViewById(R.id.thinkingText);
+            aiDisclaimer = itemView.findViewById(R.id.aiDisclaimer);
         }
     }
 }

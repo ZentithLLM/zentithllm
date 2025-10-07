@@ -195,9 +195,8 @@ public class LanguageSelectionActivity extends AppCompatActivity {
             // Save selected language using utility class
             LanguageUtils.setSelectedLanguage(this, language.getLanguageCode());
             Toast.makeText(this, "Selected: " + language.getLanguageName() + " (" + language.getLanguageCode() + ")", Toast.LENGTH_SHORT).show();
-            Intent intent = new Intent(this, MainActivity.class);
-            startActivity(intent);
-            finishAfterTransition();
+            // Instead of forcing a new MainActivity, just finish; listeners will update UI.
+            finish();
 
         } else if (language.isDownloading()) {
             Toast.makeText(this, language.getLanguageName() + " is currently downloading...", Toast.LENGTH_SHORT).show();

@@ -33,6 +33,7 @@ public class MainActivity extends AppCompatActivity {
     private GlyphManager.Callback mCallback = null;
     private boolean isGlyphInitialized = false;
     private boolean isGlyphExperimentEnabled = false;
+    private final LanguageUtils.LanguageChangeListener languageChangeListener = newLang -> runOnUiThread(() -> refreshTranslations());
     
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,12 +52,10 @@ public class MainActivity extends AppCompatActivity {
 
         tagline = findViewById(R.id.tagline);
 
-        String taglineOnBoard = LanguageUtils.getTranslation(MainActivity.this, "splash_screen[0].splash_screen_tagline");
-
-        if(taglineOnBoard != null && !taglineOnBoard.isEmpty()){
-            tagline.setText(taglineOnBoard);
-            Log.d(TAG, "📝 Tagline set: " + taglineOnBoard);
-        }
+    // Initial population of translations
+    refreshTranslations();
+    // Listen for language changes to update UI instantly
+    LanguageUtils.registerLanguageChangeListener(languageChangeListener);
         
         // Check if experimental Glyph feature is enabled
         SharedPreferences prefs = getSharedPreferences("app_prefs", MODE_PRIVATE);
@@ -273,6 +272,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         Log.d(TAG, "🧹 MainActivity onDestroy - Cleaning up Glyph resources...");
+        LanguageUtils.unregisterLanguageChangeListener(languageChangeListener);
         
         if (isGlyphExperimentEnabled && mGM != null) {
             try {
@@ -294,5 +294,15 @@ public class MainActivity extends AppCompatActivity {
         Log.d(TAG, "═══════════════════════════════════════");
         
         super.onDestroy();
+    }
+
+    private void refreshTranslations() {
+        String taglineOnBoard = LanguageUtils.getTranslation(MainActivity.this, "splash_screen[0].splash_screen_tagline");
+        if (taglineOnBoard != null && !taglineOnBoard.isEmpty()) {
+            tagline.setText(taglineOnBoard);
+            Log.d(TAG, "📝 Tagline refreshed: " + taglineOnBoard);
+        } else {
+            Log.w(TAG, "⚠️ Tagline translation missing for current language");
+        }
     }
 }
