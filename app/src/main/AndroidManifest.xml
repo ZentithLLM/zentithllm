@@ -26,6 +26,9 @@
         android:theme="@style/Theme.ZentithLLM"
         android:usesCleartextTraffic="true">
         <activity
+            android:name=".activities.GlyphLoadingActivity"
+            android:exported="false" />
+        <activity
             android:name=".activities.LanguageSelectionActivity"
             android:exported="false" />
         <activity
