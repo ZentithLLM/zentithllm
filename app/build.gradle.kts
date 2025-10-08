@@ -186,7 +186,7 @@ dependencies {
     implementation("com.google.code.gson:gson:2.13.2")
 
     // Networking
-    implementation("com.squareup.okhttp3:okhttp:5.1.0")
+    implementation("com.squareup.okhttp3:okhttp:5.2.0")
 
     // Markdown rendering
     implementation("io.noties.markwon:core:4.6.2")
