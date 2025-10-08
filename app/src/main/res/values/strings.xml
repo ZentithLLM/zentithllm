@@ -47,4 +47,5 @@
     <string name="select_language">Select Language</string>
     <string name="search_languages">Search languages</string>
     <string name="title_nothinggylph">Nothing Gylph Support</string>
+    <string name="title_offlinetranslation">Offline Translation</string>
 </resources>

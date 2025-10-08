@@ -129,6 +129,7 @@ android {
         maxProcessCount = 8
         javaMaxHeapSize = "4g"
     }
+    dynamicFeatures += setOf(":offlinetranslation")
 }
 
 dependencies {
@@ -213,6 +214,6 @@ dependencies {
 
     implementation("com.google.android.gms:play-services-tflite-java:16.4.0")
     implementation("com.google.android.gms:play-services-tflite-support:16.4.0")
+    implementation("com.github.pemistahl:lingua:1.2.2")
+    implementation("com.google.android.play:feature-delivery:2.1.0")
 }
-
-// ---- resolutionStrategy to kill protobuf conflicts ----
