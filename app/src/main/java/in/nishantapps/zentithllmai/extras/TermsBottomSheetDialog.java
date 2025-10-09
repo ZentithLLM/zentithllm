@@ -6,6 +6,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
 
+import androidx.annotation.NonNull;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -19,11 +20,18 @@ import in.nishantapps.zentithllmai.adapters.TermsPagerAdapter;
 
 public class TermsBottomSheetDialog extends BottomSheetDialogFragment {
 
-    private CheckBox acceptCheckbox;
     private MaterialButton acceptButton;
-    private BottomSheetBehavior<View> bottomSheetBehavior;
-    private ViewPager2 viewPager;
-    private TabLayout tabLayout;
+
+    // Callback interface for terms acceptance
+    public interface OnTermsAcceptedListener {
+        void onTermsAccepted();
+    }
+
+    private OnTermsAcceptedListener listener;
+
+    public void setOnTermsAcceptedListener(OnTermsAcceptedListener listener) {
+        this.listener = listener;
+    }
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -31,51 +39,49 @@ public class TermsBottomSheetDialog extends BottomSheetDialogFragment {
     }
 
     @Override
-    public void onViewCreated(View view, Bundle savedInstanceState) {
+    public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
         // Set up bottom sheet behavior
         View parent = (View) view.getParent();
-        bottomSheetBehavior = BottomSheetBehavior.from(parent);
-        
+        BottomSheetBehavior<View> bottomSheetBehavior = BottomSheetBehavior.from(parent);
+
         // Make it expandable and draggable
         bottomSheetBehavior.setHideable(false);
         bottomSheetBehavior.setPeekHeight(600); // Set initial height
         bottomSheetBehavior.setState(BottomSheetBehavior.STATE_EXPANDED); // Start expanded
         bottomSheetBehavior.setDraggable(true);
-        
+
         // Add callback to handle state changes
         bottomSheetBehavior.addBottomSheetCallback(new BottomSheetBehavior.BottomSheetCallback() {
             @Override
-            public void onStateChanged(View bottomSheet, int newState) {
+            public void onStateChanged(@NonNull View bottomSheet, int newState) {
                 // Handle state changes if needed
             }
 
             @Override
-            public void onSlide(View bottomSheet, float slideOffset) {
+            public void onSlide(@NonNull View bottomSheet, float slideOffset) {
                 // Handle slide events if needed
             }
         });
 
         // Set up ViewPager and TabLayout
-        viewPager = view.findViewById(R.id.viewPager);
-        tabLayout = view.findViewById(R.id.tabLayout);
-        
+        ViewPager2 viewPager = view.findViewById(R.id.viewPager);
+        TabLayout tabLayout = view.findViewById(R.id.tabLayout);
+
         TermsPagerAdapter pagerAdapter = new TermsPagerAdapter(requireContext());
         viewPager.setAdapter(pagerAdapter);
-        
+
         // Connect TabLayout with ViewPager
         new TabLayoutMediator(tabLayout, viewPager,
-            (tab, position) -> tab.setText(position == 0 ? "Terms" : "Privacy")
+                (tab, position) -> tab.setText(position == 0 ? "Terms" : "Privacy")
         ).attach();
 
-        acceptCheckbox = view.findViewById(R.id.acceptCheckbox);
+        CheckBox acceptCheckbox = view.findViewById(R.id.acceptCheckbox);
         acceptButton = view.findViewById(R.id.acceptButton);
 
         // Set up checkbox listener
-        acceptCheckbox.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            acceptButton.setEnabled(isChecked);
-        });
+        acceptCheckbox.setOnCheckedChangeListener((buttonView, isChecked) -> acceptButton.setEnabled(isChecked));
 
         // Set up accept button listener
         acceptButton.setOnClickListener(v -> {
@@ -84,9 +90,14 @@ public class TermsBottomSheetDialog extends BottomSheetDialogFragment {
                     .edit()
                     .putBoolean("terms_accepted", true)
                     .apply();
-            
+
             dismiss();
-            
+
+            // Notify listener that terms were accepted
+            if (listener != null) {
+                listener.onTermsAccepted();
+            }
+
             // Show recommended model download prompt
             // Proceed to ChatActivity (will be done after download or skip)
         });
@@ -95,4 +106,4 @@ public class TermsBottomSheetDialog extends BottomSheetDialogFragment {
     public static TermsBottomSheetDialog newInstance() {
         return new TermsBottomSheetDialog();
     }
-} 
+}

@@ -33,7 +33,7 @@ public class MainActivity extends AppCompatActivity {
     private GlyphManager.Callback mCallback = null;
     private boolean isGlyphInitialized = false;
     private boolean isGlyphExperimentEnabled = false;
-    private final LanguageUtils.LanguageChangeListener languageChangeListener = newLang -> runOnUiThread(() -> refreshTranslations());
+    private final LanguageUtils.LanguageChangeListener languageChangeListener = newLang -> runOnUiThread(this::refreshTranslations);
     
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -78,6 +78,10 @@ public class MainActivity extends AppCompatActivity {
             Log.d(TAG, "📋 Showing terms dialog");
             // Show terms and conditions
             TermsBottomSheetDialog termsDialog = TermsBottomSheetDialog.newInstance();
+            termsDialog.setOnTermsAcceptedListener(() -> {
+                Log.d(TAG, "✅ Terms accepted - proceeding to chat activity");
+                proceedToChatActivity();
+            });
             termsDialog.show(getSupportFragmentManager(), "terms_dialog");
         } else {
             Log.d(TAG, "🎯 Terms already accepted - proceeding to chat activity");
@@ -306,3 +310,4 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 }
+

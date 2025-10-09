@@ -148,6 +148,7 @@ dependencies {
     implementation(libs.play.services.tflite.java)
 
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    implementation("com.google.j2objc:j2objc-annotations:3.1")
 
     // Firebase
     implementation(libs.firebase.analytics) {
@@ -187,7 +188,7 @@ dependencies {
     implementation("com.google.code.gson:gson:2.13.2")
 
     // Networking
-    implementation("com.squareup.okhttp3:okhttp:5.1.0")
+    implementation("com.squareup.okhttp3:okhttp:5.2.0")
 
     // Markdown rendering
     implementation("io.noties.markwon:core:4.6.2")

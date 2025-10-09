@@ -51,7 +51,7 @@
                         android:layout_height="match_parent"
                         android:layout_marginStart="10dp"
                         android:gravity="center_vertical"
-                        android:text="Select a model"
+                        android:text="@string/select_a_model"
                         android:textColor="?attr/colorOnSurface" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
@@ -65,7 +65,7 @@
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
         <androidx.cardview.widget.CardView
-            android:id="@+id/languageSelector"
+            android:id="@+id/settingsActivity"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:layout_marginTop="40dp"
@@ -87,9 +87,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:layout_gravity="center"
+                    android:contentDescription="@string/go_to_settings"
                     android:padding="10dp"
-                    android:tint="@color/text_color"
-                    app:srcCompat="@drawable/baseline_translate_24" />
+                    app:tint="@color/text_color"
+                    app:srcCompat="@drawable/baseline_settings_24" />
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 
@@ -112,6 +113,7 @@
             android:id="@+id/bg_image"
             android:layout_width="150dp"
             android:layout_height="150dp"
+            android:contentDescription="@string/logo"
             app:layout_constraintBottom_toTopOf="@+id/promptBox"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -122,7 +124,7 @@
             android:id="@+id/logo_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="ZentithLLM"
+            android:text="@string/zentithllm"
             android:textColor="@color/text_color"
             android:textSize="24sp"
             android:textStyle="bold"
@@ -135,7 +137,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="Offline AI • Private AI "
+            android:text="@string/offline_ai_private_ai"
             android:textColor="@color/text_color"
             android:textSize="16sp"
             app:layout_constraintEnd_toEndOf="parent"
@@ -189,17 +191,17 @@
 
                             <TextView
                                 android:id="@+id/modelNameStats"
-                                android:layout_width="wrap_content"
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="Downloading Gemma 32"
+                                android:text="@string/downloading_gemma_32"
                                 android:textSize="12sp" />
 
                             <TextView
                                 android:id="@+id/progressPercentage"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="---"
+                                android:text="@string/progress"
                                 android:textSize="12sp" />
 
                         </LinearLayout>
@@ -229,10 +231,10 @@
 
                             <TextView
                                 android:id="@+id/confirmText"
-                                android:layout_width="wrap_content"
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="Gemma 32 model is downloaded. Click the arrow to start using this model" />
+                                android:text="@string/gemma_32_model_is_downloaded_click_the_arrow_to_start_using_this_model" />
 
                             <ImageButton
                                 android:id="@+id/modelSlectButton"
@@ -240,6 +242,7 @@
                                 android:layout_height="match_parent"
                                 android:background="@android:color/transparent"
                                 android:backgroundTint="@android:color/transparent"
+                                android:contentDescription="@string/model_selector"
                                 app:srcCompat="@drawable/baseline_arrow_circle_right_24" />
 
                         </LinearLayout>
@@ -255,7 +258,7 @@
                     android:layout_marginBottom="10dp"
                     android:background="@drawable/textbox_new"
                     android:ems="10"
-                    android:hint="Ask me anything..."
+                    android:hint="@string/ask_me_anything"
                     android:inputType="textMultiLine|textCapSentences"
                     android:maxLines="10"
                     android:minHeight="48dp"
@@ -267,7 +270,7 @@
                     android:orientation="horizontal">
 
                     <LinearLayout
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:orientation="horizontal">
@@ -305,8 +308,8 @@
                                     android:id="@+id/modelName_new"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginRight="3dp"
-                                    android:text="Select a model"
+                                    android:layout_marginEnd="3dp"
+                                    android:text="@string/select_a_model"
                                     android:textColor="@color/text_color" />
                             </LinearLayout>
                         </androidx.cardview.widget.CardView>
@@ -316,7 +319,8 @@
                         android:id="@+id/settings"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginRight="10dp"
+                        android:layout_marginEnd="10dp"
+                        android:importantForAccessibility="no"
                         android:visibility="gone"
                         app:srcCompat="@drawable/baseline_settings_24" />
 
@@ -324,21 +328,23 @@
                         android:id="@+id/modelAdjust"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginRight="10dp"
+                        android:layout_marginEnd="10dp"
                         android:background="?android:attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
                         android:focusable="true"
                         android:foregroundGravity="right"
+                        android:importantForAccessibility="no"
                         app:srcCompat="@drawable/outline_tune_24" />
 
                     <ImageView
                         android:id="@+id/newChat"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginRight="10dp"
+                        android:layout_marginEnd="10dp"
                         android:background="?android:attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
                         android:focusable="true"
+                        android:importantForAccessibility="no"
                         app:srcCompat="@drawable/baseline_maps_ugc_24" />
 
                     <androidx.cardview.widget.CardView
@@ -359,6 +365,7 @@
                                 android:id="@+id/ask"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:importantForAccessibility="no"
                                 android:padding="0dp"
                                 app:srcCompat="@drawable/baseline_send_24"
                                 app:tint="@color/text_color" />
