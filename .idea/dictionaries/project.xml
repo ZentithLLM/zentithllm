@@ -2,6 +2,9 @@
   <dictionary name="project">
     <words>
       <w>gylph</w>
+      <w>slect</w>
+      <w>usermessage</w>
+      <w>zentithllm</w>
     </words>
   </dictionary>
 </component>

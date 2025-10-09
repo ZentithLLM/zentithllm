@@ -937,7 +937,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         // Add click listeners for new chat and model adjust buttons
         ImageView newChatButton = findViewById(R.id.newChat);
         ImageView modelAdjustButton = findViewById(R.id.modelAdjust);
-        CardView languageSelector = findViewById(R.id.languageSelector);
+        CardView languageSelector = findViewById(R.id.settingsActivity);
         
         Log.d("NewUIActivity", "newChatButton: " + (newChatButton != null ? "found" : "null"));
         Log.d("NewUIActivity", "modelAdjustButton: " + (modelAdjustButton != null ? "found" : "null"));
@@ -947,7 +947,9 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         if (languageSelector != null) {
             languageSelector.setOnClickListener(v -> {
                 Log.d("NewUIActivity", "Language selector clicked");
-                showLanguageSelectorBottomSheet();
+//                showLanguageSelectorBottomSheet();
+                Intent intent = new Intent(NewUIActivity.this, SettingsActivity.class);
+                startActivity(intent);
             });
         } else {
             Log.e("NewUIActivity", "languageSelector is null - cannot set click listener");

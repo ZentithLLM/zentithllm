@@ -3,4 +3,10 @@
     <string name="language_flag">Language Flag</string>
     <string name="select_language">Select Language</string>
     <string name="search_languages">Search languages</string>
+    <string name="go_to_settings">Go to Settings</string>
+    <string name="zentithllm">ZentithLLM</string>
+    <string name="logo">Logo</string>
+    <string name="offline_ai_private_ai">Offline AI • Private AI</string>
+    <string name="progress">---</string>
+    <string name="gemma_32_model_is_downloaded_click_the_arrow_to_start_using_this_model">Gemma 32 model is downloaded. Click the arrow to start using this model</string>
 </resources>

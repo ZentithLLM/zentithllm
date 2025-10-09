@@ -48,4 +48,15 @@
     <string name="search_languages">Search languages</string>
     <string name="title_nothinggylph">Nothing Gylph Support</string>
     <string name="title_offlinetranslation">Offline Translation</string>
+    <string name="select_a_model">Select a model</string>
+    <string name="go_to_settings">Go to Settings</string>
+    <string name="zentithllm">ZentithLLM</string>
+    <string name="logo">Logo</string>
+    <string name="offline_ai_private_ai">Offline AI • Private AI</string>
+    <string name="downloading_gemma_32">Downloading Gemma 32</string>
+    <string name="progress">---</string>
+    <string name="gemma_32_model_is_downloaded_click_the_arrow_to_start_using_this_model">Gemma 32 model is downloaded. Click the arrow to start using this model</string>
+    <string name="model_selector">Model Selector</string>
+    <string name="ask_me_anything">Ask me anything...</string>
+    <string name="settings">Settings</string>
 </resources>
