@@ -231,6 +231,10 @@ public class NewDownloadActivity extends AppCompatActivity {
                         FileEntry fe = new FileEntry();
                         fe.displayName = filename;
                         fe.downloadUrl = "https://huggingface.co/" + repoId + "/resolve/main/" + filename;
+                        org.json.JSONObject tagData = generateModelTag(filename);
+                        fe.tags = tagData.optString("tag", "unknown");
+                        fe.context = tagData.optInt("context", 0);
+                        fe.description = tagData.optString("description", "No description");
                         files.add(fe);
                     }
                 }
@@ -375,7 +379,14 @@ public class NewDownloadActivity extends AppCompatActivity {
         public void onBindViewHolder(FileVH holder, int position) {
             FileEntry f = files.get(position);
             holder.title.setText(prettyName(f.displayName));
-            
+            holder.modelDesc.setText(f.description);
+            //convert int to string
+            String conxtNo = f.context > 0 ? String.valueOf(f.context) : "N/A";
+            holder.contextNumber.setText(conxtNo);
+            holder.tagName.setText(f.tags != null ? f.tags : "unknown");
+
+
+
             // Check if this file is currently being downloaded
             boolean isDownloading = currentDownloadingUrl != null && currentDownloadingUrl.equals(f.downloadUrl);
             boolean isFileDownloaded = isFileDownloaded(f);
@@ -466,7 +477,7 @@ public class NewDownloadActivity extends AppCompatActivity {
         public int getItemCount() { return files.size(); }
 
         class FileVH extends RecyclerView.ViewHolder {
-            TextView title;
+            TextView title, modelDesc, contextNumber, tagName;
             ImageView downloadIcon;
             ImageView arrowIcon;
             CircularProgressIndicator fileDownloadProgress;
@@ -478,9 +489,13 @@ public class NewDownloadActivity extends AppCompatActivity {
             View swipeActionBackground;
             ImageView swipeActionIcon;
 
+
             public FileVH(View itemView) {
                 super(itemView);
                 this.title = itemView.findViewById(R.id.fileName);
+                this.modelDesc = itemView.findViewById(R.id.model_desc);
+                this.contextNumber = itemView.findViewById(R.id.contextNumber);
+                this.tagName = itemView.findViewById(R.id.tagName);
                 this.downloadIcon = itemView.findViewById(R.id.fileDownload);
                 this.arrowIcon = itemView.findViewById(R.id.fileArrow);
                 this.progressLayout = itemView.findViewById(R.id.progressLayout);
@@ -565,8 +580,12 @@ public class NewDownloadActivity extends AppCompatActivity {
     }
 
     private static class FileEntry {
+        int context;
+         String description;
         String displayName;
         String downloadUrl;
+        String tags;
+
     }
 
     private String prettyModelName(String raw) {
@@ -1049,4 +1068,29 @@ public class NewDownloadActivity extends AppCompatActivity {
             LocalBroadcastManager.getInstance(this).unregisterReceiver(downloadProgressReceiver);
         }
     }
+
+    private org.json.JSONObject generateModelTag(String fileName) {
+        org.json.JSONObject obj = new org.json.JSONObject();
+        try {
+            if (fileName.contains("f32")) obj.put("tag", "high_quality");
+            else if (fileName.contains("q8")) obj.put("tag", "balanced");
+            else if (fileName.contains("q4") || fileName.contains("int4")) obj.put("tag", "fast");
+            else obj.put("tag", "unknown");
+
+            if (fileName.contains("ekv4096")) obj.put("context", 4096);
+            else if (fileName.contains("ekv2048")) obj.put("context", 2048);
+            else if (fileName.contains("ekv1280")) obj.put("context", 1280);
+            else obj.put("context", 0);
+
+            if (fileName.contains("multi-prefill"))
+                obj.put("description", "Optimized for multi-turn chat");
+            else
+                obj.put("description", "Standard sequential model");
+
+        } catch (org.json.JSONException e) {
+            e.printStackTrace();
+        }
+        return obj;
+    }
+
 }

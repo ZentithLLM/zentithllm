@@ -1,4 +1,4 @@
-🚀 New Features in ZenithLLM!
+🚀 New Features in ZentithLLM!
 
 • Model configuration dialog with advanced settings
 • Auto-scroll during response generation (smart scroll detection)
