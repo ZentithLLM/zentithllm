@@ -91,7 +91,7 @@ import com.nothing.ketchum.GlyphException;
 import com.nothing.ketchum.GlyphFrame;
 import com.nothing.ketchum.GlyphManager;
 
-public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnInitListener {
+public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnInitListener, LanguageUtils.LanguageChangeListener {
     private TextInputEditText prompt;
     private RecyclerView recyclerView;
     private LlmInference llmInference;
@@ -218,6 +218,9 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         DynamicColors.applyToActivityIfAvailable(this);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activiy_chat_new);
+
+        // Register language change listener
+        LanguageUtils.registerLanguageChangeListener(this);
 
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
@@ -1098,6 +1101,9 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             }
         }
         
+        // Unregister language change listener
+        LanguageUtils.unregisterLanguageChangeListener(this);
+
         super.onDestroy();
     }
 
@@ -2235,7 +2241,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                     adapter.notifyItemInserted(messages.size() - 1);
                     recyclerView.scrollToPosition(messages.size() - 1);
                     
-                    messages.add(new Message("[System] File saved as: " + targetFile.getName(), false));
+                    messages.add(new Message("[System] File saved as: " + targetFile.getAbsolutePath(), false));
                     adapter.notifyItemInserted(messages.size() - 1);
                     recyclerView.scrollToPosition(messages.size() - 1);
                     
@@ -2625,21 +2631,62 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         }
     }
 
-    private void showLanguageSelectorBottomSheet() {
-        Log.d("NewUIActivity", "showLanguageSelectorBottomSheet() called");
-        LanguageSelectorBottomSheet bottomSheet = LanguageSelectorBottomSheet.newInstance();
-        
-        // Set language selection listener
-        bottomSheet.setOnLanguageSelectedListener(language -> {
-            Log.d("NewUIActivity", "Language selected: " + language.getLanguageName() + " (" + language.getLanguageCode() + ")");
-            
-            // You can add any additional logic here when a language is selected
-            // For example, update UI to show the selected language
-            Toast.makeText(this, "Language changed to: " + language.getLanguageName(), Toast.LENGTH_SHORT).show();
+    // Add language change listener methods
+    @Override
+    public void onLanguageChanged(String newLanguageCode) {
+        runOnUiThread(() -> {
+            updateUITexts();
         });
-        
-        // Show the bottom sheet
-        bottomSheet.show(getSupportFragmentManager(), "LanguageSelectorBottomSheet");
     }
 
+    private void updateUITexts() {
+        // Update all UI texts with new translations
+        TextView logo_desc = findViewById(R.id.logo_desc);
+        TextView logo_text = findViewById(R.id.logo_text);
+
+        String logoTranslationDesc = LanguageUtils.getTranslation(this, "chat_screen[0].chat_description");
+        String logoTranslationName = LanguageUtils.getTranslation(this, "chat_screen[0].chat_title");
+        String chatInputPlaceholder = LanguageUtils.getTranslation(this, "chat_screen[0].chat_input_placeholder");
+        String modelNameTranslation = LanguageUtils.getTranslation(this, "chat_screen[0].chat_select_model");
+
+        if(logoTranslationDesc != null && !logoTranslationDesc.isEmpty()){
+            logo_desc.setText(logoTranslationDesc);
+        }
+        if(logoTranslationName != null && !logoTranslationName.isEmpty()){
+            logo_text.setText(logoTranslationName);
+        }
+        if(chatInputPlaceholder != null && !chatInputPlaceholder.isEmpty()){
+            prompt.setHint(chatInputPlaceholder);
+        }
+        if(modelNameTranslation != null && !modelNameTranslation.isEmpty()) {
+            modelName.setText(modelNameTranslation);
+        }
+
+        // Update other UI elements that need translation
+        updateDialogTexts();
+        updateButtonTexts();
+        updateStatusTexts();
+    }
+
+    private void updateDialogTexts() {
+        // This method can be called to update any open dialogs
+        // For now, we'll just log that language changed
+        AppLogger.getInstance().log("Language changed - dialogs will use new language on next display");
+    }
+
+    private void updateButtonTexts() {
+        // Update any button texts that are set programmatically
+        // Add translations for buttons if needed
+    }
+
+    private void updateStatusTexts() {
+        // Update status texts, progress messages, etc.
+        if (confirmText != null) {
+            String confirmTextTranslation = LanguageUtils.getTranslation(this, "chat_screen[0].model_downloaded_message");
+            if (confirmTextTranslation != null && !confirmTextTranslation.isEmpty()) {
+                // This will be used when a model is downloaded
+                // confirmText.setText(confirmTextTranslation);
+            }
+        }
+    }
 }
