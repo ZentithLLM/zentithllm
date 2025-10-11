@@ -78,11 +78,9 @@ import in.nishantapps.zentithllmai.adapters.MessageAdapter;
 import in.nishantapps.zentithllmai.extras.AppLogger;
 import in.nishantapps.zentithllmai.extras.AppStartupInitializer;
 import in.nishantapps.zentithllmai.extras.DownloadService;
-import in.nishantapps.zentithllmai.extras.LanguageSelectorBottomSheet;
 import in.nishantapps.zentithllmai.extras.TTSBottomSheet;
 import in.nishantapps.zentithllmai.extras.urlParser;
 import in.nishantapps.zentithllmai.extras.Llama;
-import in.nishantapps.zentithllmai.models.Language;
 import in.nishantapps.zentithllmai.models.Message;
 import in.nishantapps.zentithllmai.utils.LanguageUtils;
 
@@ -837,6 +835,24 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             adapter.notifyItemInserted(messages.size() - 1);
             recyclerView.scrollToPosition(messages.size() - 1);
 
+            StringBuilder chatHistory = new StringBuilder();
+
+// Limit history to last 5 messages
+            int maxHistory = 5;
+            int startIndex = Math.max(0, messages.size() - maxHistory);
+            List<Message> limitedMessages = messages.subList(startIndex, messages.size());
+
+            for (Message msg : limitedMessages) {
+                if (msg.isUser()) {
+                    chatHistory.append("User: ").append(msg.getText()).append("\n");
+                } else {
+                    chatHistory.append("Assistant: ").append(msg.getText()).append("\n");
+                }
+            }
+
+// Add the new user message
+            chatHistory.append("User: ").append(input).append("\nAssistant: ");
+
             long startTime = System.currentTimeMillis();
             final long[] firstTokenReceivedTimestamp = {0};
 
@@ -852,7 +868,8 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                 stopRequested.set(false);
                 try (LlmInferenceSession session = LlmInferenceSession.createFromOptions(llmInference, sessionOptions)) {
                     currentSession = session;
-                    session.addQueryChunk(input);
+                    session.addQueryChunk(chatHistory.toString());
+
                     session.generateResponseAsync(new ProgressListener<String>() {
                         final StringBuilder streamBuilder = new StringBuilder();
                         @Override
