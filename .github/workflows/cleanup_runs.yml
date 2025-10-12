@@ -1,0 +1,49 @@
+name: Delete old workflow runs
+
+on:
+  workflow_dispatch:
+    inputs:
+      delete_option:
+        description: 'Select deletion option'
+        required: true
+        default: 'custom'
+        type: choice
+        options:
+        - delete-all
+        - custom
+      retain_days:
+        description: 'Number of days to retain (used only if custom is selected)'
+        required: false
+        type: number  # Use 'number' instead of 'integer'
+      keep_minimum_runs:
+        description: 'Keep a minimum number of runs (used only if custom is selected)'
+        required: false
+        type: number  # Use 'number' instead of 'integer'
+
+  schedule:
+    - cron: '0 0 * * *' # Runs once every day
+
+jobs:
+  del_runs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete all workflow runs (Manual)
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.delete_option == 'delete-all'
+        uses: GitRML/delete-workflow-runs@v2
+        with:
+          retain_days: 0 # Retain 0 days to delete all runs
+          keep_minimum_runs: 0 # Keep a minimum of 0 runs
+      
+      - name: Delete custom workflow runs (Manual)
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.delete_option == 'custom'
+        uses: GitRML/delete-workflow-runs@v2
+        with:
+          retain_days: 0
+          keep_minimum_runs: 0
+
+      - name: Delete old workflow runs (Scheduled)
+        if: github.event_name == 'schedule'
+        uses: GitRML/delete-workflow-runs@v2
+        with:
+          retain_days: 14
+          keep_minimum_runs: 10
