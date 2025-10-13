@@ -25,4 +25,4 @@ dependencyResolutionManagement {
 rootProject.name = "Zentithllmai"
 include(":app")
 include(":llama")
-include(":offlinetranslation")
+//include(":offlinetranslation")

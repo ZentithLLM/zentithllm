@@ -25,7 +25,11 @@ android {
 
         proguardFiles(
             getDefaultProguardFile("proguard-android-optimize.txt"),
-            "proguard-rules.pro"
+            "proguard-obf-a1b2c3.pro",
+            "proguard-keep-x9y8z7.pro",
+            "proguard-libs-q7w6e5.pro",
+            "proguard-models-m3n4b5.pro",
+            "proguard-adv-u8v7t6.pro"
         )
 
 
@@ -129,7 +133,7 @@ android {
         maxProcessCount = 8
         javaMaxHeapSize = "4g"
     }
-    dynamicFeatures += setOf(":offlinetranslation")
+//    dynamicFeatures += setOf(":offlinetranslation")
 }
 
 dependencies {
@@ -190,8 +194,14 @@ dependencies {
     // Networking
     implementation("com.squareup.okhttp3:okhttp:5.2.0")
 
-    // Markdown rendering
+    // Markdown rendering with enhanced plugins
     implementation("io.noties.markwon:core:4.6.2")
+    implementation("io.noties.markwon:ext-tables:4.6.2")
+    implementation("io.noties.markwon:syntax-highlight:4.6.2")
+    implementation("io.noties.markwon:html:4.6.2")
+    implementation("io.noties.markwon:linkify:4.6.2")
+    implementation("io.noties:prism4j:2.0.0")
+    annotationProcessor("io.noties:prism4j-bundler:2.0.0")
 
     // App updates
     implementation("com.google.android.play:app-update:2.1.0")
