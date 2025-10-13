@@ -149,6 +149,42 @@ public class DownloadService extends Service {
     }
     
     /**
+     * Saves download state to SharedPreferences for persistence across app restarts
+     */
+    private void saveDownloadStateToPrefs(String downloadUrl, String modelName) {
+        try {
+            android.content.SharedPreferences downloadPrefs = getSharedPreferences("download_prefs", MODE_PRIVATE);
+            downloadPrefs.edit()
+                    .putString("current_download_url", downloadUrl)
+                    .putString("current_model_name", modelName)
+                    .putBoolean("is_downloading", true)
+                    .putLong("download_start_time", System.currentTimeMillis())
+                    .apply();
+            Log.i("DownloadService", "Saved download state to prefs: " + modelName);
+        } catch (Exception e) {
+            Log.e("DownloadService", "Error saving download state to prefs", e);
+        }
+    }
+
+    /**
+     * Clears download state from SharedPreferences when download completes/fails
+     */
+    private void clearDownloadStateFromPrefs() {
+        try {
+            android.content.SharedPreferences downloadPrefs = getSharedPreferences("download_prefs", MODE_PRIVATE);
+            downloadPrefs.edit()
+                    .remove("current_download_url")
+                    .remove("current_model_name")
+                    .putBoolean("is_downloading", false)
+                    .remove("download_start_time")
+                    .apply();
+            Log.i("DownloadService", "Cleared download state from prefs");
+        } catch (Exception e) {
+            Log.e("DownloadService", "Error clearing download state from prefs", e);
+        }
+    }
+
+    /**
      * Clears download state when service is destroyed to prevent stale states
      */
     private void clearDownloadStateOnDestroy() {
@@ -157,7 +193,9 @@ public class DownloadService extends Service {
             if (downloadPrefs.getBoolean("is_downloading", false)) {
                 downloadPrefs.edit()
                         .remove("current_download_url")
+                        .remove("current_model_name")
                         .putBoolean("is_downloading", false)
+                        .remove("download_start_time")
                         .apply();
                 Log.i("DownloadService", "Cleared download state on service destroy");
             }
@@ -299,6 +337,9 @@ public class DownloadService extends Service {
         lastDownloadedBytes = 0;
         cancelRequested = false;
         
+        // Save download state to SharedPreferences for persistence
+        saveDownloadStateToPrefs(fileUrl, model.getModelName());
+        
         // Show download start animation on Glyph
         showGlyphDownloadStart();
         
@@ -368,6 +409,8 @@ public class DownloadService extends Service {
             while ((count = input.read(data)) != -1) {
                 if (cancelRequested) {
                     Log.i("DownloadService", "Download cancelled by user");
+                    // Clear download state from SharedPreferences
+                    clearDownloadStateFromPrefs();
                     // Send DOWNLOAD_CANCELLED broadcast
                     Intent cancelIntent = new Intent("DOWNLOAD_CANCELLED");
                     cancelIntent.putExtra("download_url", fileUrl);
@@ -431,6 +474,9 @@ public class DownloadService extends Service {
             // Show download complete animation on Glyph
             showGlyphDownloadComplete();
             
+            // Clear download state from SharedPreferences
+            clearDownloadStateFromPrefs();
+            
             // Send DOWNLOAD_COMPLETED broadcast
             Intent completeIntent = new Intent("DOWNLOAD_COMPLETED");
             completeIntent.putExtra("download_url", fileUrl);
@@ -451,6 +497,8 @@ public class DownloadService extends Service {
         } catch (Exception e) {
             Log.e("DownloadService", "Download failed: " + e.getMessage(), e);
             AppLogger.getInstance().log("Download failed: " + e.getMessage());
+            // Clear download state from SharedPreferences on error
+            clearDownloadStateFromPrefs();
             turnOffGlyph();
             stopSelf();
         }

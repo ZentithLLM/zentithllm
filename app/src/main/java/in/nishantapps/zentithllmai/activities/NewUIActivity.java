@@ -2,6 +2,7 @@ package in.nishantapps.zentithllmai.activities;
 
 import android.Manifest;
 import android.animation.ObjectAnimator;
+import android.app.ActivityManager;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Intent;
@@ -145,6 +146,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
     private Boolean isFirst = true;
     private String modelNameM, modelFileNameM;
     private boolean isDownloadReceiverRegistered = false;
+    private String currentDownloadingUrl = null;
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override
@@ -200,11 +202,21 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
 //                        if (timeRemaining != null) timeRemainingText.setText("Time remaining: " + timeRemaining);
                         break;
                     case "DOWNLOAD_COMPLETE":
-                        finish();
                         downloadProgress.setProgressCompat(100, true);
                         downloadProgress.setVisibility(View.GONE);
                         statusBox.setVisibility(View.GONE);
                         confirmBox.setVisibility(View.VISIBLE);
+                        confirmText.setText(modelNameM+" is downloaded. Click the arrow to start using this model");
+                        // Clear current downloading URL since download is complete
+                        currentDownloadingUrl = null;
+                        break;
+                    case "DOWNLOAD_CANCELLED":
+                        // Handle download cancellation
+                        downloadProgress.setVisibility(View.GONE);
+                        statusBox.setVisibility(View.GONE);
+                        confirmBox.setVisibility(View.GONE);
+                        currentDownloadingUrl = null;
+                        Toast.makeText(NewUIActivity.this, "Download cancelled", Toast.LENGTH_SHORT).show();
                         break;
                 }
             }
@@ -243,6 +255,31 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         confirmBox = findViewById(R.id.confirmBox);
         confirmText = findViewById(R.id.confirmText);
         modelSlectButton = findViewById(R.id.modelSlectButton);
+        
+        // Set up long-press on download area to cancel download
+        if (statusBox != null) {
+            statusBox.setOnLongClickListener(v -> {
+                if (currentDownloadingUrl != null) {
+                    // Show confirmation dialog for canceling download
+                    new MaterialAlertDialogBuilder(this)
+                            .setTitle("Cancel Download")
+                            .setMessage("Are you sure you want to cancel the current download?")
+                            .setPositiveButton("Yes", (dialog, which) -> {
+                                // Send cancel broadcast to DownloadService
+                                Intent cancelIntent = new Intent("CANCEL_DOWNLOAD");
+                                LocalBroadcastManager.getInstance(this).sendBroadcast(cancelIntent);
+                                Toast.makeText(this, "Cancelling download...", Toast.LENGTH_SHORT).show();
+                            })
+                            .setNegativeButton("No", null)
+                            .show();
+                    return true;
+                }
+                return false;
+            });
+        }
+        
+        // Cancel download functionality can be added through long-press on download progress
+        // or through the download activity itself
         AppLogger.getInstance().log("Loaded NewUI Chat Activity");
 
         // Check for active downloads when activity starts
@@ -427,13 +464,15 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             filter.addAction(DownloadService.ACTION_SIZE);
             filter.addAction(DownloadService.ACTION_TIME);
             filter.addAction("DOWNLOAD_COMPLETE");
+            filter.addAction("DOWNLOAD_CANCELLED");
             LocalBroadcastManager.getInstance(this).registerReceiver(receiver, filter);
             modelNameStats.setText("Downloading "+modelName);
 
 
         } else {
-            // No specific model parameters, setup normal UI
+            // No specific model parameters, setup normal UI and check for active downloads
             setupWindowInsets();
+            checkForActiveDownloads();
         }
     }
 
@@ -708,9 +747,16 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         });
 
         modelSelectionCard.setOnClickListener(v -> {
-//            showModelSelectionBottomSheet();
-            Intent modelIntent = new Intent(NewUIActivity.this, NewDownloadActivity.class);
-            startActivity(modelIntent);
+            // Check if there's an active download before navigating
+            if (currentDownloadingUrl != null || isDownloadServiceRunning()) {
+                // Allow navigation to download activity even during download
+                Intent modelIntent = new Intent(NewUIActivity.this, NewDownloadActivity.class);
+                startActivity(modelIntent);
+            } else {
+                // No active download, proceed normally
+                Intent modelIntent = new Intent(NewUIActivity.this, NewDownloadActivity.class);
+                startActivity(modelIntent);
+            }
         });
 
         // Get Android ID for device identification
@@ -1102,6 +1148,15 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        // Check for active downloads when resuming activity
+        if (currentDownloadingUrl == null) {
+            checkForActiveDownloads();
+        }
+    }
+
+    @Override
     protected void onDestroy() {
         if (tts != null) {
             tts.stop();
@@ -1280,6 +1335,70 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
     }
     
     /**
+     * Check if download service is running for background download detection
+     */
+    private boolean isDownloadServiceRunning() {
+        try {
+            ActivityManager manager = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+            if (manager != null) {
+                for (ActivityManager.RunningServiceInfo service : manager.getRunningServices(Integer.MAX_VALUE)) {
+                    if (DownloadService.class.getName().equals(service.service.getClassName())) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            AppLogger.getInstance().log("Error checking service status: " + e.getMessage());
+        }
+        return false;
+    }
+
+    /**
+     * Check for active downloads when activity starts and restore UI state
+     */
+    private void checkForActiveDownloads() {
+        // Check SharedPreferences for download state
+        SharedPreferences downloadPrefs = getSharedPreferences("download_prefs", Context.MODE_PRIVATE);
+        boolean isDownloading = downloadPrefs.getBoolean("is_downloading", false);
+        String currentUrl = downloadPrefs.getString("current_download_url", null);
+        
+        if (isDownloading && currentUrl != null && isDownloadServiceRunning()) {
+            AppLogger.getInstance().log("Active download detected: " + currentUrl);
+            
+            // Show download UI
+            CardView downloadStatsBox = findViewById(R.id.downloadStatsBox);
+            if (downloadStatsBox != null) {
+                downloadStatsBox.setVisibility(View.VISIBLE);
+            }
+            
+            // Set current downloading URL for progress updates
+            currentDownloadingUrl = currentUrl;
+            
+            // Update UI text
+            if (modelNameStats != null) {
+                String modelName = downloadPrefs.getString("current_model_name", "Model");
+                modelNameStats.setText("Downloading " + modelName);
+            }
+            
+            // Register broadcast receiver if not already registered
+            if (!isDownloadReceiverRegistered) {
+                IntentFilter filter = new IntentFilter();
+                filter.addAction(DownloadService.ACTION_PROGRESS);
+                filter.addAction(DownloadService.ACTION_SPEED);
+                filter.addAction(DownloadService.ACTION_SIZE);
+                filter.addAction(DownloadService.ACTION_TIME);
+                filter.addAction("DOWNLOAD_COMPLETE");
+                filter.addAction("DOWNLOAD_CANCELLED");
+                LocalBroadcastManager.getInstance(this).registerReceiver(receiver, filter);
+                isDownloadReceiverRegistered = true;
+                AppLogger.getInstance().log("Download receiver registered for active download");
+            }
+            
+            Toast.makeText(this, "Resuming download display", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /**
      * Gets model name from file path
      * @param modelFile Model file
      * @return Model name or file name if unable to determine
@@ -1397,8 +1516,8 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             
             // Get current downloading model info from SharedPreferences
             SharedPreferences prefs = getSharedPreferences("download_prefs", Context.MODE_PRIVATE);
-            String currentDownloadingUrl = prefs.getString("currentDownloadingUrl", null);
-            String currentModelName = prefs.getString("currentModelName", "Unknown Model");
+            currentDownloadingUrl = prefs.getString("current_download_url", null);
+            String currentModelName = prefs.getString("current_model_name", "Unknown Model");
             
             if (currentDownloadingUrl != null) {
                 modelNameM = currentModelName;

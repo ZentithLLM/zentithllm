@@ -226,8 +226,8 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
             // Determine if this is a minor text update or a more significant state change
             boolean significantChange = done != wasDone || // Response completion status changed
-                                        (oldText.isEmpty() && !mainText.isEmpty()) || // Main text just appeared
-                                        (!oldThinkingText.isEmpty() && thinkingText.isEmpty()); // Thinking text just disappeared
+                    (oldText.isEmpty() && !mainText.isEmpty()) || // Main text just appeared
+                    (!oldThinkingText.isEmpty() && thinkingText.isEmpty()); // Thinking text just disappeared
 
             if (significantChange) {
                 notifyItemChanged(position);
