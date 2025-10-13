@@ -237,6 +237,44 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         }
     }
 
+    @Override
+    public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position, @NonNull List<Object> payloads) {
+        if (payloads.isEmpty()) {
+            super.onBindViewHolder(holder, position, payloads);
+            return;
+        }
+
+        // Handle partial updates more efficiently
+        if (holder instanceof AIViewHolder && payloads.contains(PAYLOAD_TEXT_UPDATE)) {
+            AIViewHolder aiHolder = (AIViewHolder) holder;
+            Message msg = messages.get(position);
+
+            // Only update the text content without triggering full layout changes
+            if (!msg.getText().isEmpty()) {
+                // Use a more efficient text update that doesn't cause layout jiggle
+                String currentText = aiHolder.textAI.getText().toString();
+                if (!currentText.equals(msg.getText())) {
+                    // Temporarily disable layout changes during text update
+                    aiHolder.textAI.setFreezesText(true);
+                    markwon.setMarkdown(aiHolder.textAI, msg.getText());
+                    aiHolder.textAI.setFreezesText(false);
+                }
+            }
+
+            // Update thinking text efficiently
+            if (!msg.getThinkingText().isEmpty()) {
+                aiHolder.thinkingText.setText(msg.getThinkingText());
+                if (aiHolder.thinkingText.getVisibility() != View.VISIBLE) {
+                    aiHolder.thinkingText.setVisibility(View.VISIBLE);
+                }
+            }
+
+            return;
+        }
+
+        super.onBindViewHolder(holder, position, payloads);
+    }
+
     static class UserViewHolder extends RecyclerView.ViewHolder {
         TextView usermessage;
 
@@ -280,3 +318,4 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         }
     }
 }
+

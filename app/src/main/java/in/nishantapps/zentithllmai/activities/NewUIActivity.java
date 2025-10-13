@@ -148,6 +148,42 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
     private boolean isDownloadReceiverRegistered = false;
     private String currentDownloadingUrl = null;
 
+    // Auto-scroll management
+    private Runnable pendingAutoScrollRunnable;
+    private Handler autoScrollHandler = new Handler();
+    private long lastAutoScrollTime = 0;
+    private static final long AUTO_SCROLL_DEBOUNCE_MS = 50; // Reduced from 100ms for smoother experience
+
+    /**
+     * Unified method for smooth auto-scrolling that prevents jiggle
+     */
+    private void smoothAutoScrollToBottom() {
+        if (userScrolledUp || recyclerView == null || adapter == null) {
+            return;
+        }
+
+        long currentTime = System.currentTimeMillis();
+        if (currentTime - lastAutoScrollTime < AUTO_SCROLL_DEBOUNCE_MS) {
+            // Too soon since last scroll, skip to prevent jiggle
+            return;
+        }
+
+        // Cancel any pending auto-scroll
+        if (pendingAutoScrollRunnable != null) {
+            autoScrollHandler.removeCallbacks(pendingAutoScrollRunnable);
+        }
+
+        pendingAutoScrollRunnable = () -> {
+            if (!userScrolledUp && adapter != null && adapter.getItemCount() > 0) {
+                lastAutoScrollTime = System.currentTimeMillis();
+                recyclerView.smoothScrollToPosition(adapter.getItemCount() - 1);
+            }
+        };
+
+        // Use a shorter delay for more responsive scrolling
+        autoScrollHandler.postDelayed(pendingAutoScrollRunnable, 30);
+    }
+
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -559,13 +595,6 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             @Override public void afterTextChanged(Editable s) { updateHintBoxesVisibility(); }
         });
 
-        recyclerView.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-            AppLogger.getInstance().log("RecyclerView layout changed: left=" + left + ", top=" + top + ", right=" + right + ", bottom=" + bottom);
-            if (bottom < oldBottom) {
-                AppLogger.getInstance().log("RecyclerView scrolled to bottom, adjusting prompt focus");
-                recyclerView.postDelayed(() -> recyclerView.scrollToPosition(adapter.getItemCount() - 1), 100);
-            }
-        });
 
         runOnUiThread(() -> modelStatus.setCardBackgroundColor(getResources().getColor(android.R.color.holo_red_light)));
         // Only set "Select a model" if no model is currently loaded
@@ -629,12 +658,25 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                     // If user scrolled up from bottom during generation, mark as user scrolled
                     if (isGenerating && lastVisiblePosition < totalItemCount - 1) {
                         userScrolledUp = true;
+                        // Cancel any pending auto-scroll
+                        if (pendingAutoScrollRunnable != null) {
+                            recyclerView.removeCallbacks(pendingAutoScrollRunnable);
+                        }
                     }
                     // If user scrolled back to bottom, reset the flag
                     else if (lastVisiblePosition == totalItemCount - 1) {
                         userScrolledUp = false;
                     }
                 }
+            }
+        });
+
+        // Add layout change listener for RecyclerView to detect when it becomes scrollable
+        recyclerView.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            AppLogger.getInstance().log("RecyclerView layout changed: left=" + left + ", top=" + top + ", right=" + right + ", bottom=" + bottom);
+            if (bottom < oldBottom) {
+                // Use unified smooth auto-scroll instead of conflicting mechanisms
+                smoothAutoScrollToBottom();
             }
         });
 
@@ -662,7 +704,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                     Message aiMessage = new Message("", false);
                     messages.add(aiMessage);
                     adapter.notifyItemInserted(messages.size() - 1);
-                    recyclerView.scrollToPosition(messages.size() - 1);
+                    smoothAutoScrollToBottom();
 
                     // Change ask button to stop icon for regeneration
                     ImageView askButton = findViewById(R.id.ask);
@@ -708,10 +750,8 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                                 int aiIndex = messages.indexOf(aiMessage);
                                 if (aiIndex != -1) {
                                     adapter.updateAIMessage(aiIndex, streamBuilder.toString(), responseTimeMs, firstTokenTimeSec, prefillSpeed, decodeSpeed, latency, done);
-                                    // Auto scroll to bottom only if user hasn't scrolled up
-                                    if (!userScrolledUp) {
-                                        recyclerView.smoothScrollToPosition(messages.size() - 1);
-                                    }
+                                    // Use unified smooth auto-scroll
+                                    smoothAutoScrollToBottom();
                                 }
                             });
                             if (done || stopRequested.get()) {
@@ -874,12 +914,12 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
 
             messages.add(new Message(input, true));
             adapter.notifyItemInserted(messages.size() - 1);
-            recyclerView.scrollToPosition(messages.size() - 1);
+            smoothAutoScrollToBottom();
 
             Message aiMessage = new Message("", false);
             messages.add(aiMessage);
             adapter.notifyItemInserted(messages.size() - 1);
-            recyclerView.scrollToPosition(messages.size() - 1);
+            smoothAutoScrollToBottom();
 
             StringBuilder chatHistory = new StringBuilder();
 
@@ -945,10 +985,8 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                                 int aiIndex = messages.indexOf(aiMessage);
                                 if (aiIndex != -1) {
                                     adapter.updateAIMessage(aiIndex, streamBuilder.toString(), responseTimeMs, firstTokenTimeSec, prefillSpeed, decodeSpeed, latency, done);
-                                    // Auto scroll to bottom only if user hasn't scrolled up
-                                    if (!userScrolledUp) {
-                                        recyclerView.smoothScrollToPosition(messages.size() - 1);
-                                    }
+                                    // Use unified smooth auto-scroll
+                                    smoothAutoScrollToBottom();
                                 }
                             });
                             if (done || stopRequested.get()) {
@@ -1327,7 +1365,6 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             
             AppLogger.getInstance().log("No .task files found in any model directory");
             return null;
-            
         } catch (Exception e) {
             AppLogger.getInstance().log("Error getting first available model: " + e.getMessage());
             return null;

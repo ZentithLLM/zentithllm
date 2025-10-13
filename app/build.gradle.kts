@@ -228,3 +228,12 @@ dependencies {
     implementation("com.github.pemistahl:lingua:1.2.2")
     implementation("com.google.android.play:feature-delivery:2.1.0")
 }
+
+configurations.all {
+    exclude(group = "org.jetbrains", module = "annotations-java5")
+
+    resolutionStrategy {
+        force("org.jetbrains:annotations:23.0.0")
+    }
+}
+
