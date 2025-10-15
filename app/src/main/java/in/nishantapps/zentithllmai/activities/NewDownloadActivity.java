@@ -103,16 +103,16 @@ public class NewDownloadActivity extends AppCompatActivity {
             searchEditText.getEditText().addTextChangedListener(new TextWatcher() {
                 @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
                 @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override public void afterTextChanged(Editable s) {
-                filterModels(s != null ? s.toString() : "");
-            }
+                @Override public void afterTextChanged(Editable s) {
+                    filterModels(s != null ? s.toString() : "");
+                }
             });
         }
 
 
         // Initialize shared preferences for download state
         downloadPrefs = getSharedPreferences("download_state", MODE_PRIVATE);
-        
+
         // Check for active downloads and set up broadcast receiver
         setupDownloadMonitoring();
         setupNetworkMonitoring();
@@ -136,11 +136,11 @@ public class NewDownloadActivity extends AppCompatActivity {
                 public void run() {
                     boolean wasOffline = isOfflineMode;
                     boolean hasNetwork = isNetworkAvailable();
-                    
+
                     // Network state changed
                     if (wasOffline != !hasNetwork) {
                         android.util.Log.d("NewDownloadActivity", "Network state changed. Online: " + hasNetwork);
-                        
+
                         if (!hasNetwork) {
                             // Went offline - show only downloaded models
                             runOnUiThread(() -> {
@@ -155,22 +155,22 @@ public class NewDownloadActivity extends AppCompatActivity {
                             });
                         }
                     }
-                    
+
                     isOfflineMode = !hasNetwork;
-                    
+
                     // Schedule next check
                     networkCheckHandler.postDelayed(this, 10000); // Check every 10 seconds
                 }
             };
         }
-        
+
         // Start checking after 10 seconds
         networkCheckHandler.postDelayed(networkCheckRunnable, 10000);
     }
 
     private void switchToDownloadedModelsOnly() {
         if (loadingModelsProgression != null) loadingModelsProgression.setVisibility(View.VISIBLE);
-        
+
         new Thread(() -> {
             List<ModelEntry> downloadedModels = loadDownloadedModelsOnly();
             runOnUiThread(() -> {
@@ -179,7 +179,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                 String q = searchEditText != null && searchEditText.getEditText() != null && searchEditText.getEditText().getText() != null ? searchEditText.getEditText().getText().toString() : "";
                 filterModels(q);
                 if (loadingModelsProgression != null) loadingModelsProgression.setVisibility(View.GONE);
-                
+
                 if (downloadedModels.isEmpty()) {
                     // Keep this toast as it's important information
                     Toast.makeText(NewDownloadActivity.this, "No downloaded models available offline", Toast.LENGTH_LONG).show();
@@ -190,7 +190,7 @@ public class NewDownloadActivity extends AppCompatActivity {
 
     private void switchToOnlineMode() {
         if (loadingModelsProgression != null) loadingModelsProgression.setVisibility(View.VISIBLE);
-        
+
         new Thread(() -> {
             // First load cached models quickly
             List<ModelEntry> cachedModels = loadProcessedModelsFromCache();
@@ -202,7 +202,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                     filterModels(q);
                     // Don't hide progress here as we're about to refresh
                 });
-                
+
                 // Small delay then refresh from server
                 try {
                     Thread.sleep(1000);
@@ -210,7 +210,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                     Thread.currentThread().interrupt();
                 }
             }
-            
+
             // Now load fresh data from server
             loadRemoteModels();
         }).start();
@@ -248,11 +248,11 @@ public class NewDownloadActivity extends AppCompatActivity {
         boolean hasNetwork = isNetworkAvailable();
         File processedCache = getCacheFile(PROCESSED_MODELS_CACHE);
         File mainCache = getCacheFile("litert_models.json");
-        
+
         // Count downloaded models
         List<ModelEntry> downloadedModels = loadDownloadedModelsOnly();
         int downloadedCount = downloadedModels.size();
-        
+
         StringBuilder status = new StringBuilder();
         status.append("Network: ").append(hasNetwork ? "Connected" : "Offline").append("\n");
         status.append("Downloaded Models: ").append(downloadedCount).append("\n");
@@ -260,7 +260,7 @@ public class NewDownloadActivity extends AppCompatActivity {
         status.append("Main Cache: ").append(mainCache.exists() ? "Available" : "Not Available").append("\n");
         status.append("Current Mode: ").append(isOfflineMode ? "Offline (Downloaded Only)" : "Online (All Models)").append("\n");
         status.append("Models Shown: ").append(allModels.size());
-        
+
         new MaterialAlertDialogBuilder(this)
                 .setTitle("Network & Cache Status")
                 .setMessage(status.toString())
@@ -293,7 +293,7 @@ public class NewDownloadActivity extends AppCompatActivity {
 
     public void refreshModels() {
         if (loadingModelsProgression != null) loadingModelsProgression.setVisibility(View.VISIBLE);
-        
+
         // Clear existing caches to force fresh fetch
         try {
             File cacheFile = getCacheFile("litert_models.json");
@@ -301,7 +301,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                 cacheFile.delete();
                 android.util.Log.d("NewDownloadActivity", "Cleared main cache for refresh");
             }
-            
+
             // Also clear individual model caches
             File[] cacheFiles = getCacheDir().listFiles((dir, name) -> name.endsWith(".json") && name.contains("litert-community"));
             if (cacheFiles != null) {
@@ -313,7 +313,7 @@ public class NewDownloadActivity extends AppCompatActivity {
         } catch (Exception e) {
             android.util.Log.e("NewDownloadActivity", "Error clearing cache for refresh", e);
         }
-        
+
         new Thread(this::loadRemoteModels).start();
     }
 
@@ -352,12 +352,12 @@ public class NewDownloadActivity extends AppCompatActivity {
         try {
             File cacheFile = getCacheFile(PROCESSED_MODELS_CACHE);
             org.json.JSONArray jsonArray = new org.json.JSONArray();
-            
+
             for (ModelEntry model : models) {
                 org.json.JSONObject modelObj = new org.json.JSONObject();
                 modelObj.put("name", model.name);
                 modelObj.put("repoId", model.repoId);
-                
+
                 if (model.files != null) {
                     org.json.JSONArray filesArray = new org.json.JSONArray();
                     for (FileEntry file : model.files) {
@@ -373,7 +373,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                 }
                 jsonArray.put(modelObj);
             }
-            
+
             writeFile(cacheFile, jsonArray.toString());
             android.util.Log.d("NewDownloadActivity", "Saved " + models.size() + " processed models to cache");
         } catch (Exception e) {
@@ -387,30 +387,30 @@ public class NewDownloadActivity extends AppCompatActivity {
             if (!cacheFile.exists()) {
                 return new ArrayList<>();
             }
-            
+
             String jsonContent = readFile(cacheFile);
             if (jsonContent == null || jsonContent.isEmpty()) {
                 return new ArrayList<>();
             }
-            
+
             org.json.JSONArray jsonArray = new org.json.JSONArray(jsonContent);
             List<ModelEntry> models = new ArrayList<>();
-            
+
             for (int i = 0; i < jsonArray.length(); i++) {
                 org.json.JSONObject modelObj = jsonArray.optJSONObject(i);
                 if (modelObj == null) continue;
-                
+
                 ModelEntry model = new ModelEntry();
                 model.name = modelObj.optString("name");
                 model.repoId = modelObj.optString("repoId");
-                
+
                 org.json.JSONArray filesArray = modelObj.optJSONArray("files");
                 if (filesArray != null) {
                     model.files = new ArrayList<>();
                     for (int j = 0; j < filesArray.length(); j++) {
                         org.json.JSONObject fileObj = filesArray.optJSONObject(j);
                         if (fileObj == null) continue;
-                        
+
                         FileEntry file = new FileEntry();
                         file.displayName = fileObj.optString("displayName");
                         file.downloadUrl = fileObj.optString("downloadUrl");
@@ -422,7 +422,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                 }
                 models.add(model);
             }
-            
+
             android.util.Log.d("NewDownloadActivity", "Loaded " + models.size() + " processed models from cache");
             return models;
         } catch (Exception e) {
@@ -433,30 +433,30 @@ public class NewDownloadActivity extends AppCompatActivity {
 
     private List<ModelEntry> loadDownloadedModelsOnly() {
         List<ModelEntry> downloadedModels = new ArrayList<>();
-        
+
         try {
             File llmsDir = new File(getFilesDir(), "llms");
             if (!llmsDir.exists() || !llmsDir.isDirectory()) {
                 android.util.Log.d("NewDownloadActivity", "No llms directory found");
                 return downloadedModels;
             }
-            
+
             File[] modelDirs = llmsDir.listFiles(File::isDirectory);
             if (modelDirs == null) {
                 android.util.Log.d("NewDownloadActivity", "No model directories found");
                 return downloadedModels;
             }
-            
+
             for (File modelDir : modelDirs) {
                 ModelEntry model = createModelEntryFromDownloadedFiles(modelDir);
                 if (model != null && model.files != null && !model.files.isEmpty()) {
                     downloadedModels.add(model);
                 }
             }
-            
+
             android.util.Log.d("NewDownloadActivity", "Found " + downloadedModels.size() + " downloaded models");
             return downloadedModels;
-            
+
         } catch (Exception e) {
             android.util.Log.e("NewDownloadActivity", "Error loading downloaded models", e);
             return downloadedModels;
@@ -466,12 +466,12 @@ public class NewDownloadActivity extends AppCompatActivity {
     private ModelEntry createModelEntryFromDownloadedFiles(File modelDir) {
         try {
             String dirName = modelDir.getName();
-            
+
             // Check if there's a model_info.json file
             File modelInfoFile = new File(modelDir, "model_info.json");
             String modelName = dirName;
             String repoId = "litert-community/" + dirName;
-            
+
             if (modelInfoFile.exists()) {
                 try {
                     String infoContent = readFile(modelInfoFile);
@@ -484,37 +484,37 @@ public class NewDownloadActivity extends AppCompatActivity {
                     android.util.Log.w("NewDownloadActivity", "Error reading model_info.json for " + dirName, e);
                 }
             }
-            
+
             // Look for .task files in the directory
             File[] taskFiles = modelDir.listFiles((dir, name) -> name.endsWith(".task"));
             if (taskFiles == null || taskFiles.length == 0) {
                 android.util.Log.d("NewDownloadActivity", "No .task files found in " + dirName);
                 return null;
             }
-            
+
             ModelEntry model = new ModelEntry();
             model.name = modelName;
             model.repoId = repoId;
             model.files = new ArrayList<>();
-            
+
             for (File taskFile : taskFiles) {
                 FileEntry file = new FileEntry();
                 file.displayName = taskFile.getName();
                 // Create a local file URL for downloaded files
                 file.downloadUrl = "file://" + taskFile.getAbsolutePath();
-                
+
                 // Generate tags and metadata based on filename
                 org.json.JSONObject tagData = generateModelTag(taskFile.getName());
                 file.tags = tagData.optString("tag", "unknown");
                 file.context = tagData.optInt("context", 0);
                 file.description = tagData.optString("description", "Downloaded model");
-                
+
                 model.files.add(file);
             }
-            
+
             android.util.Log.d("NewDownloadActivity", "Created model entry for " + modelName + " with " + model.files.size() + " files");
             return model;
-            
+
         } catch (Exception e) {
             android.util.Log.e("NewDownloadActivity", "Error creating model entry for " + modelDir.getName(), e);
             return null;
@@ -526,9 +526,9 @@ public class NewDownloadActivity extends AppCompatActivity {
         boolean hasNetwork = isNetworkAvailable();
         boolean wasOfflineMode = isOfflineMode;
         isOfflineMode = !hasNetwork;
-        
+
         android.util.Log.d("NewDownloadActivity", "Loading models - Network available: " + hasNetwork);
-        
+
         // If no network, show only downloaded models
         if (!hasNetwork) {
             List<ModelEntry> downloadedModels = loadDownloadedModelsOnly();
@@ -539,17 +539,17 @@ public class NewDownloadActivity extends AppCompatActivity {
                 String q = searchEditText != null && searchEditText.getEditText() != null && searchEditText.getEditText().getText() != null ? searchEditText.getEditText().getText().toString() : "";
                 filterModels(q);
                 if (loadingModelsProgression != null) loadingModelsProgression.setVisibility(View.GONE);
-                
+
                 if (downloadedModels.isEmpty()) {
                     Toast.makeText(NewDownloadActivity.this, "No downloaded models found. Connect to internet to browse and download models.", Toast.LENGTH_LONG).show();
                 }
             });
             return;
         }
-        
+
         // We have network - load cached models first if this is initial load, then fetch fresh data
         boolean isInitialLoad = allModels.isEmpty() && !wasOfflineMode;
-        
+
         try {
             File cacheFile = getCacheFile("litert_models.json");
             String jsonResponse = null;
@@ -561,7 +561,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                 if (jsonResponse != null && !jsonResponse.isEmpty()) {
                     usingCache = true;
                     android.util.Log.d("NewDownloadActivity", "Loading cached models first for quick display");
-                    
+
                     // Process and show cached data immediately
                     try {
                         org.json.JSONArray arr = new org.json.JSONArray(jsonResponse);
@@ -577,7 +577,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                             entry.files = fetchModelFiles(id);
                             cachedModels.add(entry);
                         }
-                        
+
                         runOnUiThread(() -> {
                             allModels.clear();
                             allModels.addAll(cachedModels);
@@ -593,8 +593,8 @@ public class NewDownloadActivity extends AppCompatActivity {
 
             // Now try to fetch fresh data from server
             boolean shouldFetchFresh = true;
-            if (!isInitialLoad && cacheFile.exists() && 
-                (System.currentTimeMillis() - cacheFile.lastModified()) < CACHE_MAX_AGE) {
+            if (!isInitialLoad && cacheFile.exists() &&
+                    (System.currentTimeMillis() - cacheFile.lastModified()) < CACHE_MAX_AGE) {
                 // For non-initial loads, use cache if it's fresh enough
                 String cachedData = readFile(cacheFile);
                 if (cachedData != null && !cachedData.isEmpty()) {
@@ -614,7 +614,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                     conn.setConnectTimeout(15000);
                     conn.setReadTimeout(20000);
                     int code = conn.getResponseCode();
-                    
+
                     if (code == 200) {
                         BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
                         StringBuilder sb = new StringBuilder();
@@ -660,7 +660,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                     });
                     return;
                 }
-                
+
                 // No data available at all
                 runOnUiThread(() -> {
                     if (loadingModelsProgression != null) loadingModelsProgression.setVisibility(View.GONE);
@@ -689,14 +689,14 @@ public class NewDownloadActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 allModels.clear();
                 allModels.addAll(fetched);
-                
+
                 // Save processed models to cache for offline use
                 saveProcessedModelsToCache(fetched);
-                
+
                 String q = searchEditText != null && searchEditText.getEditText() != null && searchEditText.getEditText().getText() != null ? searchEditText.getEditText().getText().toString() : "";
                 filterModels(q);
                 if (loadingModelsProgression != null) loadingModelsProgression.setVisibility(View.GONE);
-                
+
                 // Progress loader hidden automatically by filterModels completion
             });
         } catch (Exception e) {
@@ -742,7 +742,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                     conn.setConnectTimeout(15000);
                     conn.setReadTimeout(20000);
                     int code = conn.getResponseCode();
-                    
+
                     if (code == 200) {
                         BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
                         StringBuilder sb = new StringBuilder();
@@ -882,11 +882,11 @@ public class NewDownloadActivity extends AppCompatActivity {
             holder.filesRecycler.setLayoutManager(new LinearLayoutManager(holder.itemView.getContext()));
             FilesInnerAdapter filesAdapter = new FilesInnerAdapter(model.files);
             holder.filesRecycler.setAdapter(filesAdapter);
-            
+
             // Add swipe gesture to files RecyclerView
             ItemTouchHelper itemTouchHelper = new ItemTouchHelper(createSwipeCallback(filesAdapter));
             itemTouchHelper.attachToRecyclerView(holder.filesRecycler);
-            
+
             boolean isExpanded = expanded.contains(model.name);
             holder.filesRecycler.setVisibility(isExpanded ? View.VISIBLE : View.GONE);
             holder.itemView.setOnClickListener(v -> {
@@ -916,19 +916,19 @@ public class NewDownloadActivity extends AppCompatActivity {
     private class FilesInnerAdapter extends RecyclerView.Adapter<FilesInnerAdapter.FileVH> {
         private final List<FileEntry> files;
         private RecyclerView recyclerView;
-        
+
         FilesInnerAdapter(List<FileEntry> files) { this.files = files != null ? files : new ArrayList<>(); }
-        
+
         @Override
         public void onAttachedToRecyclerView(RecyclerView recyclerView) {
             super.onAttachedToRecyclerView(recyclerView);
             this.recyclerView = recyclerView;
         }
-        
+
         public RecyclerView getRecyclerView() {
             return recyclerView;
         }
-        
+
         public List<FileEntry> getFiles() {
             return files;
         }
@@ -955,10 +955,10 @@ public class NewDownloadActivity extends AppCompatActivity {
             boolean isDownloading = currentDownloadingUrl != null && currentDownloadingUrl.equals(f.downloadUrl);
             boolean isFileDownloaded = isFileDownloaded(f);
             android.util.Log.d("NewDownloadActivity", "File: " + f.displayName + ", isDownloading: " + isDownloading + ", isDownloaded: " + isFileDownloaded + ", currentUrl: " + currentDownloadingUrl);
-            
+
             // Check if any download is active (not just this file)
             boolean anyDownloadActive = currentDownloadingUrl != null;
-            
+
             if (isDownloading) {
                 // Currently downloading - show download progress (blue)
                 android.util.Log.d("NewDownloadActivity", "Showing download progress for: " + f.displayName);
@@ -980,12 +980,12 @@ public class NewDownloadActivity extends AppCompatActivity {
                 holder.arrowIcon.setOnClickListener(v -> {
                     // Show loading indicator while launching model
                     showModelLoading(holder);
-                    
+
                     // Navigate to NewUIActivity without download parameters to skip download flow
                     Intent uiIntent = new Intent(holder.itemView.getContext(), NewUIActivity.class);
                     // Handle both remote URLs and local file paths
-                    String modelPath = f.downloadUrl.startsWith("file://") ? 
-                        f.downloadUrl.substring(7) : f.downloadUrl; // Remove "file://" prefix for local files
+                    String modelPath = f.downloadUrl.startsWith("file://") ?
+                            f.downloadUrl.substring(7) : f.downloadUrl; // Remove "file://" prefix for local files
                     uiIntent.putExtra("loaded_model_path", modelPath);
                     uiIntent.putExtra("loaded_model_name", prettyName(f.displayName));
                     holder.itemView.getContext().startActivity(uiIntent);
@@ -1014,7 +1014,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                     onRemoteFileSelected(f);
                 });
             }
-            
+
             holder.itemView.setOnClickListener(v -> {
                 if (isDownloading) {
                     // Do nothing if this file is downloading
@@ -1022,12 +1022,12 @@ public class NewDownloadActivity extends AppCompatActivity {
                 } else if (isFileDownloaded) {
                     // Show loading indicator while launching model
                     showModelLoading(holder);
-                    
+
                     // Navigate to NewUIActivity without download parameters to skip download flow
                     Intent uiIntent = new Intent(holder.itemView.getContext(), NewUIActivity.class);
                     // Handle both remote URLs and local file paths
-                    String modelPath = f.downloadUrl.startsWith("file://") ? 
-                        f.downloadUrl.substring(7) : f.downloadUrl; // Remove "file://" prefix for local files
+                    String modelPath = f.downloadUrl.startsWith("file://") ?
+                            f.downloadUrl.substring(7) : f.downloadUrl; // Remove "file://" prefix for local files
                     uiIntent.putExtra("loaded_model_path", modelPath);
                     uiIntent.putExtra("loaded_model_name", prettyName(f.displayName));
                     holder.itemView.getContext().startActivity(uiIntent);
@@ -1100,7 +1100,7 @@ public class NewDownloadActivity extends AppCompatActivity {
             Toast.makeText(this, "Invalid file", Toast.LENGTH_SHORT).show();
             return;
         }
-        
+
         // Handle local files (already downloaded) - just launch them
         if (file.downloadUrl.startsWith("file://")) {
             String modelPath = file.downloadUrl.substring(7); // Remove "file://" prefix
@@ -1110,33 +1110,33 @@ public class NewDownloadActivity extends AppCompatActivity {
             startActivity(uiIntent);
             return;
         }
-        
+
         // Set the downloading URL immediately when user selects a file
         currentDownloadingUrl = file.downloadUrl;
         android.util.Log.d("NewDownloadActivity", "Setting currentDownloadingUrl to: " + currentDownloadingUrl);
-        
+
         // Save download state to preferences
         saveDownloadState(file.downloadUrl);
-        
+
         // Update UI to show progress state immediately
         modelsAdapter.notifyDataSetChanged();
         Toast.makeText(this, "Starting download...", Toast.LENGTH_SHORT).show();
-        
+
         // Start download service first
         String modelName = prettyModelName(file.displayName != null ? file.displayName : "Model");
         String fileName = file.displayName != null ? file.displayName : urlParser.getRepoName(file.downloadUrl);
-        
+
         // Save model name to download state for NewUIActivity
         downloadPrefs.edit()
                 .putString("current_model_name", modelName)
                 .apply();
-        
+
         // Also save to the SharedPreferences that NewUIActivity checks
         SharedPreferences uiDownloadPrefs = getSharedPreferences("download_prefs", MODE_PRIVATE);
         uiDownloadPrefs.edit()
                 .putString("current_model_name", modelName)
                 .apply();
-        
+
         Intent downloadIntent = new Intent(this, DownloadService.class);
         downloadIntent.putExtra("url", file.downloadUrl);
         downloadIntent.putExtra("fileName", fileName);
@@ -1145,9 +1145,9 @@ public class NewDownloadActivity extends AppCompatActivity {
         downloadIntent.putExtra("modelCompany", "LiteRT");
         downloadIntent.putExtra("modelSize", "-");
         downloadIntent.putExtra("modelDownloadUrl", file.downloadUrl);
-        
+
         startService(downloadIntent);
-        
+
         // Wait a moment for UI to update, then navigate
         new android.os.Handler().postDelayed(() -> {
             Intent uiIntent = new Intent(this, NewUIActivity.class);
@@ -1170,7 +1170,7 @@ public class NewDownloadActivity extends AppCompatActivity {
 
     private static class FileEntry {
         int context;
-         String description;
+        String description;
         String displayName;
         String downloadUrl;
         String tags;
@@ -1197,7 +1197,7 @@ public class NewDownloadActivity extends AppCompatActivity {
         holder.arrowIcon.setVisibility(View.GONE);
         holder.progressLayout.setVisibility(View.GONE);
         holder.loadingLayout.setVisibility(View.VISIBLE);
-        
+
         // Auto-hide loading after 2 seconds (model should be launching)
         new Handler(getMainLooper()).postDelayed(() -> {
             if (holder.loadingLayout != null) {
@@ -1230,14 +1230,14 @@ public class NewDownloadActivity extends AppCompatActivity {
                     View foregroundCard = itemView.findViewById(R.id.foregroundCard);
                     View swipeBackground = itemView.findViewById(R.id.swipeActionBackground);
                     ImageView swipeIcon = itemView.findViewById(R.id.swipeActionIcon);
-                    
+
                     if (foregroundCard != null && swipeBackground != null && swipeIcon != null) {
                         // Determine which action to show based on file state
                         int position = viewHolder.getAdapterPosition();
                         if (position >= 0 && position < adapter.files.size()) {
                             FileEntry file = adapter.files.get(position);
                             boolean isCurrentlyDownloading = currentDownloadingUrl != null && currentDownloadingUrl.equals(file.downloadUrl);
-                            
+
                             if (isCurrentlyDownloading) {
                                 // Show cancel icon and red background
                                 swipeBackground.setBackgroundColor(0xFFFF5722); // Red
@@ -1252,26 +1252,26 @@ public class NewDownloadActivity extends AppCompatActivity {
                                 swipeIcon.setImageResource(android.R.drawable.ic_menu_info_details);
                             }
                         }
-                        
+
                         // Limit swipe distance to show partial reveal
                         float maxSwipe = itemView.getWidth() * 0.3f; // 30% of width
                         float clampedDX = Math.max(-maxSwipe, dX);
-                        
+
                         // Show background when swiping left
                         if (clampedDX < 0) {
                             swipeBackground.setVisibility(View.VISIBLE);
                         } else {
                             swipeBackground.setVisibility(View.GONE);
                         }
-                        
+
                         // Move the foreground card
                         foregroundCard.setTranslationX(clampedDX);
-                        
+
                         // Don't call super to prevent default behavior
                         return;
                     }
                 }
-                
+
                 super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive);
             }
 
@@ -1283,12 +1283,12 @@ public class NewDownloadActivity extends AppCompatActivity {
             @Override
             public void clearView(RecyclerView recyclerView, RecyclerView.ViewHolder viewHolder) {
                 super.clearView(recyclerView, viewHolder);
-                
+
                 // Reset the view position when swipe is released
                 View itemView = viewHolder.itemView;
                 View foregroundCard = itemView.findViewById(R.id.foregroundCard);
                 View swipeBackground = itemView.findViewById(R.id.swipeActionBackground);
-                
+
                 if (foregroundCard != null) {
                     foregroundCard.setTranslationX(0);
                 }
@@ -1301,7 +1301,7 @@ public class NewDownloadActivity extends AppCompatActivity {
 
     private void handleSwipeAction(FileEntry file, FilesInnerAdapter adapter, int position) {
         boolean isCurrentlyDownloading = currentDownloadingUrl != null && currentDownloadingUrl.equals(file.downloadUrl);
-        
+
         if (isCurrentlyDownloading) {
             // Cancel download
             showCancelDownloadDialog(adapter, position);
@@ -1325,10 +1325,10 @@ public class NewDownloadActivity extends AppCompatActivity {
                     // Send cancel broadcast
                     Intent cancelIntent = new Intent("CANCEL_DOWNLOAD");
                     LocalBroadcastManager.getInstance(this).sendBroadcast(cancelIntent);
-                    
+
                     currentDownloadingUrl = null;
                     clearDownloadState();
-                    
+
                     // Refresh UI
                     runOnUiThread(() -> {
                         modelsAdapter.notifyDataSetChanged();
@@ -1377,24 +1377,24 @@ public class NewDownloadActivity extends AppCompatActivity {
                 android.util.Log.d("NewDownloadActivity", "Checking local file: " + localFile.getAbsolutePath() + ", exists: " + exists);
                 return exists;
             }
-            
+
             // Handle remote URLs (for online models)
             // Use the same URL parsing logic as DownloadService
             String repoName = urlParser.getRepoName(file.downloadUrl);
             String fileName = urlParser.getFilename(file.downloadUrl);
-            
+
             // Create directory path: llms/reponame_split_by_first_dot_lowercase
             String dirName = repoName.split("\\.")[0].toLowerCase();
             File modelDir = new File(getFilesDir(), "llms/" + dirName);
-            
+
             if (!modelDir.exists()) {
                 android.util.Log.d("NewDownloadActivity", "Model directory doesn't exist: " + modelDir.getAbsolutePath());
                 return false;
             }
-            
+
             File downloadedFile = new File(modelDir, fileName);
             boolean exists = downloadedFile.exists() && downloadedFile.length() > 0;
-            
+
             android.util.Log.d("NewDownloadActivity", "Checking file: " + downloadedFile.getAbsolutePath() + ", exists: " + exists);
             return exists;
         } catch (Exception e) {
@@ -1410,7 +1410,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                 File localFile = new File(file.downloadUrl.substring(7)); // Remove "file://" prefix
                 File modelDir = localFile.getParentFile();
                 File modelInfoFile = new File(modelDir, "model_info.json");
-                
+
                 boolean success = true;
                 if (localFile.exists()) {
                     success &= localFile.delete();
@@ -1420,33 +1420,33 @@ public class NewDownloadActivity extends AppCompatActivity {
                     success &= modelInfoFile.delete();
                     android.util.Log.d("NewDownloadActivity", "Deleted model info file: " + modelInfoFile.getAbsolutePath());
                 }
-                
+
                 // Try to delete the directory if it's empty
                 if (modelDir != null && modelDir.exists() && modelDir.listFiles() != null && modelDir.listFiles().length == 0) {
                     boolean dirDeleted = modelDir.delete();
                     android.util.Log.d("NewDownloadActivity", "Deleted empty directory: " + modelDir.getAbsolutePath() + ", success: " + dirDeleted);
                 }
-                
+
                 return success;
             }
-            
+
             // Handle remote URLs (for online models)
             // Use the same URL parsing logic as DownloadService
             String repoName = urlParser.getRepoName(file.downloadUrl);
             String fileName = urlParser.getFilename(file.downloadUrl);
-            
+
             // Create directory path: llms/reponame_split_by_first_dot_lowercase
             String dirName = repoName.split("\\.")[0].toLowerCase();
             File modelDir = new File(getFilesDir(), "llms/" + dirName);
-            
+
             if (!modelDir.exists()) {
                 android.util.Log.d("NewDownloadActivity", "Model directory doesn't exist for deletion: " + modelDir.getAbsolutePath());
                 return false;
             }
-            
+
             File downloadedFile = new File(modelDir, fileName);
             File modelInfoFile = new File(modelDir, "model_info.json");
-            
+
             boolean success = true;
             if (downloadedFile.exists()) {
                 success &= downloadedFile.delete();
@@ -1456,13 +1456,13 @@ public class NewDownloadActivity extends AppCompatActivity {
                 success &= modelInfoFile.delete();
                 android.util.Log.d("NewDownloadActivity", "Deleted model info file: " + modelInfoFile.getAbsolutePath());
             }
-            
+
             // Try to delete the directory if it's empty
             if (modelDir.exists() && modelDir.listFiles() != null && modelDir.listFiles().length == 0) {
                 boolean dirDeleted = modelDir.delete();
                 android.util.Log.d("NewDownloadActivity", "Deleted empty directory: " + modelDir.getAbsolutePath() + ", success: " + dirDeleted);
             }
-            
+
             return success;
         } catch (Exception e) {
             android.util.Log.e("NewDownloadActivity", "Error deleting file", e);
@@ -1475,38 +1475,38 @@ public class NewDownloadActivity extends AppCompatActivity {
             android.util.Log.d("NewDownloadActivity", "No current downloading URL, skipping progress update");
             return;
         }
-        
+
         android.util.Log.d("NewDownloadActivity", "Updating progress to " + progress + "% for URL: " + currentDownloadingUrl);
-        
+
         runOnUiThread(() -> {
             // Find and update all visible file items
             for (int i = 0; i < modelsRecyclerView.getChildCount(); i++) {
                 View modelView = modelsRecyclerView.getChildAt(i);
                 RecyclerView filesRecycler = modelView.findViewById(R.id.avilableFIles);
-                
+
                 if (filesRecycler != null) {
                     updateProgressInFilesRecycler(filesRecycler, progress);
                 }
             }
         });
     }
-    
+
     private void updateProgressInFilesRecycler(RecyclerView filesRecycler, int progress) {
         for (int j = 0; j < filesRecycler.getChildCount(); j++) {
             View fileView = filesRecycler.getChildAt(j);
-            
+
             // Check if this view is for the downloading file
             String viewTag = (String) fileView.getTag();
             if (viewTag != null && viewTag.equals(currentDownloadingUrl)) {
                 View progressLayout = fileView.findViewById(R.id.progressLayout);
                 CircularProgressIndicator progressIndicator = fileView.findViewById(R.id.fileDownloadProgress);
                 TextView percentageText = fileView.findViewById(R.id.fileProgressPercentage);
-                
+
                 if (progressLayout != null && progressIndicator != null && percentageText != null) {
                     progressLayout.setVisibility(View.VISIBLE);
                     progressIndicator.setProgress(progress);
                     percentageText.setText(progress + "%");
-                    
+
                     // Hide download icon
                     ImageView downloadIcon = fileView.findViewById(R.id.fileDownload);
                     if (downloadIcon != null) {
@@ -1517,11 +1517,11 @@ public class NewDownloadActivity extends AppCompatActivity {
             }
         }
     }
-    
+
     private void updateAdapterForDownloadStart() {
         modelsAdapter.notifyDataSetChanged();
     }
-    
+
     private void updateAdapterForDownloadEnd() {
         modelsAdapter.notifyDataSetChanged();
     }
@@ -1583,7 +1583,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                 if (ConnectivityManager.CONNECTIVITY_ACTION.equals(intent.getAction())) {
                     boolean wasOffline = isOfflineMode;
                     boolean hasNetwork = isNetworkAvailable();
-                    
+
                     // Only handle actual state changes
                     if (wasOffline != !hasNetwork) {
                         android.util.Log.d("NewDownloadActivity", "Network state changed via broadcast. Online: " + hasNetwork);
@@ -1592,7 +1592,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                 }
             }
         };
-        
+
         IntentFilter networkFilter = new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION);
         registerReceiver(networkStateReceiver, networkFilter);
     }
@@ -1637,33 +1637,33 @@ public class NewDownloadActivity extends AppCompatActivity {
                 .putString("current_download_url", downloadUrl)
                 .putBoolean("is_downloading", true)
                 .apply();
-        
+
         // Also save to the SharedPreferences that NewUIActivity checks
         SharedPreferences uiDownloadPrefs = getSharedPreferences("download_prefs", MODE_PRIVATE);
         uiDownloadPrefs.edit()
                 .putString("current_download_url", downloadUrl)
                 .putBoolean("is_downloading", true)
                 .apply();
-        
+
         android.util.Log.d("NewDownloadActivity", "Saved download state: " + downloadUrl);
     }
-    
+
     private void clearDownloadState() {
         downloadPrefs.edit()
                 .remove("current_download_url")
                 .putBoolean("is_downloading", false)
                 .apply();
-        
+
         // Also clear from the SharedPreferences that NewUIActivity checks
         SharedPreferences uiDownloadPrefs = getSharedPreferences("download_prefs", MODE_PRIVATE);
         uiDownloadPrefs.edit()
                 .remove("current_download_url")
                 .putBoolean("is_downloading", false)
                 .apply();
-        
+
         android.util.Log.d("NewDownloadActivity", "Cleared download state");
     }
-    
+
     private void restoreDownloadState() {
         if (downloadPrefs.getBoolean("is_downloading", false)) {
             String savedUrl = downloadPrefs.getString("current_download_url", null);
@@ -1692,7 +1692,7 @@ public class NewDownloadActivity extends AppCompatActivity {
         if (isDownloadServiceRunning && currentDownloadingUrl != null) {
             modelsAdapter.notifyDataSetChanged();
         }
-        
+
         // Check cache age and notify user if data might be outdated
         checkCacheAge();
     }
@@ -1700,14 +1700,14 @@ public class NewDownloadActivity extends AppCompatActivity {
     private void checkCacheAge() {
         File mainCache = getCacheFile("litert_models.json");
         File processedCache = getCacheFile(PROCESSED_MODELS_CACHE);
-        
+
         if (!isNetworkAvailable() && processedCache.exists()) {
             long cacheAge = System.currentTimeMillis() - processedCache.lastModified();
             long daysOld = cacheAge / (24 * 60 * 60 * 1000);
-            
+
             if (daysOld > 1) {
-                Toast.makeText(this, "Showing " + daysOld + " day(s) old cached data. Connect to internet to update.", 
-                             Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "Showing " + daysOld + " day(s) old cached data. Connect to internet to update.",
+                        Toast.LENGTH_LONG).show();
             }
         }
     }
@@ -1721,7 +1721,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                 android.util.Log.d("NewDownloadActivity", "Detected stale download state, cleaning up");
                 clearDownloadState();
                 currentDownloadingUrl = null;
-                
+
                 // Show toast to inform user
                 runOnUiThread(() -> {
                     Toast.makeText(this, "Previous download was interrupted. You can start a new download.", Toast.LENGTH_LONG).show();
@@ -1729,7 +1729,7 @@ public class NewDownloadActivity extends AppCompatActivity {
             }
         }
     }
-    
+
     /**
      * Checks if DownloadService is actually running using ActivityManager
      */
@@ -1758,7 +1758,7 @@ public class NewDownloadActivity extends AppCompatActivity {
         if (downloadProgressReceiver != null) {
             LocalBroadcastManager.getInstance(this).unregisterReceiver(downloadProgressReceiver);
         }
-        
+
         if (networkStateReceiver != null) {
             try {
                 unregisterReceiver(networkStateReceiver);
@@ -1767,7 +1767,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                 android.util.Log.d("NewDownloadActivity", "Network receiver was not registered");
             }
         }
-        
+
         // Clean up network monitoring
         if (networkCheckHandler != null && networkCheckRunnable != null) {
             networkCheckHandler.removeCallbacks(networkCheckRunnable);
