@@ -63,6 +63,8 @@ import android.provider.Settings;
 import android.os.Environment;
 
 import org.json.JSONObject;
+import org.json.JSONArray;
+import org.json.JSONException;
 
 import com.google.android.material.textfield.TextInputEditText;
 
@@ -76,6 +78,7 @@ import android.speech.tts.TextToSpeech;
 
 import in.nishantapps.zentithllmai.R;
 import in.nishantapps.zentithllmai.adapters.MessageAdapter;
+import in.nishantapps.zentithllmai.adapters.ChatHistoryAdapter;
 import in.nishantapps.zentithllmai.extras.AppLogger;
 import in.nishantapps.zentithllmai.extras.AppStartupInitializer;
 import in.nishantapps.zentithllmai.extras.DownloadService;
@@ -83,12 +86,15 @@ import in.nishantapps.zentithllmai.extras.TTSBottomSheet;
 import in.nishantapps.zentithllmai.extras.urlParser;
 import in.nishantapps.zentithllmai.extras.Llama;
 import in.nishantapps.zentithllmai.models.Message;
+import in.nishantapps.zentithllmai.models.ChatItem;
 import in.nishantapps.zentithllmai.utils.LanguageUtils;
 
 import com.nothing.ketchum.Glyph;
 import com.nothing.ketchum.GlyphException;
 import com.nothing.ketchum.GlyphFrame;
 import com.nothing.ketchum.GlyphManager;
+
+import androidx.drawerlayout.widget.DrawerLayout;
 
 public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnInitListener, LanguageUtils.LanguageChangeListener {
     private TextInputEditText prompt;
@@ -101,7 +107,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
     private GlyphManager.Callback callback = null;
     private final List<Message> messages = new ArrayList<>();
     private MessageAdapter adapter;
-    private TextView modelName, logo_name, logo_desc, modelNameStats,progressPercentage, confirmText;
+    private TextView modelName, logo_name, logo_desc, modelNameStats,progressPercentage, confirmText, chatTitle;
     private LinearProgressIndicator downloadProgress;
     private LinearLayout statusBox, confirmBox;
     private ImageButton modelSlectButton;
@@ -152,14 +158,40 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
     private Runnable pendingAutoScrollRunnable;
     private Handler autoScrollHandler = new Handler();
     private long lastAutoScrollTime = 0;
-    private static final long AUTO_SCROLL_DEBOUNCE_MS = 50; // Reduced from 100ms for smoother experience
+    private static final long AUTO_SCROLL_DEBOUNCE_MS = 100; // Increased for stability
+    private boolean isAutoScrolling = false; // Flag to prevent scroll conflicts
+    private int scrollUpdateCounter = 0; // Counter to reduce scroll frequency
+    
+    // Chat title typing animation
+    private Handler typingHandler = new Handler();
+    private Runnable typingRunnable;
+    private String fullChatTitle = "";
+    private int typingIndex = 0;
+    private boolean showCursor = false;
+    
+    // Chat storage
+    private String currentChatId = null;
+    private static final String CHAT_STORAGE_DIR = "saved_chats";
+    private boolean chatModified = false;
+    
+    // Chat history drawer
+    private DrawerLayout drawerLayout;
+    private RecyclerView chatsRecyclerView;
+    private ChatHistoryAdapter chatHistoryAdapter;
+    private List<ChatItem> chatItems = new ArrayList<>();
 
     /**
      * Unified method for smooth auto-scrolling that prevents jiggle
      */
     private void smoothAutoScrollToBottom() {
-        if (userScrolledUp || recyclerView == null || adapter == null) {
+        if (userScrolledUp || recyclerView == null || adapter == null || isAutoScrolling) {
             return;
+        }
+
+        // Reduce scroll frequency during streaming to prevent jiggle
+        scrollUpdateCounter++;
+        if (isGenerating && scrollUpdateCounter % 3 != 0) {
+            return; // Only scroll every 3rd update during streaming
         }
 
         long currentTime = System.currentTimeMillis();
@@ -174,14 +206,30 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         }
 
         pendingAutoScrollRunnable = () -> {
-            if (!userScrolledUp && adapter != null && adapter.getItemCount() > 0) {
+            if (!userScrolledUp && adapter != null && adapter.getItemCount() > 0 && !isAutoScrolling) {
+                isAutoScrolling = true;
                 lastAutoScrollTime = System.currentTimeMillis();
-                recyclerView.smoothScrollToPosition(adapter.getItemCount() - 1);
+                
+                // Use immediate scroll during streaming to prevent layout conflicts
+                recyclerView.post(() -> {
+                    recyclerView.scrollToPosition(adapter.getItemCount() - 1);
+                    // Reset flag after scroll completes
+                    recyclerView.postDelayed(() -> isAutoScrolling = false, 100);
+                });
             }
         };
 
-        // Use a shorter delay for more responsive scrolling
-        autoScrollHandler.postDelayed(pendingAutoScrollRunnable, 30);
+        // Reduced delay for more responsive scrolling
+        autoScrollHandler.postDelayed(pendingAutoScrollRunnable, 16); // ~60fps
+    }
+
+    /**
+     * Immediate scroll to bottom without debouncing - for use when adding new messages
+     */
+    private void scrollToBottomImmediate() {
+        if (recyclerView != null && adapter != null && adapter.getItemCount() > 0) {
+            recyclerView.post(() -> recyclerView.scrollToPosition(adapter.getItemCount() - 1));
+        }
     }
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
@@ -325,6 +373,12 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
 
         TextView logo_desc = findViewById(R.id.logo_desc);
         TextView logo_text = findViewById(R.id.logo_text);
+        chatTitle = findViewById(R.id.chat_title);
+        chatTitle.setVisibility(View.GONE); // Hide initially
+        
+        // Initialize drawer layout and chat history
+        setupChatHistoryDrawer();
+        
         prompt = findViewById(R.id.userPrompt);
         String logoTranslationDesc = LanguageUtils.getTranslation(NewUIActivity.this, "chat_screen[0].chat_description");
         String logoTranslationName = LanguageUtils.getTranslation(NewUIActivity.this, "chat_screen[0].chat_title");
@@ -633,8 +687,17 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         File cacheDir = getCacheDir();
 
         adapter = new MessageAdapter(NewUIActivity.this, messages);
-        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+        
+        // Optimize RecyclerView for smoother scrolling
+        LinearLayoutManager layoutManager = new LinearLayoutManager(this);
+        // Don't use stackFromEnd to ensure first messages appear at top
+        recyclerView.setLayoutManager(layoutManager);
         recyclerView.setAdapter(adapter);
+        
+        // Disable animations to prevent jiggle during streaming
+        recyclerView.setItemAnimator(null);
+        recyclerView.setHasFixedSize(true);
+        
         ask.setEnabled(true);
         
         // Setup UI listeners after adapter is initialized
@@ -671,15 +734,6 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             }
         });
 
-        // Add layout change listener for RecyclerView to detect when it becomes scrollable
-        recyclerView.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-            AppLogger.getInstance().log("RecyclerView layout changed: left=" + left + ", top=" + top + ", right=" + right + ", bottom=" + bottom);
-            if (bottom < oldBottom) {
-                // Use unified smooth auto-scroll instead of conflicting mechanisms
-                smoothAutoScrollToBottom();
-            }
-        });
-
         FirebaseAnalytics mFirebaseAnalytics = FirebaseAnalytics.getInstance(this);
         
         // Only auto-load models if user specifically requested it or if there's a default model preference
@@ -704,7 +758,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                     Message aiMessage = new Message("", false);
                     messages.add(aiMessage);
                     adapter.notifyItemInserted(messages.size() - 1);
-                    smoothAutoScrollToBottom();
+                    scrollToBottomImmediate(); // Use immediate scroll for new message insertion
 
                     // Change ask button to stop icon for regeneration
                     ImageView askButton = findViewById(R.id.ask);
@@ -911,23 +965,11 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                 isFirst = false;
 
             }
-
-            messages.add(new Message(input, true));
-            adapter.notifyItemInserted(messages.size() - 1);
-            smoothAutoScrollToBottom();
-
-            Message aiMessage = new Message("", false);
-            messages.add(aiMessage);
-            adapter.notifyItemInserted(messages.size() - 1);
-            smoothAutoScrollToBottom();
-
             StringBuilder chatHistory = new StringBuilder();
-
-// Limit history to last 5 messages
             int maxHistory = 5;
             int startIndex = Math.max(0, messages.size() - maxHistory);
             List<Message> limitedMessages = messages.subList(startIndex, messages.size());
-
+            chatHistory.append("Here is your chat history:\n");
             for (Message msg : limitedMessages) {
                 if (msg.isUser()) {
                     chatHistory.append("User: ").append(msg.getText()).append("\n");
@@ -935,9 +977,29 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                     chatHistory.append("Assistant: ").append(msg.getText()).append("\n");
                 }
             }
+            chatHistory.append("Based on the above conversation, please answer the user's latest question: ").append(input).append("\n");
 
-// Add the new user message
-            chatHistory.append("User: ").append(input).append("\nAssistant: ");
+            messages.add(new Message(input, true));
+            
+            // Create new chat if this is the first message
+            if (messages.size() == 1) {
+                createNewChat();
+                updateChatTitle(input);
+            }
+            
+            // Mark chat as modified
+            chatModified = true;
+            
+            adapter.notifyItemInserted(messages.size() - 1);
+            scrollToBottomImmediate(); // Use immediate scroll for new message insertion
+
+            Message aiMessage = new Message("", false);
+            messages.add(aiMessage);
+            adapter.notifyItemInserted(messages.size() - 1);
+            scrollToBottomImmediate(); // Use immediate scroll for new message insertion
+
+
+// Limit history to last 5 messages
 
             long startTime = System.currentTimeMillis();
             final long[] firstTokenReceivedTimestamp = {0};
@@ -947,6 +1009,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                 ask.setImageResource(R.drawable.baseline_stop_circle_24);
                 AppLogger.getInstance().log("Ask button icon changed to stop");
             });
+            Log.d("ChatHistory", chatHistory.toString());
             
             // Use LlmInferenceSession with sessionOptions for chat
             AppStartupInitializer.getBackgroundExecutor().submit(() -> {
@@ -992,9 +1055,23 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                             if (done || stopRequested.get()) {
                                 isGenerating = false;
                                 userScrolledUp = false; // Reset scroll flag when generation completes
+                                scrollUpdateCounter = 0; // Reset scroll counter
                                 currentSession = null;
+                                
+                                // Mark chat as modified when AI response is complete
+                                chatModified = true;
+                                
                                 // Reset ask button to send icon
-                                runOnUiThread(() -> ask.setImageResource(android.R.drawable.ic_menu_send));
+                                runOnUiThread(() -> {
+                                    ask.setImageResource(android.R.drawable.ic_menu_send);
+                                    // Final scroll to ensure user sees the complete response
+                                    scrollToBottomImmediate();
+                                    
+                                    // Auto-save chat after AI response completes
+                                    if (currentChatId != null && chatModified) {
+                                        saveChatToFile();
+                                    }
+                                });
                             }
                         }
                     });
@@ -1063,8 +1140,14 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             //show material dialog for confirmation
             MaterialAlertDialogBuilder dialogBuilders = new MaterialAlertDialogBuilder(this);
             dialogBuilders.setTitle("New Chat");
-            dialogBuilders.setMessage("Are you sure you want to start a new chat?");
+            dialogBuilders.setMessage("Are you sure you want to start a new chat? Your current conversation will be saved.");
             dialogBuilders.setPositiveButton("Yes", (dialog, which) -> {
+                // Save current chat before starting new one
+                if (currentChatId != null && !messages.isEmpty() && chatModified) {
+                    saveChatToFile();
+                }
+                
+                // Clear current chat UI
                 clearChat(null);
                 prompt.setText("");
                 logo_name.setVisibility(View.VISIBLE);
@@ -1078,6 +1161,8 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                 constraintSet.applyTo(constraintLayout);
                 promptBox.setCardElevation(20);
                 isFirst = true;
+                
+                AppLogger.getInstance().log("Started new chat session");
             });
 
             dialogBuilders.setNegativeButton("No", (dialog, which) -> dialog.dismiss());
@@ -1201,6 +1286,12 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             tts.shutdown();
         }
         
+        // Clean up typing animation
+        stopTypingAnimation();
+        if (typingHandler != null) {
+            typingHandler.removeCallbacksAndMessages(null);
+        }
+        
         // Unregister download receiver if it was registered
         if (isDownloadReceiverRegistered) {
             try {
@@ -1215,6 +1306,26 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         LanguageUtils.unregisterLanguageChangeListener(this);
 
         super.onDestroy();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        
+        // Auto-save current chat when activity is paused
+        if (currentChatId != null && !messages.isEmpty() && chatModified) {
+            saveChatToFile();
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        // Close drawer if open, otherwise perform normal back action
+        if (drawerLayout != null && drawerLayout.isDrawerOpen(findViewById(R.id.nav_drawer))) {
+            drawerLayout.closeDrawers();
+        } else {
+            super.onBackPressed();
+        }
     }
 
 
@@ -1731,6 +1842,10 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         recyclerView.scrollToPosition(messages.size() - 1);
     }
     public void clearChat(View view) {
+        // Save current chat if it has messages
+        if (currentChatId != null && !messages.isEmpty() && chatModified) {
+            saveChatToFile();
+        }
 
         runOnUiThread(() -> {
             messages.clear();
@@ -1739,6 +1854,19 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             if (prompt != null) {
                 prompt.setText("");
             }
+            // Hide chat title when chat is cleared and stop typing animation
+            stopTypingAnimation();
+            if (chatTitle != null) {
+                chatTitle.setVisibility(View.GONE);
+            }
+            fullChatTitle = "";
+            typingIndex = 0;
+            showCursor = false;
+            
+            // Reset chat state
+            currentChatId = null;
+            chatModified = false;
+            
             AppLogger.getInstance().log("Chat cleared");
         });
     }
@@ -2860,6 +2988,449 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                 // This will be used when a model is downloaded
                 // confirmText.setText(confirmTextTranslation);
             }
+        }
+    }
+
+    /**
+     * Updates chat title with first message (truncated to 17 characters) with typing animation
+     */
+    private void updateChatTitle(String firstMessage) {
+        if (chatTitle != null && firstMessage != null && !firstMessage.trim().isEmpty()) {
+            // Cancel any existing typing animation
+            if (typingRunnable != null) {
+                typingHandler.removeCallbacks(typingRunnable);
+            }
+            
+            // Prepare the title text
+            String title = firstMessage.trim();
+            if (title.length() > 17) {
+                title = title.substring(0, 17) + "...";
+            }
+            
+            fullChatTitle = title;
+            typingIndex = 0;
+            
+            // Show the chat title container
+            chatTitle.setVisibility(View.VISIBLE);
+            chatTitle.setText(""); // Start with empty text
+            
+            // Start typing animation
+            startTypingAnimation();
+        }
+    }
+    
+    /**
+     * Starts the typing animation for chat title
+     */
+    private void startTypingAnimation() {
+        typingRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (typingIndex <= fullChatTitle.length() && chatTitle != null) {
+                    // Update text with current characters
+                    String currentText = fullChatTitle.substring(0, typingIndex);
+                    
+                    // Add blinking cursor during typing
+                    if (typingIndex < fullChatTitle.length()) {
+                        showCursor = !showCursor;
+                        currentText += (showCursor ? "|" : "");
+                    }
+                    
+                    chatTitle.setText(currentText);
+                    
+                    if (typingIndex < fullChatTitle.length()) {
+                        // Still typing - continue animation
+                        if (showCursor) {
+                            // Just blinked cursor, advance to next character
+                            typingIndex++;
+                            showCursor = false;
+                            // Vary typing speed slightly for more natural feel
+                            int delay = 100 + (int)(Math.random() * 50); // 100-150ms per character
+                            typingHandler.postDelayed(this, delay);
+                        } else {
+                            // Show cursor for a bit
+                            int blinkDelay = 150;
+                            typingHandler.postDelayed(this, blinkDelay);
+                        }
+                    } else {
+                        // Typing finished, show final text without cursor
+                        chatTitle.setText(fullChatTitle);
+                    }
+                }
+            }
+        };
+        
+        // Start with a small initial delay
+        typingHandler.postDelayed(typingRunnable, 300);
+    }
+    
+    /**
+     * Stops the typing animation and shows full title
+     */
+    private void stopTypingAnimation() {
+        if (typingRunnable != null) {
+            typingHandler.removeCallbacks(typingRunnable);
+            typingRunnable = null;
+        }
+        
+        if (chatTitle != null && !fullChatTitle.isEmpty()) {
+            chatTitle.setText(fullChatTitle);
+        }
+    }
+    
+    /**
+     * Creates a new chat session with unique ID
+     */
+    private void createNewChat() {
+        // Save current chat if it exists and has messages
+        if (currentChatId != null && !messages.isEmpty() && chatModified) {
+            saveChatToFile();
+        }
+        
+        // Generate new chat ID
+        currentChatId = "chat_" + System.currentTimeMillis();
+        chatModified = false;
+        
+        AppLogger.getInstance().log("Created new chat: " + currentChatId);
+    }
+    
+    /**
+     * Saves current chat to a JSON file
+     */
+    private void saveChatToFile() {
+        if (currentChatId == null || messages.isEmpty()) {
+            return;
+        }
+        
+        try {
+            // Create chat storage directory
+            File chatDir = new File(getFilesDir(), CHAT_STORAGE_DIR);
+            if (!chatDir.exists()) {
+                chatDir.mkdirs();
+            }
+            
+            // Create JSON object for chat
+            JSONObject chatData = new JSONObject();
+            chatData.put("chatId", currentChatId);
+            chatData.put("timestamp", System.currentTimeMillis());
+            chatData.put("title", fullChatTitle.isEmpty() ? "New Chat" : fullChatTitle);
+            
+            // Convert messages to JSON array
+            JSONArray messagesArray = new JSONArray();
+            for (Message message : messages) {
+                JSONObject messageObj = new JSONObject();
+                messageObj.put("text", message.getText());
+                messageObj.put("isUser", message.isUser());
+                messageObj.put("timestamp", System.currentTimeMillis()); // You might want to add timestamp to Message class
+                
+                // Add AI response metadata if available
+                if (!message.isUser()) {
+                    messageObj.put("responseTime", message.getResponseTime());
+                    messageObj.put("firstTokenTime", message.getFirstTokenTime());
+                    messageObj.put("prefillSpeed", message.getPrefillSpeed());
+                    messageObj.put("decodeSpeed", message.getDecodeSpeed());
+                    messageObj.put("latency", message.getLatency());
+                }
+                
+                messagesArray.put(messageObj);
+            }
+            chatData.put("messages", messagesArray);
+            
+            // Save to file
+            File chatFile = new File(chatDir, currentChatId + ".json");
+            FileWriter writer = new FileWriter(chatFile);
+            writer.write(chatData.toString(2)); // Pretty print with 2-space indent
+            writer.close();
+            
+            chatModified = false;
+            AppLogger.getInstance().log("Chat saved: " + chatFile.getAbsolutePath());
+            
+            // Refresh chat history in drawer
+            loadChatHistory();
+            
+        } catch (JSONException | IOException e) {
+            AppLogger.getInstance().log("Error saving chat: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+    
+    /**
+     * Loads a chat from file by chat ID
+     */
+    private void loadChatFromFile(String chatId) {
+        try {
+            File chatDir = new File(getFilesDir(), CHAT_STORAGE_DIR);
+            File chatFile = new File(chatDir, chatId + ".json");
+            
+            if (!chatFile.exists()) {
+                AppLogger.getInstance().log("Chat file not found: " + chatId);
+                return;
+            }
+            
+            // Read file content
+            StringBuilder content = new StringBuilder();
+            BufferedReader reader = new BufferedReader(new FileReader(chatFile));
+            String line;
+            while ((line = reader.readLine()) != null) {
+                content.append(line);
+            }
+            reader.close();
+            
+            // Parse JSON
+            JSONObject chatData = new JSONObject(content.toString());
+            String title = chatData.optString("title", "");
+            JSONArray messagesArray = chatData.getJSONArray("messages");
+            
+            // Clear current messages
+            messages.clear();
+            
+            // Load messages
+            for (int i = 0; i < messagesArray.length(); i++) {
+                JSONObject messageObj = messagesArray.getJSONObject(i);
+                String text = messageObj.getString("text");
+                boolean isUser = messageObj.getBoolean("isUser");
+                
+                Message message = new Message(text, isUser);
+                
+                // Load AI response metadata if available
+                if (!isUser) {
+                    message.setResponseTime(messageObj.optLong("responseTime", 0));
+                    message.setFirstTokenTime(messageObj.optDouble("firstTokenTime", 0));
+                    message.setPrefillSpeed(messageObj.optDouble("prefillSpeed", 0));
+                    message.setDecodeSpeed(messageObj.optDouble("decodeSpeed", 0));
+                    message.setLatency(messageObj.optDouble("latency", 0));
+                    message.setDone(true); // Loaded messages are complete
+                }
+                
+                messages.add(message);
+            }
+            
+            // Update UI
+            runOnUiThread(() -> {
+                adapter.notifyDataSetChanged();
+                if (!messages.isEmpty()) {
+                    scrollToBottomImmediate();
+                }
+                
+                // Set chat title if available
+                if (!title.isEmpty()) {
+                    fullChatTitle = title;
+                    if (chatTitle != null) {
+                        chatTitle.setText(title);
+                        chatTitle.setVisibility(View.VISIBLE);
+                    }
+                }
+            });
+            
+            currentChatId = chatId;
+            chatModified = false;
+            
+            AppLogger.getInstance().log("Chat loaded: " + chatId + " with " + messages.size() + " messages");
+            
+        } catch (JSONException | IOException e) {
+            AppLogger.getInstance().log("Error loading chat: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+    
+    /**
+     * Gets list of all saved chats
+     */
+    private List<String> getSavedChats() {
+        List<String> chatIds = new ArrayList<>();
+        
+        File chatDir = new File(getFilesDir(), CHAT_STORAGE_DIR);
+        if (chatDir.exists() && chatDir.isDirectory()) {
+            File[] chatFiles = chatDir.listFiles((dir, name) -> name.endsWith(".json"));
+            if (chatFiles != null) {
+                for (File file : chatFiles) {
+                    String chatId = file.getName().replace(".json", "");
+                    chatIds.add(chatId);
+                }
+            }
+        }
+        
+        // Sort by creation time (newest first)
+        chatIds.sort((a, b) -> {
+            long timeA = Long.parseLong(a.substring(5)); // Remove "chat_" prefix
+            long timeB = Long.parseLong(b.substring(5));
+            return Long.compare(timeB, timeA);
+        });
+        
+        return chatIds;
+    }
+    
+    /**
+     * Deletes a saved chat file
+     */
+    private void deleteChatFile(String chatId) {
+        try {
+            File chatDir = new File(getFilesDir(), CHAT_STORAGE_DIR);
+            File chatFile = new File(chatDir, chatId + ".json");
+            
+            if (chatFile.exists()) {
+                boolean deleted = chatFile.delete();
+                if (deleted) {
+                    AppLogger.getInstance().log("Chat deleted: " + chatId);
+                } else {
+                    AppLogger.getInstance().log("Failed to delete chat: " + chatId);
+                }
+            }
+        } catch (Exception e) {
+            AppLogger.getInstance().log("Error deleting chat: " + e.getMessage());
+        }
+    }
+    
+    /**
+     * Sets up the chat history drawer
+     */
+    private void setupChatHistoryDrawer() {
+        drawerLayout = findViewById(R.id.drawer_layout);
+        chatsRecyclerView = findViewById(R.id.chats_recycler_view);
+        
+        // Setup RecyclerView
+        chatsRecyclerView.setLayoutManager(new LinearLayoutManager(this));
+        chatHistoryAdapter = new ChatHistoryAdapter(this, chatItems);
+        chatsRecyclerView.setAdapter(chatHistoryAdapter);
+        
+        // Set up adapter listeners
+        chatHistoryAdapter.setOnChatClickListener(chatItem -> {
+            // Load selected chat
+            loadChatFromFile(chatItem.getChatId());
+            drawerLayout.closeDrawers();
+        });
+        
+        chatHistoryAdapter.setOnChatDeleteListener(chatItem -> {
+            // Show delete confirmation
+            new MaterialAlertDialogBuilder(this)
+                .setTitle("Delete Chat")
+                .setMessage("Are you sure you want to delete this chat?")
+                .setPositiveButton("Delete", (dialog, which) -> {
+                    deleteChatFile(chatItem.getChatId());
+                    // Remove from current chat if it's the active one
+                    if (chatItem.getChatId().equals(currentChatId)) {
+                        clearChat(null);
+                    }
+                    // Refresh chat list
+                    loadChatHistory();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+        });
+        
+        // Setup chats menu button click listener
+        CardView chatsMenu = findViewById(R.id.chats_menu);
+        chatsMenu.setOnClickListener(v -> {
+            loadChatHistory();
+            drawerLayout.openDrawer(findViewById(R.id.nav_drawer));
+        });
+        
+        // Setup drawer action buttons
+        findViewById(R.id.new_chat_drawer_btn).setOnClickListener(v -> {
+            drawerLayout.closeDrawers();
+            // Trigger new chat like the existing button
+            findViewById(R.id.newChat).performClick();
+        });
+        
+        findViewById(R.id.clear_all_chats_btn).setOnClickListener(v -> {
+            new MaterialAlertDialogBuilder(this)
+                .setTitle("Clear All Chats")
+                .setMessage("Are you sure you want to delete all saved chats? This action cannot be undone.")
+                .setPositiveButton("Delete All", (dialog, which) -> {
+                    clearAllChats();
+                    drawerLayout.closeDrawers();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+        });
+        
+        // Load initial chat history
+        loadChatHistory();
+    }
+    
+    /**
+     * Loads chat history and updates the drawer
+     */
+    private void loadChatHistory() {
+        chatItems.clear();
+        
+        try {
+            List<String> savedChats = getSavedChats();
+            
+            for (String chatId : savedChats) {
+                File chatDir = new File(getFilesDir(), CHAT_STORAGE_DIR);
+                File chatFile = new File(chatDir, chatId + ".json");
+                
+                if (chatFile.exists()) {
+                    // Read basic chat info
+                    StringBuilder content = new StringBuilder();
+                    BufferedReader reader = new BufferedReader(new FileReader(chatFile));
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        content.append(line);
+                    }
+                    reader.close();
+                    
+                    JSONObject chatData = new JSONObject(content.toString());
+                    String title = chatData.optString("title", "New Chat");
+                    long timestamp = chatData.optLong("timestamp", 0);
+                    JSONArray messagesArray = chatData.optJSONArray("messages");
+                    
+                    String preview = "";
+                    int messageCount = 0;
+                    
+                    if (messagesArray != null && messagesArray.length() > 0) {
+                        messageCount = messagesArray.length();
+                        // Get first user message as preview
+                        for (int i = 0; i < messagesArray.length(); i++) {
+                            JSONObject msgObj = messagesArray.getJSONObject(i);
+                            if (msgObj.optBoolean("isUser", false)) {
+                                preview = msgObj.optString("text", "");
+                                break;
+                            }
+                        }
+                    }
+                    
+                    ChatItem chatItem = new ChatItem(chatId, title, preview, timestamp, messageCount);
+                    chatItems.add(chatItem);
+                }
+            }
+            
+            // Update adapter
+            runOnUiThread(() -> chatHistoryAdapter.updateChatItems(chatItems));
+            
+        } catch (Exception e) {
+            AppLogger.getInstance().log("Error loading chat history: " + e.getMessage());
+        }
+    }
+    
+    /**
+     * Clears all saved chats
+     */
+    private void clearAllChats() {
+        try {
+            File chatDir = new File(getFilesDir(), CHAT_STORAGE_DIR);
+            if (chatDir.exists() && chatDir.isDirectory()) {
+                File[] chatFiles = chatDir.listFiles((dir, name) -> name.endsWith(".json"));
+                if (chatFiles != null) {
+                    for (File file : chatFiles) {
+                        file.delete();
+                    }
+                }
+            }
+            
+            // Clear current chat if any
+            if (currentChatId != null) {
+                clearChat(null);
+            }
+            
+            // Refresh chat history
+            loadChatHistory();
+            
+            AppLogger.getInstance().log("All chats cleared");
+            
+        } catch (Exception e) {
+            AppLogger.getInstance().log("Error clearing all chats: " + e.getMessage());
         }
     }
 }

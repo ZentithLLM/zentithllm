@@ -1,6 +1,7 @@
 package in.nishantapps.zentithllmai.adapters;
 
 import android.content.Context;
+import android.content.res.Resources;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -83,7 +84,13 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         Message msg = messages.get(position);
 
         if (holder instanceof UserViewHolder) {
+            ((UserViewHolder) holder).usermessage.post(() -> {
+                int screenWidth = Resources.getSystem().getDisplayMetrics().widthPixels;
+                int maxWidth = (int) (0.6 * screenWidth);
+                ((UserViewHolder) holder).usermessage.setMaxWidth(maxWidth);
+            });
             ((UserViewHolder) holder).usermessage.setText(msg.getText());
+
         } else if (holder instanceof AIViewHolder) {
             AIViewHolder aiHolder = (AIViewHolder) holder;
             String cautionText = LanguageUtils.getTranslation(
@@ -95,11 +102,7 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             boolean hasThinkingText = !msg.getThinkingText().isEmpty();
             boolean hasMainText = !msg.getText().isEmpty();
             boolean isResponseComplete = msg.getResponseTime() > 0;
-
-            // Manage dot animation (initial loading state)
             aiHolder.dotAnimation.setVisibility(isInitialLoading ? View.VISIBLE : View.GONE);
-
-            // Manage thinking text
             if (!isInitialLoading && hasThinkingText) { // Show thinking text only if not in initial loading
                 aiHolder.thinkingText.setText(msg.getThinkingText());
                 aiHolder.thinkingText.setVisibility(View.VISIBLE);
@@ -251,21 +254,24 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
             // Only update the text content without triggering full layout changes
             if (!msg.getText().isEmpty()) {
-                // Use a more efficient text update that doesn't cause layout jiggle
+                // Use efficient text update that minimizes layout jiggle
                 String currentText = aiHolder.textAI.getText().toString();
                 if (!currentText.equals(msg.getText())) {
-                    // Temporarily disable layout changes during text update
-                    aiHolder.textAI.setFreezesText(true);
+                    // Update text without triggering layout changes
                     markwon.setMarkdown(aiHolder.textAI, msg.getText());
-                    aiHolder.textAI.setFreezesText(false);
                 }
             }
 
-            // Update thinking text efficiently
-            if (!msg.getThinkingText().isEmpty()) {
-                aiHolder.thinkingText.setText(msg.getThinkingText());
-                if (aiHolder.thinkingText.getVisibility() != View.VISIBLE) {
-                    aiHolder.thinkingText.setVisibility(View.VISIBLE);
+            // Update thinking text efficiently with minimal layout changes
+            String currentThinking = aiHolder.thinkingText.getText().toString();
+            if (!currentThinking.equals(msg.getThinkingText())) {
+                if (!msg.getThinkingText().isEmpty()) {
+                    aiHolder.thinkingText.setText(msg.getThinkingText());
+                    if (aiHolder.thinkingText.getVisibility() != View.VISIBLE) {
+                        aiHolder.thinkingText.setVisibility(View.VISIBLE);
+                    }
+                } else if (aiHolder.thinkingText.getVisibility() == View.VISIBLE) {
+                    aiHolder.thinkingText.setVisibility(View.GONE);
                 }
             }
 
