@@ -77,6 +77,12 @@ public class NewDownloadActivity extends AppCompatActivity {
     private static final String PROCESSED_MODELS_CACHE = "processed_models.json";
     private boolean isOfflineMode = false;
 
+    // Model filter options
+    private static final int FILTER_ALL = 0;
+    private static final int FILTER_LITERT_ONLY = 1;
+    private static final int FILTER_GGUF_ONLY = 2;
+    private int currentModelFilter = FILTER_ALL;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -224,6 +230,9 @@ public class NewDownloadActivity extends AppCompatActivity {
         menu.add(0, 2, 0, "Network Status")
                 .setIcon(android.R.drawable.stat_sys_data_bluetooth)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        menu.add(0, 3, 0, "Model Filter")
+                .setIcon(android.R.drawable.ic_menu_manage)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         return true;
     }
 
@@ -239,6 +248,9 @@ public class NewDownloadActivity extends AppCompatActivity {
             case 2: // Network Status
                 showDetailedNetworkStatus();
                 return true;
+            case 3: // Model Filter
+                showModelFilterDialog();
+                return true;
             default:
                 return super.onOptionsItemSelected(item);
         }
@@ -248,6 +260,7 @@ public class NewDownloadActivity extends AppCompatActivity {
         boolean hasNetwork = isNetworkAvailable();
         File processedCache = getCacheFile(PROCESSED_MODELS_CACHE);
         File mainCache = getCacheFile("litert_models.json");
+        File ggufCache = getCacheFile("gguf_models.json");
 
         // Count downloaded models
         List<ModelEntry> downloadedModels = loadDownloadedModelsOnly();
@@ -257,8 +270,9 @@ public class NewDownloadActivity extends AppCompatActivity {
         status.append("Network: ").append(hasNetwork ? "Connected" : "Offline").append("\n");
         status.append("Downloaded Models: ").append(downloadedCount).append("\n");
         status.append("Processed Cache: ").append(processedCache.exists() ? "Available" : "Not Available").append("\n");
-        status.append("Main Cache: ").append(mainCache.exists() ? "Available" : "Not Available").append("\n");
-        status.append("Current Mode: ").append(isOfflineMode ? "Offline (Downloaded Only)" : "Online (All Models)").append("\n");
+        status.append("LiteRT Cache: ").append(mainCache.exists() ? "Available" : "Not Available").append("\n");
+        status.append("GGUF Cache: ").append(ggufCache.exists() ? "Available" : "Not Available").append("\n");
+        status.append("Current Mode: ").append(isOfflineMode ? "Offline (Downloaded Only)" : "Online (LiteRT + GGUF Models)").append("\n");
         status.append("Models Shown: ").append(allModels.size());
 
         new MaterialAlertDialogBuilder(this)
@@ -286,6 +300,28 @@ public class NewDownloadActivity extends AppCompatActivity {
         }
     }
 
+    private void showModelFilterDialog() {
+        String[] filterOptions = {"Show All Models", "LiteRT Models Only", "GGUF Models Only"};
+        
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Model Filter")
+                .setSingleChoiceItems(filterOptions, currentModelFilter, (dialog, which) -> {
+                    currentModelFilter = which;
+                    dialog.dismiss();
+                    
+                    // Apply the filter by re-filtering current models
+                    String q = searchEditText != null && searchEditText.getEditText() != null && 
+                              searchEditText.getEditText().getText() != null ? 
+                              searchEditText.getEditText().getText().toString() : "";
+                    filterModels(q);
+                    
+                    String filterName = filterOptions[which];
+                    Toast.makeText(this, "Filter applied: " + filterName, Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
     private void showNetworkStatus() {
         // Network status is now handled silently
         // Users can check detailed status via options menu if needed
@@ -302,8 +338,16 @@ public class NewDownloadActivity extends AppCompatActivity {
                 android.util.Log.d("NewDownloadActivity", "Cleared main cache for refresh");
             }
 
-            // Also clear individual model caches
-            File[] cacheFiles = getCacheDir().listFiles((dir, name) -> name.endsWith(".json") && name.contains("litert-community"));
+            // Clear GGUF models cache
+            File ggufCacheFile = getCacheFile("gguf_models.json");
+            if (ggufCacheFile.exists()) {
+                ggufCacheFile.delete();
+                android.util.Log.d("NewDownloadActivity", "Cleared GGUF models cache for refresh");
+            }
+
+            // Also clear individual model caches (both LiteRT and GGUF)
+            File[] cacheFiles = getCacheDir().listFiles((dir, name) -> 
+                name.endsWith(".json") && (name.contains("litert-community") || name.startsWith("gguf_")));
             if (cacheFiles != null) {
                 for (File file : cacheFiles) {
                     file.delete();
@@ -485,10 +529,14 @@ public class NewDownloadActivity extends AppCompatActivity {
                 }
             }
 
-            // Look for .task files in the directory
+            // Look for .task files in the directory (LiteRT models)
             File[] taskFiles = modelDir.listFiles((dir, name) -> name.endsWith(".task"));
-            if (taskFiles == null || taskFiles.length == 0) {
-                android.util.Log.d("NewDownloadActivity", "No .task files found in " + dirName);
+            
+            // Look for .gguf files in the directory (GGUF models)
+            File[] ggufFiles = modelDir.listFiles((dir, name) -> name.endsWith(".gguf"));
+            
+            if ((taskFiles == null || taskFiles.length == 0) && (ggufFiles == null || ggufFiles.length == 0)) {
+                android.util.Log.d("NewDownloadActivity", "No .task or .gguf files found in " + dirName);
                 return null;
             }
 
@@ -497,19 +545,40 @@ public class NewDownloadActivity extends AppCompatActivity {
             model.repoId = repoId;
             model.files = new ArrayList<>();
 
-            for (File taskFile : taskFiles) {
-                FileEntry file = new FileEntry();
-                file.displayName = taskFile.getName();
-                // Create a local file URL for downloaded files
-                file.downloadUrl = "file://" + taskFile.getAbsolutePath();
+            // Process .task files (LiteRT models)
+            if (taskFiles != null) {
+                for (File taskFile : taskFiles) {
+                    FileEntry file = new FileEntry();
+                    file.displayName = taskFile.getName();
+                    // Create a local file URL for downloaded files
+                    file.downloadUrl = "file://" + taskFile.getAbsolutePath();
 
-                // Generate tags and metadata based on filename
-                org.json.JSONObject tagData = generateModelTag(taskFile.getName());
-                file.tags = tagData.optString("tag", "unknown");
-                file.context = tagData.optInt("context", 0);
-                file.description = tagData.optString("description", "Downloaded model");
+                    // Generate tags and metadata based on filename
+                    org.json.JSONObject tagData = generateModelTag(taskFile.getName());
+                    file.tags = tagData.optString("tag", "unknown");
+                    file.context = tagData.optInt("context", 0);
+                    file.description = tagData.optString("description", "Downloaded LiteRT model");
 
-                model.files.add(file);
+                    model.files.add(file);
+                }
+            }
+
+            // Process .gguf files (GGUF models)
+            if (ggufFiles != null) {
+                for (File ggufFile : ggufFiles) {
+                    FileEntry file = new FileEntry();
+                    file.displayName = ggufFile.getName();
+                    // Create a local file URL for downloaded files
+                    file.downloadUrl = "file://" + ggufFile.getAbsolutePath();
+
+                    // Generate tags and metadata based on filename
+                    org.json.JSONObject tagData = generateGGUFModelTag(ggufFile.getName());
+                    file.tags = tagData.optString("tag", "gguf");
+                    file.context = tagData.optInt("context", 0);
+                    file.description = tagData.optString("description", "Downloaded GGUF model");
+
+                    model.files.add(file);
+                }
             }
 
             android.util.Log.d("NewDownloadActivity", "Created model entry for " + modelName + " with " + model.files.size() + " files");
@@ -576,6 +645,33 @@ public class NewDownloadActivity extends AppCompatActivity {
                             entry.repoId = id;
                             entry.files = fetchModelFiles(id);
                             cachedModels.add(entry);
+                        }
+
+                        // Also load cached GGUF models
+                        File ggufCacheFile = getCacheFile("gguf_models.json");
+                        if (ggufCacheFile.exists()) {
+                            try {
+                                String ggufCachedData = readFile(ggufCacheFile);
+                                if (ggufCachedData != null && !ggufCachedData.isEmpty()) {
+                                    org.json.JSONArray ggufArr = new org.json.JSONArray(ggufCachedData);
+                                    for (int i = 0; i < ggufArr.length(); i++) {
+                                        org.json.JSONObject o = ggufArr.optJSONObject(i);
+                                        if (o == null) continue;
+                                        String id = o.optString("modelId", o.optString("id", null));
+                                        if (id == null) continue;
+                                        ModelEntry entry = new ModelEntry();
+                                        entry.name = id.contains("/") ? id.substring(id.lastIndexOf('/') + 1) : id;
+                                        entry.repoId = id;
+                                        entry.files = fetchGGUFFiles(id);
+                                        if (entry.files != null && !entry.files.isEmpty()) {
+                                            cachedModels.add(entry);
+                                        }
+                                    }
+                                    android.util.Log.d("NewDownloadActivity", "Added cached GGUF models to initial display");
+                                }
+                            } catch (Exception ggufE) {
+                                android.util.Log.e("NewDownloadActivity", "Error processing cached GGUF models", ggufE);
+                            }
                         }
 
                         runOnUiThread(() -> {
@@ -669,7 +765,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                 return;
             }
 
-            // Process the JSON response
+            // Process the JSON response for LiteRT models
             org.json.JSONArray arr = new org.json.JSONArray(jsonResponse);
             List<ModelEntry> fetched = new ArrayList<>();
             for (int i = 0; i < arr.length(); i++) {
@@ -683,6 +779,10 @@ public class NewDownloadActivity extends AppCompatActivity {
                 entry.files = fetchModelFiles(id);
                 fetched.add(entry);
             }
+
+            // Now also fetch GGUF models
+            List<ModelEntry> ggufModels = fetchGGUFModels();
+            fetched.addAll(ggufModels);
 
             final boolean finalUsingCache = usingCache;
             final boolean finalIsInitialLoad = isInitialLoad;
@@ -809,44 +909,276 @@ public class NewDownloadActivity extends AppCompatActivity {
         }
     }
 
+    private List<ModelEntry> fetchGGUFModels() {
+        List<ModelEntry> ggufModels = new ArrayList<>();
+        try {
+            File ggufCacheFile = getCacheFile("gguf_models.json");
+            String jsonResponse = null;
+
+            // Check cache first
+            if (ggufCacheFile.exists() &&
+                    (System.currentTimeMillis() - ggufCacheFile.lastModified()) < CACHE_MAX_AGE) {
+                jsonResponse = readFile(ggufCacheFile);
+                android.util.Log.d("NewDownloadActivity", "Using cached GGUF models");
+            }
+
+            // Try to fetch fresh GGUF data if no valid cache and network is available
+            if ((jsonResponse == null || jsonResponse.isEmpty()) && isNetworkAvailable()) {
+                try {
+                    android.util.Log.d("NewDownloadActivity", "Fetching GGUF models from API");
+                    // Search for GGUF files with popular model types
+                    URL url = new URL("https://huggingface.co/api/models?search=gguf&sort=downloads&direction=-1&limit=50&filter=gguf");
+                    HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                    conn.setRequestMethod("GET");
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(30000);
+                    int code = conn.getResponseCode();
+
+                    if (code == 200) {
+                        BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                        StringBuilder sb = new StringBuilder();
+                        String line;
+                        while ((line = reader.readLine()) != null) sb.append(line);
+                        reader.close();
+
+                        jsonResponse = sb.toString();
+                        writeFile(ggufCacheFile, jsonResponse);
+                        android.util.Log.d("NewDownloadActivity", "Successfully fetched and cached GGUF models");
+                    } else {
+                        android.util.Log.w("NewDownloadActivity", "GGUF API returned code: " + code);
+                        // Try to fall back to any existing cache
+                        if (ggufCacheFile.exists()) {
+                            jsonResponse = readFile(ggufCacheFile);
+                            android.util.Log.d("NewDownloadActivity", "Falling back to expired GGUF cache");
+                        }
+                    }
+                } catch (Exception networkError) {
+                    android.util.Log.e("NewDownloadActivity", "Network error fetching GGUF models", networkError);
+                    // Try to use any existing cache
+                    if (ggufCacheFile.exists()) {
+                        jsonResponse = readFile(ggufCacheFile);
+                        android.util.Log.d("NewDownloadActivity", "Using GGUF cache due to network error");
+                    }
+                }
+            } else if ((jsonResponse == null || jsonResponse.isEmpty()) && ggufCacheFile.exists()) {
+                // No network but cache exists - use it even if expired
+                jsonResponse = readFile(ggufCacheFile);
+                android.util.Log.d("NewDownloadActivity", "Using GGUF cache (offline)");
+            }
+
+            // Process the response if we have any data
+            if (jsonResponse != null && !jsonResponse.isEmpty()) {
+                org.json.JSONArray arr = new org.json.JSONArray(jsonResponse);
+                for (int i = 0; i < arr.length(); i++) {
+                    org.json.JSONObject o = arr.optJSONObject(i);
+                    if (o == null) continue;
+                    
+                    String id = o.optString("modelId", o.optString("id", null));
+                    if (id == null) continue;
+                    
+                    // Filter out some unwanted models or those without GGUF files
+                    if (id.contains("dataset") || id.contains("space") || !hasGGUFFiles(id)) continue;
+                    
+                    ModelEntry entry = new ModelEntry();
+                    entry.name = id.contains("/") ? id.substring(id.lastIndexOf('/') + 1) : id;
+                    entry.repoId = id;
+                    entry.files = fetchGGUFFiles(id);
+                    
+                    // Only add if we found GGUF files
+                    if (entry.files != null && !entry.files.isEmpty()) {
+                        ggufModels.add(entry);
+                    }
+                }
+                android.util.Log.d("NewDownloadActivity", "Loaded " + ggufModels.size() + " GGUF models");
+                return ggufModels;
+            } else {
+                android.util.Log.w("NewDownloadActivity", "No GGUF data available");
+                return ggufModels;
+            }
+        } catch (Exception e) {
+            android.util.Log.e("NewDownloadActivity", "Error fetching GGUF models", e);
+            return ggufModels;
+        }
+    }
+
+    private boolean hasGGUFFiles(String repoId) {
+        try {
+            // For performance, we'll assume popular GGUF model repos have GGUF files
+            // and skip the network check during bulk loading
+            return true;
+        } catch (Exception e) {
+            // If we can't check, assume it might have GGUF files
+            return true;
+        }
+    }
+
+    private List<FileEntry> fetchGGUFFiles(String repoId) {
+        try {
+            File cacheFile = getCacheFile("gguf_" + repoId.replace("/", "_") + ".json");
+            String jsonResponse = null;
+
+            // Check cache first
+            if (cacheFile.exists() &&
+                    (System.currentTimeMillis() - cacheFile.lastModified()) < CACHE_MAX_AGE) {
+                jsonResponse = readFile(cacheFile);
+                android.util.Log.d("NewDownloadActivity", "Using cached GGUF files for repo: " + repoId);
+            }
+
+            // Try to fetch fresh data if no valid cache and network is available
+            if ((jsonResponse == null || jsonResponse.isEmpty()) && isNetworkAvailable()) {
+                try {
+                    android.util.Log.d("NewDownloadActivity", "Fetching GGUF files for repo: " + repoId);
+                    URL url = new URL("https://huggingface.co/api/models/" + repoId);
+                    HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                    conn.setRequestMethod("GET");
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(20000);
+                    int code = conn.getResponseCode();
+
+                    if (code == 200) {
+                        BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                        StringBuilder sb = new StringBuilder();
+                        String line;
+                        while ((line = reader.readLine()) != null) sb.append(line);
+                        reader.close();
+
+                        jsonResponse = sb.toString();
+                        writeFile(cacheFile, jsonResponse);
+                        android.util.Log.d("NewDownloadActivity", "Successfully fetched and cached GGUF files for: " + repoId);
+                    } else {
+                        android.util.Log.w("NewDownloadActivity", "GGUF API returned code " + code + " for repo: " + repoId);
+                        // Try to use any existing cache even if expired
+                        if (cacheFile.exists()) {
+                            jsonResponse = readFile(cacheFile);
+                            android.util.Log.d("NewDownloadActivity", "Using expired GGUF cache for repo: " + repoId);
+                        }
+                    }
+                } catch (Exception networkError) {
+                    android.util.Log.e("NewDownloadActivity", "Network error fetching GGUF files for " + repoId, networkError);
+                    // Try to use any existing cache
+                    if (cacheFile.exists()) {
+                        jsonResponse = readFile(cacheFile);
+                        android.util.Log.d("NewDownloadActivity", "Using GGUF cache due to network error for: " + repoId);
+                    }
+                }
+            } else if ((jsonResponse == null || jsonResponse.isEmpty()) && cacheFile.exists()) {
+                // No network but cache exists - use it even if expired
+                jsonResponse = readFile(cacheFile);
+                android.util.Log.d("NewDownloadActivity", "Using GGUF cache (offline) for repo: " + repoId);
+            }
+
+            // Process the response if we have any data
+            if (jsonResponse != null && !jsonResponse.isEmpty()) {
+                org.json.JSONObject obj = new org.json.JSONObject(jsonResponse);
+                org.json.JSONArray siblings = obj.optJSONArray("siblings");
+                List<FileEntry> files = new ArrayList<>();
+                if (siblings != null) {
+                    for (int i = 0; i < siblings.length(); i++) {
+                        org.json.JSONObject s = siblings.optJSONObject(i);
+                        if (s == null) continue;
+                        String filename = s.optString("rfilename", null);
+                        if (filename == null) continue;
+                        if (filename.endsWith(".gguf")) {
+                            FileEntry fe = new FileEntry();
+                            fe.displayName = filename;
+                            fe.downloadUrl = "https://huggingface.co/" + repoId + "/resolve/main/" + filename;
+                            org.json.JSONObject tagData = generateGGUFModelTag(filename);
+                            fe.tags = tagData.optString("tag", "gguf");
+                            fe.context = tagData.optInt("context", 0);
+                            fe.description = tagData.optString("description", "GGUF model file");
+                            files.add(fe);
+                        }
+                    }
+                }
+                return files;
+            } else {
+                android.util.Log.w("NewDownloadActivity", "No GGUF data available for repo: " + repoId);
+                return new ArrayList<>();
+            }
+        } catch (Exception e) {
+            android.util.Log.e("NewDownloadActivity", "Error fetching GGUF model files for " + repoId, e);
+            return new ArrayList<>();
+        }
+    }
+
     private void filterModels(String query) {
         String q = query == null ? "" : query.trim().toLowerCase();
         List<ModelEntry> result = new ArrayList<>();
-        if (q.isEmpty()) {
-            for (ModelEntry m : allModels) {
+        
+        for (ModelEntry m : allModels) {
+            // Apply model type filter first
+            if (!shouldIncludeModel(m)) {
+                continue;
+            }
+            
+            if (q.isEmpty()) {
                 ModelEntry copy = new ModelEntry();
                 copy.name = m.name;
+                copy.repoId = m.repoId;
                 copy.files = m.files != null ? new ArrayList<>(m.files) : new ArrayList<>();
                 result.add(copy);
-            }
-            modelsAdapter.updateData(result);
-            modelsAdapter.expanded.clear();
-            modelsAdapter.notifyDataSetChanged();
-            return;
-        }
-        for (ModelEntry m : allModels) {
-            boolean nameMatches = m.name != null && m.name.toLowerCase().contains(q);
-            List<FileEntry> filesMatched = new ArrayList<>();
-            if (m.files != null) {
-                for (FileEntry f : m.files) {
-                    String base = f.displayName != null ? f.displayName : "";
-                    String pretty = prettyName(base);
-                    if (base.toLowerCase().contains(q) || pretty.toLowerCase().contains(q)) {
-                        filesMatched.add(f);
+            } else {
+                // Apply text search filter
+                boolean nameMatches = m.name != null && m.name.toLowerCase().contains(q);
+                List<FileEntry> filesMatched = new ArrayList<>();
+                if (m.files != null) {
+                    for (FileEntry f : m.files) {
+                        String base = f.displayName != null ? f.displayName : "";
+                        String pretty = prettyName(base);
+                        if (base.toLowerCase().contains(q) || pretty.toLowerCase().contains(q)) {
+                            filesMatched.add(f);
+                        }
                     }
                 }
-            }
-            if (nameMatches || !filesMatched.isEmpty()) {
-                ModelEntry copy = new ModelEntry();
-                copy.name = m.name;
-                copy.files = nameMatches ? (m.files != null ? new ArrayList<>(m.files) : new ArrayList<>()) : filesMatched;
-                result.add(copy);
+                if (nameMatches || !filesMatched.isEmpty()) {
+                    ModelEntry copy = new ModelEntry();
+                    copy.name = m.name;
+                    copy.repoId = m.repoId;
+                    copy.files = nameMatches ? (m.files != null ? new ArrayList<>(m.files) : new ArrayList<>()) : filesMatched;
+                    result.add(copy);
+                }
             }
         }
+        
         modelsAdapter.updateData(result);
         modelsAdapter.expanded.clear();
-        for (ModelEntry m : result) modelsAdapter.expanded.add(m.name);
+        if (!q.isEmpty()) {
+            for (ModelEntry m : result) modelsAdapter.expanded.add(m.name);
+        }
         modelsAdapter.notifyDataSetChanged();
+    }
+
+    private boolean shouldIncludeModel(ModelEntry model) {
+        if (currentModelFilter == FILTER_ALL) {
+            return true;
+        }
+        
+        if (model.files == null || model.files.isEmpty()) {
+            return false;
+        }
+        
+        // Check what type of files this model has
+        boolean hasLiteRTFiles = false;
+        boolean hasGGUFFiles = false;
+        
+        for (FileEntry file : model.files) {
+            if (file.displayName != null) {
+                if (file.displayName.endsWith(".task")) {
+                    hasLiteRTFiles = true;
+                } else if (file.displayName.endsWith(".gguf")) {
+                    hasGGUFFiles = true;
+                }
+            }
+        }
+        
+        switch (currentModelFilter) {
+            case FILTER_LITERT_ONLY:
+                return hasLiteRTFiles;
+            case FILTER_GGUF_ONLY:
+                return hasGGUFFiles;
+            default:
+                return true;
+        }
     }
 
     private class ModelsAdapter extends RecyclerView.Adapter<ModelsAdapter.ModelViewHolder> {
@@ -1791,6 +2123,64 @@ public class NewDownloadActivity extends AppCompatActivity {
                 obj.put("description", "Optimized for multi-turn chat");
             else
                 obj.put("description", "Standard sequential model");
+
+        } catch (org.json.JSONException e) {
+            e.printStackTrace();
+        }
+        return obj;
+    }
+
+    private org.json.JSONObject generateGGUFModelTag(String fileName) {
+        org.json.JSONObject obj = new org.json.JSONObject();
+        try {
+            // Analyze quantization level
+            if (fileName.toLowerCase().contains("f32")) {
+                obj.put("tag", "high_quality");
+            } else if (fileName.toLowerCase().contains("f16")) {
+                obj.put("tag", "high_quality");
+            } else if (fileName.toLowerCase().contains("q8_0") || fileName.toLowerCase().contains("q8")) {
+                obj.put("tag", "balanced");
+            } else if (fileName.toLowerCase().contains("q6_k")) {
+                obj.put("tag", "balanced");
+            } else if (fileName.toLowerCase().contains("q5_k_m") || fileName.toLowerCase().contains("q5_k") || fileName.toLowerCase().contains("q5_1") || fileName.toLowerCase().contains("q5_0")) {
+                obj.put("tag", "balanced");
+            } else if (fileName.toLowerCase().contains("q4_k_m") || fileName.toLowerCase().contains("q4_k") || fileName.toLowerCase().contains("q4_1") || fileName.toLowerCase().contains("q4_0")) {
+                obj.put("tag", "fast");
+            } else if (fileName.toLowerCase().contains("q3_k_m") || fileName.toLowerCase().contains("q3_k") || fileName.toLowerCase().contains("q3")) {
+                obj.put("tag", "very_fast");
+            } else if (fileName.toLowerCase().contains("q2_k") || fileName.toLowerCase().contains("q2")) {
+                obj.put("tag", "ultra_fast");
+            } else {
+                obj.put("tag", "gguf");
+            }
+
+            // Try to extract context length from filename
+            if (fileName.toLowerCase().contains("32k") || fileName.toLowerCase().contains("32768")) {
+                obj.put("context", 32768);
+            } else if (fileName.toLowerCase().contains("16k") || fileName.toLowerCase().contains("16384")) {
+                obj.put("context", 16384);
+            } else if (fileName.toLowerCase().contains("8k") || fileName.toLowerCase().contains("8192")) {
+                obj.put("context", 8192);
+            } else if (fileName.toLowerCase().contains("4k") || fileName.toLowerCase().contains("4096")) {
+                obj.put("context", 4096);
+            } else if (fileName.toLowerCase().contains("2k") || fileName.toLowerCase().contains("2048")) {
+                obj.put("context", 2048);
+            } else {
+                obj.put("context", 0); // Unknown context
+            }
+
+            // Generate description based on filename patterns
+            if (fileName.toLowerCase().contains("chat") || fileName.toLowerCase().contains("instruct")) {
+                obj.put("description", "Chat/Instruction-tuned GGUF model");
+            } else if (fileName.toLowerCase().contains("code")) {
+                obj.put("description", "Code generation GGUF model");
+            } else if (fileName.toLowerCase().contains("uncensored")) {
+                obj.put("description", "Uncensored GGUF model");
+            } else if (fileName.toLowerCase().contains("merge") || fileName.toLowerCase().contains("mix")) {
+                obj.put("description", "Merged/Mixed GGUF model");
+            } else {
+                obj.put("description", "GGUF format model file");
+            }
 
         } catch (org.json.JSONException e) {
             e.printStackTrace();

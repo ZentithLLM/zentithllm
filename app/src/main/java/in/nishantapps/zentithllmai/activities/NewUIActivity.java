@@ -571,8 +571,6 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         CardView downloadStatsBox = findViewById(R.id.downloadStatsBox);
         downloadStatsBox.setVisibility(View.GONE);
         
-        // Set model name for display
-        
         // Initialize the chat interface with the downloaded model
         AppLogger.getInstance().log("Loading downloaded model: " + modelNamen + " from path: " + modelPath);
         Log.d("ModelLoading", "Loading model from path: " + modelPath);
@@ -582,22 +580,40 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             promptBox.setEnabled(true);
         }
         
-        // Use the same file system structure as DownloadService
-        File modelDir = new File(getFilesDir(), "llms/"+urlParser.getRepoName(modelPath).split("\\.")[0].toLowerCase()) ;
-        File modelFile = new File(modelDir, urlParser.getFilename(modelPath));
+        // Handle both local file paths and URL-based paths
+        File modelFile = null;
+        
+        if (modelPath.startsWith("file://")) {
+            // Direct file path (from offline models)
+            modelFile = new File(modelPath.substring(7)); // Remove "file://" prefix
+        } else {
+            // URL-based path (from downloaded models)
+            File modelDir = new File(getFilesDir(), "llms/"+urlParser.getRepoName(modelPath).split("\\.")[0].toLowerCase());
+            modelFile = new File(modelDir, urlParser.getFilename(modelPath));
+        }
+        
         if (modelFile != null && modelFile.exists()) {
             Log.i("ModelFilePath", "Model file path: " + modelFile.getAbsolutePath());
             try{
                 loadModel(modelFile);
+                
+                // Update model name display with type indicator
+                String displayName = modelNamen;
+                if (modelFile.getName().endsWith(".gguf")) {
+                    displayName += " (GGUF)";
+                } else if (modelFile.getName().endsWith(".task")) {
+                    displayName += " (MediaPipe)";
+                }
+                
                 if(urlParser.getRepoName(modelPath) != null && !urlParser.getRepoName(modelPath).isEmpty()){
                     // Use the already initialized modelName TextView instead of findViewById
                     if (modelName != null) {
-                        modelName.setText(urlParser.getRepoName(modelPath));
+                        modelName.setText(displayName);
                     } else {
                         // Fallback: find the TextView if modelName is not initialized yet
                         TextView txt = findViewById(R.id.modelName_new);
                         if (txt != null) {
-                            txt.setText(urlParser.getRepoName(modelPath));
+                            txt.setText(displayName);
                         }
                     }
                 }else{
@@ -1011,73 +1027,17 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             });
             Log.d("ChatHistory", chatHistory.toString());
             
-            // Use LlmInferenceSession with sessionOptions for chat
+            // Use the appropriate inference engine based on the current model type
             AppStartupInitializer.getBackgroundExecutor().submit(() -> {
                 isGenerating = true;
                 stopRequested.set(false);
-                try (LlmInferenceSession session = LlmInferenceSession.createFromOptions(llmInference, sessionOptions)) {
-                    currentSession = session;
-                    session.addQueryChunk(chatHistory.toString());
-
-                    session.generateResponseAsync(new ProgressListener<String>() {
-                        final StringBuilder streamBuilder = new StringBuilder();
-                        @Override
-                        public void run(String partialResult, boolean done) {
-                            // Check if stop was requested
-                            if (stopRequested.get()) {
-                                return;
-                            }
-                            
-                            AppLogger.getInstance().log("Received partial result: " + partialResult);
-                            streamBuilder.append(partialResult);
-                            Log.i("ModelResponse", "Stream builder: " + streamBuilder.toString());
-
-                            if (firstTokenReceivedTimestamp[0] == 0 && !partialResult.isEmpty()) {
-                                firstTokenReceivedTimestamp[0] = System.currentTimeMillis();
-                            }
-
-                            long responseTimeMs = System.currentTimeMillis() - startTime;
-                            double firstTokenTimeSec = (firstTokenReceivedTimestamp[0] != 0) ? (firstTokenReceivedTimestamp[0] - startTime) / 1000.0 : 0.0;
-
-                            double totalTokens = streamBuilder.toString().split("\\s+").length;
-                            double prefillSpeed = (firstTokenReceivedTimestamp[0] != 0) ? 1.0 / firstTokenTimeSec : 0.0;
-                            double decodeSpeed = (totalTokens > 1) ? (totalTokens - 1) / ((responseTimeMs / 1000.0) - firstTokenTimeSec) : 0.0;
-                            double latency = firstTokenTimeSec;
-
-                            runOnUiThread(() -> {
-                                int aiIndex = messages.indexOf(aiMessage);
-                                if (aiIndex != -1) {
-                                    adapter.updateAIMessage(aiIndex, streamBuilder.toString(), responseTimeMs, firstTokenTimeSec, prefillSpeed, decodeSpeed, latency, done);
-                                    // Use unified smooth auto-scroll
-                                    smoothAutoScrollToBottom();
-                                }
-                            });
-                            if (done || stopRequested.get()) {
-                                isGenerating = false;
-                                userScrolledUp = false; // Reset scroll flag when generation completes
-                                scrollUpdateCounter = 0; // Reset scroll counter
-                                currentSession = null;
-                                
-                                // Mark chat as modified when AI response is complete
-                                chatModified = true;
-                                
-                                // Reset ask button to send icon
-                                runOnUiThread(() -> {
-                                    ask.setImageResource(android.R.drawable.ic_menu_send);
-                                    // Final scroll to ensure user sees the complete response
-                                    scrollToBottomImmediate();
-                                    
-                                    // Auto-save chat after AI response completes
-                                    if (currentChatId != null && chatModified) {
-                                        saveChatToFile();
-                                    }
-                                });
-                            }
-                        }
-                    });
-                } catch (Exception e) {
-                    isGenerating = false;
-                    e.printStackTrace();
+                
+                if (usingLlamaCpp) {
+                    // Use LLama.cpp for GGUF models
+                    handleLlamaCppInference(chatHistory.toString(), aiMessage, startTime);
+                } else {
+                    // Use MediaPipe LLM for .task models
+                    handleMediaPipeInference(chatHistory.toString(), aiMessage, startTime);
                 }
             });
         });
@@ -1093,13 +1053,21 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         
         // Stop llama.cpp if it's being used
         if (usingLlamaCpp) {
-            // Note: The Llama class doesn't have a stop method in the current implementation
-            // You might need to add one or handle stopping differently
-            usingLlamaCpp = false;
-            AppLogger.getInstance().log("Stopped LLama.cpp generation");
+            // Note: The Llama class might need a stop method in the current implementation
+            // For now, we just set the flag to stop
+            AppLogger.getInstance().log("Stopped GGUF model generation");
         }
         
-        // Close current session if it exists
+        // Close current MediaPipe session if it exists
+        if (currentSession != null) {
+            try {
+                currentSession.close();
+                currentSession = null;
+                AppLogger.getInstance().log("Closed MediaPipe LLM session");
+            } catch (Exception e) {
+                AppLogger.getInstance().log("Error closing MediaPipe session: " + e.getMessage());
+            }
+        }
         
         // Reset ask button to send icon
         ImageView askButton = findViewById(R.id.ask);
@@ -1112,6 +1080,141 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         Toast.makeText(this, "Response generation stopped", Toast.LENGTH_SHORT).show();
         
         AppLogger.getInstance().log("Response generation stopped by user");
+    }
+
+    /**
+     * Handles inference using MediaPipe LLM for .task models
+     */
+    private void handleMediaPipeInference(String chatHistory, Message aiMessage, long startTime) {
+        final long[] firstTokenReceivedTimestamp = {0};
+        
+        try (LlmInferenceSession session = LlmInferenceSession.createFromOptions(llmInference, sessionOptions)) {
+            currentSession = session;
+            session.addQueryChunk(chatHistory);
+
+            session.generateResponseAsync(new ProgressListener<String>() {
+                final StringBuilder streamBuilder = new StringBuilder();
+                @Override
+                public void run(String partialResult, boolean done) {
+                    // Check if stop was requested
+                    if (stopRequested.get()) {
+                        return;
+                    }
+                    
+                    AppLogger.getInstance().log("MediaPipe received partial result: " + partialResult);
+                    streamBuilder.append(partialResult);
+                    Log.i("MediaPipeResponse", "Stream builder: " + streamBuilder.toString());
+
+                    if (firstTokenReceivedTimestamp[0] == 0 && !partialResult.isEmpty()) {
+                        firstTokenReceivedTimestamp[0] = System.currentTimeMillis();
+                    }
+
+                    long responseTimeMs = System.currentTimeMillis() - startTime;
+                    double firstTokenTimeSec = (firstTokenReceivedTimestamp[0] != 0) ? (firstTokenReceivedTimestamp[0] - startTime) / 1000.0 : 0.0;
+
+                    double totalTokens = streamBuilder.toString().split("\\s+").length;
+                    double prefillSpeed = (firstTokenReceivedTimestamp[0] != 0) ? 1.0 / firstTokenTimeSec : 0.0;
+                    double decodeSpeed = (totalTokens > 1) ? (totalTokens - 1) / ((responseTimeMs / 1000.0) - firstTokenTimeSec) : 0.0;
+                    double latency = firstTokenTimeSec;
+
+                    runOnUiThread(() -> {
+                        int aiIndex = messages.indexOf(aiMessage);
+                        if (aiIndex != -1) {
+                            adapter.updateAIMessage(aiIndex, streamBuilder.toString(), responseTimeMs, firstTokenTimeSec, prefillSpeed, decodeSpeed, latency, done);
+                            // Use unified smooth auto-scroll
+                            smoothAutoScrollToBottom();
+                        }
+                    });
+                    
+                    if (done || stopRequested.get()) {
+                        finishInference();
+                    }
+                }
+            });
+        } catch (Exception e) {
+            AppLogger.getInstance().log("Error in MediaPipe inference: " + e.getMessage());
+            isGenerating = false;
+            e.printStackTrace();
+            runOnUiThread(() -> {
+                Toast.makeText(NewUIActivity.this, "Error generating response: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                ImageView askButton = findViewById(R.id.ask);
+                askButton.setImageResource(android.R.drawable.ic_menu_send);
+            });
+        }
+    }
+
+    /**
+     * Handles inference using LLama.cpp for .gguf models
+     */
+    private void handleLlamaCppInference(String chatHistory, Message aiMessage, long startTime) {
+        final long[] firstTokenReceivedTimestamp = {0};
+        final StringBuilder streamBuilder = new StringBuilder();
+        
+        try {
+            String response = llamaCppInstance.chat(chatHistory).get();
+            
+            if (stopRequested.get()) {
+                return;
+            }
+            
+            AppLogger.getInstance().log("LLama.cpp received response: " + response);
+            streamBuilder.append(response);
+            
+            // Calculate timing metrics
+            long responseTimeMs = System.currentTimeMillis() - startTime;
+            double firstTokenTimeSec = 0.1; // Estimate for llama.cpp
+            double totalTokens = response.split("\\s+").length;
+            double prefillSpeed = 1.0 / firstTokenTimeSec;
+            double decodeSpeed = totalTokens / (responseTimeMs / 1000.0);
+            double latency = firstTokenTimeSec;
+
+            runOnUiThread(() -> {
+                int aiIndex = messages.indexOf(aiMessage);
+                if (aiIndex != -1) {
+                    adapter.updateAIMessage(aiIndex, response, responseTimeMs, firstTokenTimeSec, prefillSpeed, decodeSpeed, latency, true);
+                    smoothAutoScrollToBottom();
+                }
+            });
+            
+            finishInference();
+            
+        } catch (Exception e) {
+            AppLogger.getInstance().log("Error in LLama.cpp inference: " + e.getMessage());
+            isGenerating = false;
+            e.printStackTrace();
+            runOnUiThread(() -> {
+                Toast.makeText(NewUIActivity.this, "Error generating response with LLama.cpp: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                ImageView askButton = findViewById(R.id.ask);
+                askButton.setImageResource(android.R.drawable.ic_menu_send);
+            });
+        }
+    }
+
+    /**
+     * Common method to finish inference for both model types
+     */
+    private void finishInference() {
+        isGenerating = false;
+        usingLlamaCpp = false; // Reset after generation
+        userScrolledUp = false; // Reset scroll flag when generation completes
+        scrollUpdateCounter = 0; // Reset scroll counter
+        currentSession = null;
+        
+        // Mark chat as modified when AI response is complete
+        chatModified = true;
+        
+        // Reset ask button to send icon
+        runOnUiThread(() -> {
+            ImageView askButton = findViewById(R.id.ask);
+            askButton.setImageResource(android.R.drawable.ic_menu_send);
+            // Final scroll to ensure user sees the complete response
+            scrollToBottomImmediate();
+            
+            // Auto-save chat after AI response completes
+            if (currentChatId != null && chatModified) {
+                saveChatToFile();
+            }
+        });
     }
 
     private void setupUIListeners() {
@@ -1194,7 +1297,6 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         runOnUiThread(() -> {
             if(modelStatus !=null) {
                 modelStatus.setCardBackgroundColor(getResources().getColor(android.R.color.holo_orange_light));
-
                 startPulseAnimation(bgImg);
             }
         });
@@ -1202,60 +1304,22 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         AppStartupInitializer.getBackgroundExecutor().submit(() -> {
             try {
                 AppLogger.getInstance().log("Loading model from file: " + modelFile.getAbsolutePath());
-                LlmInferenceOptions options = LlmInferenceOptions.builder()
-                        .setModelPath(modelFile.getAbsolutePath())
-                        .setMaxTopK(64)
-                        .build();
-
-                LlmInference tempLlm = LlmInference.createFromOptions(NewUIActivity.this, options);
-
-                // Try to load config for this model using proper file system structure
-                File modelDir = modelFile.getParentFile();
-                String modelFileName = modelFile.getName();
-                JSONObject config = loadModelConfig(modelDir, modelFileName);
                 
-                // Also try to load model info if available
-                JSONObject modelInfo = loadModelInfo(modelDir);
-                if (modelInfo != null) {
-                    AppLogger.getInstance().log("Loaded model info: " + modelInfo.toString());
-                }
+                // Determine model type based on file extension
+                String fileName = modelFile.getName().toLowerCase();
+                boolean isGGUFModel = fileName.endsWith(".gguf");
+                boolean isTaskModel = fileName.endsWith(".task");
                 
-                if (config == null) {
-                    AppLogger.getInstance().log("No config found for " + modelFileName + ". Creating default config.");
-                    config = new JSONObject();
-                    try {
-                        config.put("topK", 40);
-                        config.put("topP", 0.95f);
-                        config.put("temperature", 0.99f);
-                        config.put("maxTokens", 4096);
-                        config.put("useGpu", false);
-                        config.put("randomSeed", 0);
-                        saveModelConfig(modelDir, modelFileName, config);
-                    } catch (Exception jsonEx) {
-                        jsonEx.printStackTrace();
-                    }
+                if (isGGUFModel) {
+                    // Load GGUF model using llama.cpp
+                    loadGGUFModel(modelFile);
+                } else if (isTaskModel) {
+                    // Load .task model using MediaPipe LLM Inference
+                    loadTaskModel(modelFile);
+                } else {
+                    throw new IllegalArgumentException("Unsupported model file type: " + fileName + 
+                        ". Supported types: .task (MediaPipe LLM), .gguf (LLama.cpp)");
                 }
-
-                // Prefill sessionOptions for chat
-                int topK = config.optInt("topK", 40);
-                float topP = (float) config.optDouble("topP", 0.95f);
-                float temperature = (float) config.optDouble("temperature", 0.99f);
-                int randomSeed = config.optInt("randomSeed", 0);
-                this.sessionOptions = LlmInferenceSession.LlmInferenceSessionOptions.builder()
-                        .setTopK(topK)
-                        .setTopP(topP)
-                        .setTemperature(temperature)
-                        .setRandomSeed(randomSeed)
-                        .setGraphOptions(GraphOptions.builder().setEnableVisionModality(false).build())
-                        .build();
-
-                runOnUiThread(() -> {
-                    llmInference = tempLlm;
-                    isModelReady = true;
-                    AppLogger.getInstance().log("Model loaded successfully: " + modelFile.getName());
-                    modelStatus.setCardBackgroundColor(getResources().getColor(android.R.color.holo_green_light));
-                    stopPulseAnimation(bgImg);
-                });
 
             } catch (Exception e) {
                 AppLogger.getInstance().log("Error loading model: " + e.getMessage());
@@ -1263,11 +1327,118 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                 runOnUiThread(() -> {
                     isModelReady = false;
                     llmInference = null;
-                    Toast.makeText(NewUIActivity.this, "Failed to load model.", Toast.LENGTH_LONG).show();
+                    usingLlamaCpp = false;
+                    Toast.makeText(NewUIActivity.this, "Failed to load model: " + e.getMessage(), Toast.LENGTH_LONG).show();
                     modelStatus.setCardBackgroundColor(getResources().getColor(android.R.color.holo_red_light));
+                    stopPulseAnimation(bgImg);
                 });
             }
         });
+    }
+
+    /**
+     * Loads a .task model using MediaPipe LLM Inference
+     */
+    private void loadTaskModel(File modelFile) throws Exception {
+        AppLogger.getInstance().log("Loading .task model: " + modelFile.getAbsolutePath());
+        
+        LlmInferenceOptions options = LlmInferenceOptions.builder()
+                .setModelPath(modelFile.getAbsolutePath())
+                .setMaxTopK(64)
+                .build();
+
+        LlmInference tempLlm = LlmInference.createFromOptions(NewUIActivity.this, options);
+
+        // Try to load config for this model using proper file system structure
+        File modelDir = modelFile.getParentFile();
+        String modelFileName = modelFile.getName();
+        JSONObject config = loadModelConfig(modelDir, modelFileName);
+        
+        // Also try to load model info if available
+        JSONObject modelInfo = loadModelInfo(modelDir);
+        if (modelInfo != null) {
+            AppLogger.getInstance().log("Loaded model info: " + modelInfo.toString());
+        }
+        
+        if (config == null) {
+            AppLogger.getInstance().log("No config found for " + modelFileName + ". Creating default config.");
+            config = new JSONObject();
+            try {
+                config.put("topK", 40);
+                config.put("topP", 0.95f);
+                config.put("temperature", 0.99f);
+                config.put("maxTokens", 4096);
+                config.put("useGpu", false);
+                config.put("randomSeed", 0);
+                saveModelConfig(modelDir, modelFileName, config);
+            } catch (Exception jsonEx) {
+                jsonEx.printStackTrace();
+            }
+        }
+
+        // Prefill sessionOptions for chat
+        int topK = config.optInt("topK", 40);
+        float topP = (float) config.optDouble("topP", 0.95f);
+        float temperature = (float) config.optDouble("temperature", 0.99f);
+        int randomSeed = config.optInt("randomSeed", 0);
+        this.sessionOptions = LlmInferenceSession.LlmInferenceSessionOptions.builder()
+                .setTopK(topK)
+                .setTopP(topP)
+                .setTemperature(temperature)
+                .setRandomSeed(randomSeed)
+                .setGraphOptions(GraphOptions.builder().setEnableVisionModality(false).build())
+                .build();
+
+        runOnUiThread(() -> {
+            llmInference = tempLlm;
+            isModelReady = true;
+            usingLlamaCpp = false; // Using MediaPipe LLM
+            AppLogger.getInstance().log("MediaPipe LLM model loaded successfully: " + modelFile.getName());
+            modelStatus.setCardBackgroundColor(getResources().getColor(android.R.color.holo_green_light));
+            stopPulseAnimation(bgImg);
+            
+            // Update model name to indicate it's a MediaPipe LLM model
+            String displayName = modelFile.getName().replace(".task", "") + " (MediaPipe)";
+            modelName.setText(displayName);
+        });
+    }
+
+    /**
+     * Loads a .gguf model using llama.cpp
+     */
+    private void loadGGUFModel(File modelFile) throws Exception {
+        AppLogger.getInstance().log("Loading .gguf model: " + modelFile.getAbsolutePath());
+        
+        // Load using llama.cpp
+        llamaCppInstance.load(modelFile.getAbsolutePath())
+            .thenRun(() -> {
+                runOnUiThread(() -> {
+                    isModelReady = true;
+                    usingLlamaCpp = true; // Using LLama.cpp
+                    llmInference = null; // Clear MediaPipe instance when using llama.cpp
+                    modelStatus.setCardBackgroundColor(getResources().getColor(android.R.color.holo_green_light));
+                    stopPulseAnimation(bgImg);
+                    
+                    // Update model name to indicate it's a GGUF model
+                    String displayName = modelFile.getName().replace(".gguf", "") + " (GGUF)";
+                    modelName.setText(displayName);
+                    
+                    AppLogger.getInstance().log("GGUF model loaded successfully: " + modelFile.getName());
+                });
+            })
+            .exceptionally(throwable -> {
+                runOnUiThread(() -> {
+                    isModelReady = false;
+                    usingLlamaCpp = false;
+                    modelStatus.setCardBackgroundColor(getResources().getColor(android.R.color.holo_red_light));
+                    stopPulseAnimation(bgImg);
+                    
+                    String errorMsg = "Failed to load GGUF model: " + throwable.getMessage();
+                    AppLogger.getInstance().log(errorMsg);
+                    Toast.makeText(NewUIActivity.this, errorMsg, Toast.LENGTH_LONG).show();
+                });
+                return null;
+            });
     }
 
     @Override
@@ -1393,13 +1564,22 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                 return null;
             }
             
-            // Look for .task files in the directory
-            File[] modelFiles = modelDir.listFiles((dir, name) -> name.endsWith(".task"));
-            if (modelFiles != null && modelFiles.length > 0) {
-                return modelFiles[0]; // Return the first .tflite file found
+            // Look for both .task and .gguf files in the directory
+            File[] taskFiles = modelDir.listFiles((dir, name) -> name.endsWith(".task"));
+            File[] ggufFiles = modelDir.listFiles((dir, name) -> name.endsWith(".gguf"));
+            
+            // Prioritize .task files (MediaPipe), then .gguf files (LLama.cpp)
+            if (taskFiles != null && taskFiles.length > 0) {
+                AppLogger.getInstance().log("Found .task file: " + taskFiles[0].getName());
+                return taskFiles[0]; // Return the first .task file found
             }
             
-            AppLogger.getInstance().log("No .task files found in directory: " + modelDir.getAbsolutePath());
+            if (ggufFiles != null && ggufFiles.length > 0) {
+                AppLogger.getInstance().log("Found .gguf file: " + ggufFiles[0].getName());
+                return ggufFiles[0]; // Return the first .gguf file found
+            }
+            
+            AppLogger.getInstance().log("No .task or .gguf files found in directory: " + modelDir.getAbsolutePath());
             return null;
             
         } catch (Exception e) {
@@ -1464,17 +1644,25 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                 return null;
             }
             
-            // Look through each model directory for .task files
+            // Look through each model directory for both .task and .gguf files
+            // Prioritize .task files first, then .gguf files
             for (File modelDir : modelDirs) {
-                File[] modelFiles = modelDir.listFiles((dir, name) -> name.endsWith(".task"));
-                if (modelFiles != null && modelFiles.length > 0) {
-                    AppLogger.getInstance().log("Found model file: " + modelFiles[0].getAbsolutePath());
-                    // Still return first available for backward compatibility
-                    return modelFiles[0];
+                // First check for .task files (MediaPipe)
+                File[] taskFiles = modelDir.listFiles((dir, name) -> name.endsWith(".task"));
+                if (taskFiles != null && taskFiles.length > 0) {
+                    AppLogger.getInstance().log("Found .task model file: " + taskFiles[0].getAbsolutePath());
+                    return taskFiles[0];
+                }
+                
+                // Then check for .gguf files (LLama.cpp)
+                File[] ggufFiles = modelDir.listFiles((dir, name) -> name.endsWith(".gguf"));
+                if (ggufFiles != null && ggufFiles.length > 0) {
+                    AppLogger.getInstance().log("Found .gguf model file: " + ggufFiles[0].getAbsolutePath());
+                    return ggufFiles[0];
                 }
             }
             
-            AppLogger.getInstance().log("No .task files found in any model directory");
+            AppLogger.getInstance().log("No .task or .gguf files found in any model directory");
             return null;
         } catch (Exception e) {
             AppLogger.getInstance().log("Error getting first available model: " + e.getMessage());
@@ -1698,7 +1886,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
     }
     
     /**
-     * Gets all available models with their metadata
+     * Gets all available models with their metadata (both .task and .gguf)
      * @return List of model info JSONObjects
      */
     private java.util.List<JSONObject> getAllAvailableModels() {
@@ -1719,27 +1907,56 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                 if (modelInfo != null) {
                     models.add(modelInfo);
                 } else {
-                    // Create basic info for each .task file in the directory
-                    File[] modelFiles = modelDir.listFiles((dir, name) -> name.endsWith(".task"));
-                    if (modelFiles != null && modelFiles.length > 0) {
-                        // Add each model file as a separate entry
-                        for (File modelFile : modelFiles) {
+                    // Create basic info for both .task and .gguf files in the directory
+                    
+                    // Handle .task files (MediaPipe)
+                    File[] taskFiles = modelDir.listFiles((dir, name) -> name.endsWith(".task"));
+                    if (taskFiles != null && taskFiles.length > 0) {
+                        // Add each .task file as a separate entry
+                        for (File taskFile : taskFiles) {
                             try {
                                 JSONObject basicInfo = new JSONObject();
                                 // Create unique model name by combining directory name and file name
                                 String baseModelName = modelDir.getName().replace("-", " ");
-                                String fileName = modelFile.getName().replace(".task", "");
-                                String uniqueModelName = baseModelName + " (" + fileName + ")";
+                                String fileName = taskFile.getName().replace(".task", "");
+                                String uniqueModelName = baseModelName + " (" + fileName + ") [MediaPipe]";
                                 
                                 basicInfo.put("modelName", uniqueModelName);
-                                basicInfo.put("modelOnDeviceName", modelFile.getName());
-                                basicInfo.put("modelFileName", modelFile.getName());
+                                basicInfo.put("modelOnDeviceName", taskFile.getName());
+                                basicInfo.put("modelFileName", taskFile.getName());
                                 basicInfo.put("modelDir", modelDir.getName());
+                                basicInfo.put("modelType", "task");
                                 basicInfo.put("isDownloaded", true);
                                 models.add(basicInfo);
-                                AppLogger.getInstance().log("Added model: " + uniqueModelName + " from " + modelFile.getAbsolutePath());
+                                AppLogger.getInstance().log("Added MediaPipe model: " + uniqueModelName + " from " + taskFile.getAbsolutePath());
                             } catch (Exception e) {
-                                AppLogger.getInstance().log("Error creating basic model info for " + modelFile.getName() + ": " + e.getMessage());
+                                AppLogger.getInstance().log("Error creating basic model info for " + taskFile.getName() + ": " + e.getMessage());
+                            }
+                        }
+                    }
+                    
+                    // Handle .gguf files (LLama.cpp)
+                    File[] ggufFiles = modelDir.listFiles((dir, name) -> name.endsWith(".gguf"));
+                    if (ggufFiles != null && ggufFiles.length > 0) {
+                        // Add each .gguf file as a separate entry
+                        for (File ggufFile : ggufFiles) {
+                            try {
+                                JSONObject basicInfo = new JSONObject();
+                                // Create unique model name by combining directory name and file name
+                                String baseModelName = modelDir.getName().replace("-", " ");
+                                String fileName = ggufFile.getName().replace(".gguf", "");
+                                String uniqueModelName = baseModelName + " (" + fileName + ") [GGUF]";
+                                
+                                basicInfo.put("modelName", uniqueModelName);
+                                basicInfo.put("modelOnDeviceName", ggufFile.getName());
+                                basicInfo.put("modelFileName", ggufFile.getName());
+                                basicInfo.put("modelDir", modelDir.getName());
+                                basicInfo.put("modelType", "gguf");
+                                basicInfo.put("isDownloaded", true);
+                                models.add(basicInfo);
+                                AppLogger.getInstance().log("Added GGUF model: " + uniqueModelName + " from " + ggufFile.getAbsolutePath());
+                            } catch (Exception e) {
+                                AppLogger.getInstance().log("Error creating basic model info for " + ggufFile.getName() + ": " + e.getMessage());
                             }
                         }
                     }
