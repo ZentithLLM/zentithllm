@@ -22,6 +22,7 @@ import android.view.View;
 import android.widget.*;
 import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.cardview.widget.CardView;
@@ -79,6 +80,8 @@ import android.speech.tts.TextToSpeech;
 import in.nishantapps.zentithllmai.R;
 import in.nishantapps.zentithllmai.adapters.MessageAdapter;
 import in.nishantapps.zentithllmai.adapters.ChatHistoryAdapter;
+import in.nishantapps.zentithllmai.theme.Theme;
+import in.nishantapps.zentithllmai.theme.ThemeManager;
 import in.nishantapps.zentithllmai.extras.AppLogger;
 import in.nishantapps.zentithllmai.extras.AppStartupInitializer;
 import in.nishantapps.zentithllmai.extras.DownloadService;
@@ -120,6 +123,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
     private int originalCardMarginBottom;
 
     private boolean isModelReady = false;
+    private boolean ggufExperimentEnabled = false; // Flag for GGUF experiment feature
 
     private Boolean isGenerating = false;
     private AtomicBoolean stopRequested = new AtomicBoolean(false);
@@ -465,7 +469,11 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             editor.putBoolean("local_model_warning_shown", true);
             editor.apply();
         }
-
+        
+        // Load experiment flags
+        ggufExperimentEnabled = prefss.getBoolean("gguf_experiment_enabled", false);
+        AppLogger.getInstance().log("GGUF experiment loaded from preferences: " + ggufExperimentEnabled);
+        
         settings.setOnClickListener(v -> {
             Intent intent = new Intent(NewUIActivity.this, SettingsActivity.class);
             startActivity(intent);
@@ -564,6 +572,23 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             setupWindowInsets();
             checkForActiveDownloads();
         }
+        
+        // Setup OnBackPressedCallback to replace deprecated onBackPressed()
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                // Close drawer if open, otherwise perform normal back action
+                if (drawerLayout != null && drawerLayout.isDrawerOpen(findViewById(R.id.nav_drawer))) {
+                    drawerLayout.closeDrawers();
+                } else {
+                    // Call the default back press behavior
+                    if (isEnabled()) {
+                        setEnabled(false);
+                        getOnBackPressedDispatcher().onBackPressed();
+                    }
+                }
+            }
+        });
     }
 
     private void loadDownloadedModel(String modelPath, String modelNamen) {
@@ -654,6 +679,13 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         CardView modelSelectionCard = findViewById(R.id.modelSelectionCard_new);
         modelStatus = findViewById(R.id.modelStatus_new);
         modelName = findViewById(R.id.modelName_new);
+        
+        // Add long-press listener to show debug logs
+        modelStatus.setOnLongClickListener(v -> {
+            showDebugLogs();
+            return true;
+        });
+        
         ImageView backgroundImageView = findViewById(R.id.bg_image);
         recyclerView = findViewById(R.id.recyclerView);
 
@@ -722,6 +754,11 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         // Check and show What's New if needed
         checkAndShowWhatsNew();
         
+        // Initialize and apply theme after all UI components are ready
+        ThemeManager themeManager = ThemeManager.getInstance(this);
+        themeManager.applyTheme(this);
+        AppLogger.getInstance().log("Theme applied to NewUIActivity after UI initialization");
+        
         // Add scroll listener to detect user scrolling
         recyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
@@ -777,7 +814,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                     scrollToBottomImmediate(); // Use immediate scroll for new message insertion
 
                     // Change ask button to stop icon for regeneration
-                    ImageView askButton = findViewById(R.id.ask);
+                    final ImageView askButton = findViewById(R.id.ask);
                     runOnUiThread(() -> {
                         askButton.setImageResource(R.drawable.baseline_stop_circle_24);
                         AppLogger.getInstance().log("Ask button icon changed to stop for regenerate");
@@ -828,7 +865,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                                 isGenerating = false;
                                 userScrolledUp = false; // Reset scroll flag when generation completes
                                 // Reset ask button to send icon
-                                ImageView askButton = findViewById(R.id.ask);
+                                final ImageView askButton = findViewById(R.id.ask);
                                 runOnUiThread(() -> {
                                     askButton.setImageResource(android.R.drawable.ic_menu_send);
                                     AppLogger.getInstance().log("Ask button icon reset to send for regenerate");
@@ -840,8 +877,9 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                 } catch (Exception e) {
                     AppLogger.getInstance().log("Error during regeneration: " + e.getMessage());
                     isGenerating = false;
+                    final ImageView askButtonFinal = findViewById(R.id.ask);
                     runOnUiThread(() -> {
-                        askButton.setImageResource(android.R.drawable.ic_menu_send);
+                        askButtonFinal.setImageResource(android.R.drawable.ic_menu_send);
                     });
                 }
             });
@@ -898,6 +936,12 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             
             // Check for llama.cpp file loading command
             if (input.toLowerCase().startsWith("llama:load ")) {
+                if (!ggufExperimentEnabled) {
+                    messages.add(new Message("[System] GGUF model support is disabled. Enable with: experiment:gguf:enable", false));
+                    adapter.notifyItemInserted(messages.size() - 1);
+                    recyclerView.scrollToPosition(messages.size() - 1);
+                    return;
+                }
                 String modelPath = input.substring(11).trim();
                 handleLlamaCppModelLoad(modelPath);
                 return;
@@ -911,8 +955,80 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             
             // Check for llama.cpp download command
             if (input.toLowerCase().startsWith("llama:download ")) {
+                if (!ggufExperimentEnabled) {
+                    messages.add(new Message("[System] GGUF model support is disabled. Enable with: experiment:gguf:enable", false));
+                    adapter.notifyItemInserted(messages.size() - 1);
+                    recyclerView.scrollToPosition(messages.size() - 1);
+                    return;
+                }
                 String url = input.substring(15).trim();
                 handleLlamaCppDownload(url);
+                return;
+            }
+            
+            // Check for experiment commands
+            if (input.equalsIgnoreCase("experiment:gguf:enable")) {
+                ggufExperimentEnabled = true;
+                // Save to SharedPreferences
+                SharedPreferences prefs = getSharedPreferences("app_prefs", MODE_PRIVATE);
+                SharedPreferences.Editor editor = prefs.edit();
+                editor.putBoolean("gguf_experiment_enabled", true);
+                editor.apply();
+                
+                AppLogger.getInstance().log("GGUF experiment enabled");
+                messages.add(new Message("[System] GGUF experiment enabled! You can now see and use .gguf model files with 'llama:pick'.", false));
+                adapter.notifyItemInserted(messages.size() - 1);
+                recyclerView.scrollToPosition(messages.size() - 1);
+                return;
+            }
+            
+            if (input.equalsIgnoreCase("experiment:gguf:disable")) {
+                ggufExperimentEnabled = false;
+                // Save to SharedPreferences
+                SharedPreferences prefs = getSharedPreferences("app_prefs", MODE_PRIVATE);
+                SharedPreferences.Editor editor = prefs.edit();
+                editor.putBoolean("gguf_experiment_enabled", false);
+                editor.apply();
+                
+                AppLogger.getInstance().log("GGUF experiment disabled");
+                messages.add(new Message("[System] GGUF experiment disabled. GGUF models are now hidden.", false));
+                adapter.notifyItemInserted(messages.size() - 1);
+                recyclerView.scrollToPosition(messages.size() - 1);
+                return;
+            }
+            
+            if (input.equalsIgnoreCase("experiment:status")) {
+                String status = ggufExperimentEnabled ? "enabled" : "disabled";
+                messages.add(new Message("[System] GGUF experiment is currently " + status + ".", false));
+                adapter.notifyItemInserted(messages.size() - 1);
+                recyclerView.scrollToPosition(messages.size() - 1);
+                return;
+            }
+            
+            // Check for theme commands
+            if (input.equalsIgnoreCase("theme:list")) {
+                showAvailableThemes();
+                return;
+            }
+            
+            if (input.toLowerCase().startsWith("theme:set ")) {
+                String themeName = input.substring(10).trim();
+                applyThemeByName(themeName);
+                return;
+            }
+            
+            if (input.equalsIgnoreCase("theme:current")) {
+                showCurrentTheme();
+                return;
+            }
+            
+            if (input.equalsIgnoreCase("theme:selector")) {
+                openThemeSelector();
+                return;
+            }
+            
+            if (input.equalsIgnoreCase("theme:demo")) {
+                startThemeDemo();
                 return;
             }
 
@@ -956,9 +1072,17 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                 userMsgRef.setValue(msg);
             }
 
-            if (!isModelReady && prompt.toString().toLowerCase() != "gradient" || llmInference == null && prompt.toString().toLowerCase() != "gradient") {
+            // Check if model is ready based on the type being used
+            if (!isModelReady && !input.equalsIgnoreCase("gradient")) {
                 AppLogger.getInstance().log("Model not ready, cannot process input: " + input);
                 Toast.makeText(this, "Model not ready yet or you have not chosen a model.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            
+            // Additional check: ensure we have the right inference engine ready
+            if (!usingLlamaCpp && llmInference == null && !input.equalsIgnoreCase("gradient")) {
+                AppLogger.getInstance().log("MediaPipe model not initialized, cannot process input: " + input);
+                Toast.makeText(this, "MediaPipe model not ready yet.", Toast.LENGTH_SHORT).show();
                 return;
             }
 
@@ -1070,7 +1194,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         }
         
         // Reset ask button to send icon
-        ImageView askButton = findViewById(R.id.ask);
+        final ImageView askButton = findViewById(R.id.ask);
         runOnUiThread(() -> {
             askButton.setImageResource(android.R.drawable.ic_menu_send);
             AppLogger.getInstance().log("Ask button icon reset to send");
@@ -1137,7 +1261,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             e.printStackTrace();
             runOnUiThread(() -> {
                 Toast.makeText(NewUIActivity.this, "Error generating response: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                ImageView askButton = findViewById(R.id.ask);
+                final ImageView askButton = findViewById(R.id.ask);
                 askButton.setImageResource(android.R.drawable.ic_menu_send);
             });
         }
@@ -1148,43 +1272,184 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
      */
     private void handleLlamaCppInference(String chatHistory, Message aiMessage, long startTime) {
         final long[] firstTokenReceivedTimestamp = {0};
+        final long[] lastTokenReceivedTimestamp = {0};
         final StringBuilder streamBuilder = new StringBuilder();
+        final int[] tokenCount = {0};
+        final boolean[] inferenceCompleted = {false};
+        
+        AppLogger.getInstance().log("=== LLama.cpp Inference Starting ===");
+        AppLogger.getInstance().log("Chat history length: " + chatHistory.length() + " characters");
+        AppLogger.getInstance().log("Start time: " + startTime);
+        AppLogger.getInstance().log("Model ready flags: isModelReady=" + isModelReady + ", usingLlamaCpp=" + usingLlamaCpp);
+        
+        // Double-check model state before proceeding (with error handling for timeout)
+        boolean modelStateOk = false;
+        try {
+            modelStateOk = llamaCppInstance.isModelLoaded();
+            AppLogger.getInstance().log("Model state verification: " + modelStateOk);
+        } catch (Exception e) {
+            AppLogger.getInstance().log("Model state check failed (will proceed anyway): " + e.getMessage());
+            // If state check fails due to threading issues, we'll trust the isModelReady flag
+            modelStateOk = isModelReady && usingLlamaCpp;
+        }
+        
+        if (!modelStateOk) {
+            AppLogger.getInstance().log("ERROR: LLama.cpp model not in loaded state, aborting inference");
+            runOnUiThread(() -> {
+                aiMessage.setText("Error: Model not properly loaded. Please try reloading the model.");
+                adapter.notifyItemChanged(messages.indexOf(aiMessage));
+                Toast.makeText(NewUIActivity.this, "Model not properly loaded. Please reload the model.", Toast.LENGTH_LONG).show();
+            });
+            return;
+        }
+        
+        AppLogger.getInstance().log("Model state verification passed, proceeding with inference");
+        
+        // Show initial status in UI
+        runOnUiThread(() -> {
+            aiMessage.setText("[Processing with LLama.cpp...]");
+            adapter.notifyItemChanged(messages.indexOf(aiMessage));
+        });
+        
+        // Add a timeout mechanism to detect if inference is hanging
+        Handler timeoutHandler = new Handler(getMainLooper());
+        Runnable timeoutRunnable = new Runnable() {
+            int timeoutCount = 0;
+            
+            @Override
+            public void run() {
+                timeoutCount++;
+                long currentTime = System.currentTimeMillis();
+                long elapsed = currentTime - startTime;
+                
+                if (!inferenceCompleted[0]) {
+                    String statusMessage;
+                    if (firstTokenReceivedTimestamp[0] == 0) {
+                        // Still waiting for first token
+                        statusMessage = "[Processing with LLama.cpp... " + (elapsed / 1000) + "s - Waiting for first token]";
+                        AppLogger.getInstance().log("Timeout check #" + timeoutCount + ": Still waiting for first token after " + elapsed + "ms");
+                    } else {
+                        // Tokens are being received
+                        long timeSinceLastToken = currentTime - lastTokenReceivedTimestamp[0];
+                        statusMessage = "[Processing with LLama.cpp... " + tokenCount[0] + " tokens, last token " + (timeSinceLastToken / 1000) + "s ago]";
+                        AppLogger.getInstance().log("Timeout check #" + timeoutCount + ": " + tokenCount[0] + " tokens received, " + timeSinceLastToken + "ms since last token");
+                    }
+                    
+                    // Update UI with progress
+                    runOnUiThread(() -> {
+                        if (messages.indexOf(aiMessage) != -1 && aiMessage.getText().startsWith("[Processing with LLama.cpp")) {
+                            aiMessage.setText(statusMessage);
+                            adapter.notifyItemChanged(messages.indexOf(aiMessage));
+                        }
+                    });
+                    
+                    // Check for timeout (30 seconds for first token, 10 seconds between tokens)
+                    if ((firstTokenReceivedTimestamp[0] == 0 && elapsed > 30000) || 
+                        (firstTokenReceivedTimestamp[0] > 0 && (currentTime - lastTokenReceivedTimestamp[0]) > 10000)) {
+                        
+                        AppLogger.getInstance().log("TIMEOUT DETECTED - Inference appears to be hanging");
+                        runOnUiThread(() -> {
+                            aiMessage.setText("[Timeout: LLama.cpp is not responding. Try stopping and retrying.]");
+                            adapter.notifyItemChanged(messages.indexOf(aiMessage));
+                            Toast.makeText(NewUIActivity.this, "LLama.cpp timeout - inference may be hanging", Toast.LENGTH_LONG).show();
+                        });
+                        return; // Stop timeout checks
+                    }
+                    
+                    // Schedule next check
+                    timeoutHandler.postDelayed(this, 2000); // Check every 2 seconds
+                }
+            }
+        };
+        
+        // Start timeout monitoring
+        timeoutHandler.postDelayed(timeoutRunnable, 2000);
         
         try {
-            String response = llamaCppInstance.chat(chatHistory).get();
+            long sendStartTime = System.currentTimeMillis();
+            AppLogger.getInstance().log("Calling llamaCppInstance.send() at: " + sendStartTime);
             
-            if (stopRequested.get()) {
-                return;
-            }
-            
-            AppLogger.getInstance().log("LLama.cpp received response: " + response);
-            streamBuilder.append(response);
-            
-            // Calculate timing metrics
-            long responseTimeMs = System.currentTimeMillis() - startTime;
-            double firstTokenTimeSec = 0.1; // Estimate for llama.cpp
-            double totalTokens = response.split("\\s+").length;
-            double prefillSpeed = 1.0 / firstTokenTimeSec;
-            double decodeSpeed = totalTokens / (responseTimeMs / 1000.0);
-            double latency = firstTokenTimeSec;
-
-            runOnUiThread(() -> {
-                int aiIndex = messages.indexOf(aiMessage);
-                if (aiIndex != -1) {
-                    adapter.updateAIMessage(aiIndex, response, responseTimeMs, firstTokenTimeSec, prefillSpeed, decodeSpeed, latency, true);
-                    smoothAutoScrollToBottom();
+            // Use the send method with streaming callback instead of chat
+            llamaCppInstance.send(chatHistory, true, token -> {
+                long tokenReceiveTime = System.currentTimeMillis();
+                tokenCount[0]++;
+                
+                if (stopRequested.get()) {
+                    AppLogger.getInstance().log("Stop requested, aborting inference at token " + tokenCount[0]);
+                    inferenceCompleted[0] = true;
+                    return;
+                }
+                
+                // Record first token time if this is the first token
+                if (firstTokenReceivedTimestamp[0] == 0) {
+                    firstTokenReceivedTimestamp[0] = tokenReceiveTime;
+                    long timeToFirstToken = tokenReceiveTime - startTime;
+                    AppLogger.getInstance().log("FIRST TOKEN received after " + timeToFirstToken + "ms: '" + token + "'");
+                } else {
+                    long timeSinceLastToken = tokenReceiveTime - lastTokenReceivedTimestamp[0];
+                    AppLogger.getInstance().log("Token #" + tokenCount[0] + " (+" + timeSinceLastToken + "ms): '" + token + "'");
+                }
+                
+                lastTokenReceivedTimestamp[0] = tokenReceiveTime;
+                streamBuilder.append(token);
+                
+                // Update UI with the new token
+                runOnUiThread(() -> {
+                    int aiIndex = messages.indexOf(aiMessage);
+                    if (aiIndex != -1) {
+                        String currentText = aiMessage.getText();
+                        // Remove the processing message if this is the first real token
+                        if (currentText.startsWith("[Processing with LLama.cpp")) {
+                            currentText = "";
+                        }
+                        String newText = currentText + token;
+                        aiMessage.setText(newText);
+                        adapter.notifyItemChanged(aiIndex);
+                        
+                        // Auto scroll to bottom only if user hasn't scrolled up
+                        if (!userScrolledUp) {
+                            recyclerView.smoothScrollToPosition(messages.size() - 1);
+                        }
+                    }
+                });
+                
+                // Check if this looks like the end of generation (common end tokens)
+                if (token.trim().isEmpty() || token.equals("</s>") || token.equals("<|endoftext|>")) {
+                    AppLogger.getInstance().log("End token detected: '" + token + "' - inference may be complete");
+                    inferenceCompleted[0] = true;
+                    
+                    // Calculate final stats
+                    long totalTime = tokenReceiveTime - startTime;
+                    double tokensPerSecond = tokenCount[0] > 0 ? (tokenCount[0] * 1000.0) / totalTime : 0;
+                    AppLogger.getInstance().log("=== Inference Complete ===");
+                    AppLogger.getInstance().log("Total tokens: " + tokenCount[0]);
+                    AppLogger.getInstance().log("Total time: " + totalTime + "ms");
+                    AppLogger.getInstance().log("Tokens/second: " + String.format("%.2f", tokensPerSecond));
                 }
             });
             
-            finishInference();
+            long sendCallTime = System.currentTimeMillis() - sendStartTime;
+            AppLogger.getInstance().log("llamaCppInstance.send() call completed in " + sendCallTime + "ms");
+            AppLogger.getInstance().log("Now waiting for tokens... (this is asynchronous)");
             
         } catch (Exception e) {
-            AppLogger.getInstance().log("Error in LLama.cpp inference: " + e.getMessage());
-            isGenerating = false;
+            inferenceCompleted[0] = true;
+            long errorTime = System.currentTimeMillis();
+            AppLogger.getInstance().log("=== LLama.cpp Inference Error ===");
+            AppLogger.getInstance().log("Error occurred at: " + errorTime);
+            AppLogger.getInstance().log("Time elapsed: " + (errorTime - startTime) + "ms");
+            AppLogger.getInstance().log("Tokens received before error: " + tokenCount[0]);
+            AppLogger.getInstance().log("Error message: " + e.getMessage());
             e.printStackTrace();
+            
+            isGenerating = false;
             runOnUiThread(() -> {
+                // Clear the processing message and show error
+                aiMessage.setText("[Error: " + e.getMessage() + "]");
+                adapter.notifyItemChanged(messages.indexOf(aiMessage));
+                
                 Toast.makeText(NewUIActivity.this, "Error generating response with LLama.cpp: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                ImageView askButton = findViewById(R.id.ask);
+                final ImageView askButton = findViewById(R.id.ask);
                 askButton.setImageResource(android.R.drawable.ic_menu_send);
             });
         }
@@ -1205,7 +1470,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         
         // Reset ask button to send icon
         runOnUiThread(() -> {
-            ImageView askButton = findViewById(R.id.ask);
+            final ImageView askButton = findViewById(R.id.ask);
             askButton.setImageResource(android.R.drawable.ic_menu_send);
             // Final scroll to ensure user sees the complete response
             scrollToBottomImmediate();
@@ -1311,6 +1576,10 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                 boolean isTaskModel = fileName.endsWith(".task");
                 
                 if (isGGUFModel) {
+                    // Check if GGUF experiment is enabled
+                    if (!ggufExperimentEnabled) {
+                        throw new IllegalArgumentException("GGUF model support is disabled. Enable with: experiment:gguf:enable");
+                    }
                     // Load GGUF model using llama.cpp
                     loadGGUFModel(modelFile);
                 } else if (isTaskModel) {
@@ -1412,6 +1681,8 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         // Load using llama.cpp
         llamaCppInstance.load(modelFile.getAbsolutePath())
             .thenRun(() -> {
+                AppLogger.getInstance().log("GGUF model load completed, updating UI...");
+                
                 runOnUiThread(() -> {
                     isModelReady = true;
                     usingLlamaCpp = true; // Using LLama.cpp
@@ -1424,6 +1695,25 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                     modelName.setText(displayName);
                     
                     AppLogger.getInstance().log("GGUF model loaded successfully: " + modelFile.getName());
+                    AppLogger.getInstance().log("Model ready flag set: isModelReady=" + isModelReady + ", usingLlamaCpp=" + usingLlamaCpp);
+                    
+                    // Verify model state asynchronously after UI update
+                    new Thread(() -> {
+                        try {
+                            Thread.sleep(500); // Give some time for everything to settle
+                            boolean actuallyLoaded = llamaCppInstance.isModelLoaded();
+                            AppLogger.getInstance().log("Post-load verification: " + actuallyLoaded);
+                            
+                            if (!actuallyLoaded) {
+                                runOnUiThread(() -> {
+                                    AppLogger.getInstance().log("WARNING: Model verification failed after loading");
+                                    Toast.makeText(NewUIActivity.this, "Model loaded but verification check failed. Try reloading if inference doesn't work.", Toast.LENGTH_LONG).show();
+                                });
+                            }
+                        } catch (Exception e) {
+                            AppLogger.getInstance().log("Post-load verification error: " + e.getMessage());
+                        }
+                    }).start();
                 });
             })
             .exceptionally(throwable -> {
@@ -1447,6 +1737,15 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         // Check for active downloads when resuming activity
         if (currentDownloadingUrl == null) {
             checkForActiveDownloads();
+        }
+        
+        // Refresh theme application when returning to activity
+        ThemeManager themeManager = ThemeManager.getInstance(this);
+        themeManager.refreshTheme(this);
+        
+        // Refresh adapter themes if available
+        if (adapter != null) {
+            adapter.refreshThemes();
         }
     }
 
@@ -1488,17 +1787,6 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             saveChatToFile();
         }
     }
-
-    @Override
-    public void onBackPressed() {
-        // Close drawer if open, otherwise perform normal back action
-        if (drawerLayout != null && drawerLayout.isDrawerOpen(findViewById(R.id.nav_drawer))) {
-            drawerLayout.closeDrawers();
-        } else {
-            super.onBackPressed();
-        }
-    }
-
 
     private void initGlyph() {
         glyphManager = GlyphManager.getInstance(getApplicationContext());
@@ -2037,8 +2325,16 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
     private void showLlamaCommandsHelp() {
         StringBuilder helpText = new StringBuilder();
         helpText.append("🦙 LLama.cpp Commands:\n\n");
+        helpText.append("⚠️ EXPERIMENT REQUIRED:\n");
+        helpText.append("🧪 experiment:gguf:enable\n");
+        helpText.append("   • Enable GGUF model support (experimental)\n");
+        helpText.append("🧪 experiment:gguf:disable\n");
+        helpText.append("   • Disable GGUF model support\n");
+        helpText.append("🧪 experiment:status\n");
+        helpText.append("   • Check current experiment status\n\n");
         helpText.append("📁 llama:pick\n");
-        helpText.append("   • Browse and select GGUF models from Downloads folder\n\n");
+        helpText.append("   • Browse and select GGUF models from Downloads folder\n");
+        helpText.append("   • (Requires GGUF experiment to be enabled)\n\n");
         helpText.append("📥 llama:download <url>\n");
         helpText.append("   • Download GGUF model from URL\n");
         helpText.append("   • Example: llama:download https://example.com/model.gguf\n");
@@ -2052,7 +2348,16 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         helpText.append("💡 Tips:\n");
         helpText.append("   • GGUF models can be downloaded from Hugging Face\n");
         helpText.append("   • Smaller models (1-8GB) work best on mobile devices\n");
-        helpText.append("   • Use llama:help to see this message again");
+        helpText.append("   • Use llama:help to see this message again\n");
+        helpText.append("   • GGUF support is experimental - enable at your own risk!\n\n");
+        helpText.append("🎨 Theme Commands:\n");
+        helpText.append("   • theme:list - Show all available themes\n");
+        helpText.append("   • theme:set <name> - Apply specific theme\n");
+        helpText.append("   • theme:current - Show current theme\n");
+        helpText.append("   • theme:selector - Open theme selector\n");
+        helpText.append("   • theme:demo - Demonstrate all themes\n");
+        helpText.append("   • theme:current - Show current theme\n");
+        helpText.append("   • theme:selector - Open visual theme selector");
         
         messages.add(new Message(helpText.toString(), false));
         adapter.notifyItemInserted(messages.size() - 1);
@@ -2439,7 +2744,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         recyclerView.scrollToPosition(messages.size() - 1);
 
         // Update UI state
-        ImageView askButton = findViewById(R.id.ask);
+        final ImageView askButton = findViewById(R.id.ask);
         runOnUiThread(() -> {
             askButton.setImageResource(R.drawable.baseline_stop_circle_24);
             modelName.setText("LLama.cpp Model");
@@ -2510,6 +2815,10 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                 llamaCppInstance.load(modelPath)
                     .thenRun(() -> {
                         runOnUiThread(() -> {
+                            isModelReady = true;
+                            usingLlamaCpp = true; // Using LLama.cpp
+                            llmInference = null; // Clear MediaPipe instance when using llama.cpp
+                            
                             modelStatus.setCardBackgroundColor(getResources().getColor(android.R.color.holo_green_light));
                             stopPulseAnimation(bgImg);
                             modelName.setText("LLama.cpp Model Loaded");
@@ -2524,6 +2833,9 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                     })
                     .exceptionally(throwable -> {
                         runOnUiThread(() -> {
+                            isModelReady = false;
+                            usingLlamaCpp = false;
+                            
                             modelStatus.setCardBackgroundColor(getResources().getColor(android.R.color.holo_red_light));
                             stopPulseAnimation(bgImg);
                             
@@ -2539,6 +2851,9 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                     });
             } catch (Exception e) {
                 runOnUiThread(() -> {
+                    isModelReady = false;
+                    usingLlamaCpp = false;
+                    
                     modelStatus.setCardBackgroundColor(getResources().getColor(android.R.color.holo_red_light));
                     stopPulseAnimation(bgImg);
                     
@@ -2558,6 +2873,19 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
      * Shows a file picker to select a llama.cpp model file from Downloads folder
      */
     private void showLlamaCppFilePicker() {
+        // Check if GGUF experiment is enabled
+        if (!ggufExperimentEnabled) {
+            MaterialAlertDialogBuilder dialogBuilder = new MaterialAlertDialogBuilder(this);
+            dialogBuilder.setTitle("GGUF Models Not Available");
+            dialogBuilder.setMessage("GGUF model support is currently disabled.\n\n" +
+                    "To enable GGUF models, type:\n" +
+                    "experiment:gguf:enable\n\n" +
+                    "This is an experimental feature for advanced users.");
+            dialogBuilder.setPositiveButton("OK", null);
+            dialogBuilder.show();
+            return;
+        }
+        
         // Create file picker dialog
         MaterialAlertDialogBuilder dialogBuilder = new MaterialAlertDialogBuilder(this);
         dialogBuilder.setTitle("Select LLama.cpp Model File (.gguf)");
@@ -2799,6 +3127,14 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
      */
     private List<File> findLlamaCppModelFiles() {
         List<File> modelFiles = new ArrayList<>();
+        
+        // Check if GGUF experiment is enabled
+        if (!ggufExperimentEnabled) {
+            AppLogger.getInstance().log("GGUF experiment disabled - no .gguf files will be shown");
+            return modelFiles; // Return empty list if experiment is disabled
+        }
+        
+        AppLogger.getInstance().log("GGUF experiment enabled - searching for .gguf files");
         
         // Common directories to search, prioritizing Downloads folder
         List<File> searchDirs = new ArrayList<>();
@@ -3649,5 +3985,198 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         } catch (Exception e) {
             AppLogger.getInstance().log("Error clearing all chats: " + e.getMessage());
         }
+    }
+    
+    /**
+     * Shows debug logs in a dialog for troubleshooting
+     */
+    private void showDebugLogs() {
+        try {
+            String logs = AppLogger.getInstance().getAllLogs();
+            
+            if (logs == null || logs.trim().isEmpty()) {
+                logs = "No logs available";
+            }
+            
+            // Create a scrollable text view for the logs
+            TextView logTextView = new TextView(this);
+            logTextView.setText(logs);
+            logTextView.setTextSize(10);
+            logTextView.setTypeface(android.graphics.Typeface.MONOSPACE);
+            logTextView.setPadding(16, 16, 16, 16);
+            logTextView.setHorizontallyScrolling(true);
+            logTextView.setMovementMethod(new android.text.method.ScrollingMovementMethod());
+            
+            // Create scroll view
+            android.widget.ScrollView scrollView = new android.widget.ScrollView(this);
+            scrollView.addView(logTextView);
+            scrollView.setLayoutParams(new android.view.ViewGroup.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, 
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+            
+            // Show in dialog
+            String finalLogs = logs;
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("Debug Logs (Long-press model status)")
+                .setView(scrollView)
+                .setPositiveButton("Copy to Clipboard", (dialog, which) -> {
+                    android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+                    android.content.ClipData clip = android.content.ClipData.newPlainText("Debug Logs", finalLogs);
+                    clipboard.setPrimaryClip(clip);
+                    Toast.makeText(this, "Logs copied to clipboard", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Clear Logs", (dialog, which) -> {
+                    AppLogger.getInstance().clearLogs();
+                    Toast.makeText(this, "Logs cleared", Toast.LENGTH_SHORT).show();
+                })
+                .setNeutralButton("Close", null)
+                .show();
+                
+        } catch (Exception e) {
+            Toast.makeText(this, "Error showing logs: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+    
+    /**
+     * Show available themes via chat command
+     */
+    private void showAvailableThemes() {
+        ThemeManager themeManager = ThemeManager.getInstance(this);
+        StringBuilder themeList = new StringBuilder();
+        themeList.append("🎨 Available Themes:\n\n");
+        
+        themeList.append("🆓 Free Themes:\n");
+        themeList.append("• light - Clean and bright interface\n");
+        themeList.append("• dark - Easy on the eyes\n");
+        themeList.append("• ocean_blue - Calming blue depths\n\n");
+        
+        themeList.append("💎 Premium Themes:\n");
+        themeList.append("• galaxy - Cosmic purple with particle effects\n");
+        themeList.append("• matrix - Digital rain in green code\n");
+        themeList.append("• moonlight - Serene night sky ambiance\n");
+        themeList.append("• cyberpunk - Neon-lit future aesthetic\n");
+        themeList.append("• aurora - Northern lights inspiration\n");
+        themeList.append("• glassmorphism - Translucent modern design\n\n");
+        
+        themeList.append("👑 Elite Themes:\n");
+        themeList.append("• dreamscape - Ethereal purple dreamworld\n");
+        themeList.append("• zen_universe - Peaceful cosmic meditation\n");
+        themeList.append("• fire_ice - Contrasting elemental forces\n");
+        themeList.append("• holographic - Shifting hologram effects\n\n");
+        
+        themeList.append("💡 Commands:\n");
+        themeList.append("• theme:set <name> - Apply theme\n");
+        themeList.append("• theme:current - Show current theme\n");
+        themeList.append("• theme:selector - Open theme selector");
+        
+        messages.add(new Message(themeList.toString(), false));
+        adapter.notifyItemInserted(messages.size() - 1);
+        recyclerView.scrollToPosition(messages.size() - 1);
+    }
+    
+    /**
+     * Apply theme by name via chat command
+     */
+    private void applyThemeByName(String themeName) {
+        ThemeManager themeManager = ThemeManager.getInstance(this);
+        
+        // Convert common names to theme keys
+        String themeKey = themeName.toLowerCase().replace(" ", "_");
+        
+        if (themeManager.getTheme(themeKey) != null) {
+            Theme theme = themeManager.getTheme(themeKey);
+            
+            if (themeManager.hasAccessToTheme(theme)) {
+                themeManager.applyThemeWithAnimation(this, themeKey);
+                messages.add(new Message("[System] Applied " + theme.getName() + " theme with animation! ✨", false));
+                
+                // Refresh adapter to apply theme to message items
+                if (adapter != null) {
+                    adapter.refreshThemes();
+                }
+            } else {
+                messages.add(new Message("[System] " + theme.getName() + " theme requires premium access. Use 'theme:selector' to upgrade.", false));
+            }
+        } else {
+            messages.add(new Message("[System] Theme '" + themeName + "' not found. Use 'theme:list' to see available themes.", false));
+        }
+        
+        adapter.notifyItemInserted(messages.size() - 1);
+        recyclerView.scrollToPosition(messages.size() - 1);
+    }
+    
+    /**
+     * Show current theme via chat command
+     */
+    private void showCurrentTheme() {
+        ThemeManager themeManager = ThemeManager.getInstance(this);
+        Theme currentTheme = themeManager.getCurrentTheme();
+        
+        if (currentTheme != null) {
+            String message = "🎨 Current Theme: " + currentTheme.getName() + 
+                           " (" + currentTheme.getTierDisplayName() + ")";
+            messages.add(new Message("[System] " + message, false));
+        } else {
+            messages.add(new Message("[System] No theme currently applied.", false));
+        }
+        
+        adapter.notifyItemInserted(messages.size() - 1);
+        recyclerView.scrollToPosition(messages.size() - 1);
+    }
+    
+    /**
+     * Open theme selector via chat command
+     */
+    private void openThemeSelector() {
+        Intent intent = new Intent(this, in.nishantapps.zentithllmai.theme.ThemeSelectorActivity.class);
+        startActivity(intent);
+        
+        messages.add(new Message("[System] Opening theme selector... ✨", false));
+        adapter.notifyItemInserted(messages.size() - 1);
+        recyclerView.scrollToPosition(messages.size() - 1);
+    }
+    
+    /**
+     * Start theme demonstration cycling through different themes
+     */
+    private void startThemeDemo() {
+        ThemeManager themeManager = ThemeManager.getInstance(this);
+        
+        // Get all available themes
+        String[] themeKeys = {"dark", "light", "galaxy", "matrix", "cyberpunk", "ocean", "forest", "sunset"};
+        
+        messages.add(new Message("[System] 🎨 Starting theme demo! Cycling through themes...", false));
+        adapter.notifyItemInserted(messages.size() - 1);
+        recyclerView.scrollToPosition(messages.size() - 1);
+        
+        // Create a handler to cycle through themes with delays
+        android.os.Handler handler = new android.os.Handler();
+        
+        for (int i = 0; i < themeKeys.length; i++) {
+            final String themeKey = themeKeys[i];
+            final int index = i;
+            
+            handler.postDelayed(() -> {
+                if (themeManager.getTheme(themeKey) != null) {
+                    themeManager.applyThemeWithAnimation(this, themeKey);
+                    
+                    String themeName = themeManager.getTheme(themeKey).getName();
+                    messages.add(new Message("[System] 🔄 Applied " + themeName + " theme (" + (index + 1) + "/" + themeKeys.length + ")", false));
+                    
+                    if (adapter != null) {
+                        adapter.refreshThemes();
+                        adapter.notifyItemInserted(messages.size() - 1);
+                        recyclerView.scrollToPosition(messages.size() - 1);
+                    }
+                }
+            }, i * 3000); // 3 seconds between each theme change
+        }
+        
+        // Final message after all themes have been shown
+        handler.postDelayed(() -> {
+            messages.add(new Message("[System] ✨ Theme demo complete! Use 'theme:set <name>' to select your favorite theme.", false));
+            adapter.notifyItemInserted(messages.size() - 1);
+            recyclerView.scrollToPosition(messages.size() - 1);
+        }, themeKeys.length * 3000 + 1000);
     }
 }

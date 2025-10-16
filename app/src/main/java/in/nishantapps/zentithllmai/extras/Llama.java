@@ -41,30 +41,76 @@ public class Llama extends ViewModel {
     }
 
     public void send(String text) {
-        message.setValue("");
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            message.setValue("");
+        } else {
+            message.postValue("");
+        }
 
         // Add to messages console
         addMessage(text);
         addMessage("");
 
         llamaAndroid.send(text, false, token -> {
-            // Update the last message with the new token
-            List<String> currentMessages = messages.getValue();
-            if (currentMessages != null && !currentMessages.isEmpty()) {
-                List<String> updatedMessages = new ArrayList<>(currentMessages);
-                String lastMessage = updatedMessages.get(updatedMessages.size() - 1);
-                updatedMessages.set(updatedMessages.size() - 1, lastMessage + token);
-                messages.postValue(updatedMessages);
+            // This callback runs on background thread, so use thread-safe approach
+            if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+                // We're on the main thread, safe to use getValue() and setValue()
+                List<String> currentMessages = messages.getValue();
+                if (currentMessages != null && !currentMessages.isEmpty()) {
+                    List<String> updatedMessages = new ArrayList<>(currentMessages);
+                    String lastMessage = updatedMessages.get(updatedMessages.size() - 1);
+                    updatedMessages.set(updatedMessages.size() - 1, lastMessage + token);
+                    messages.setValue(updatedMessages);
+                }
+            } else {
+                // We're on a background thread, post to main thread
+                android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+                mainHandler.post(() -> {
+                    List<String> currentMessages = messages.getValue();
+                    if (currentMessages != null && !currentMessages.isEmpty()) {
+                        List<String> updatedMessages = new ArrayList<>(currentMessages);
+                        String lastMessage = updatedMessages.get(updatedMessages.size() - 1);
+                        updatedMessages.set(updatedMessages.size() - 1, lastMessage + token);
+                        messages.setValue(updatedMessages);
+                    }
+                });
             }
         });
     }
 
     public void send(String text, boolean stream, java.util.function.Consumer<String> tokenCallback) {
+        Log.d(TAG, "=== Llama.send() called ===");
+        Log.d(TAG, "Text length: " + text.length() + " characters");
+        Log.d(TAG, "Stream mode: " + stream);
+        Log.d(TAG, "Current thread: " + Thread.currentThread().getName());
+        
         // Add to messages console
         addMessage(text);
         addMessage("");
 
-        llamaAndroid.send(text, stream, tokenCallback);
+        Log.d(TAG, "Calling LLamaAndroid.send()...");
+        long sendStartTime = System.currentTimeMillis();
+        
+        // Wrap the callback to add logging
+        java.util.function.Consumer<String> loggingCallback = token -> {
+            long tokenTime = System.currentTimeMillis();
+            Log.d(TAG, "Token callback invoked at " + tokenTime + " (+" + (tokenTime - sendStartTime) + "ms): '" + token + "'");
+            Log.d(TAG, "Token callback thread: " + Thread.currentThread().getName());
+            
+            // Call the original callback
+            if (tokenCallback != null) {
+                tokenCallback.accept(token);
+            }
+        };
+        
+        try {
+            llamaAndroid.send(text, stream, loggingCallback);
+            long callDuration = System.currentTimeMillis() - sendStartTime;
+            Log.d(TAG, "LLamaAndroid.send() returned after " + callDuration + "ms");
+        } catch (Exception e) {
+            Log.e(TAG, "Error in LLamaAndroid.send(): " + e.getMessage(), e);
+            throw e;
+        }
     }
 
     public void bench(int pp, int tg, int pl, int nr) {
@@ -100,6 +146,10 @@ public class Llama extends ViewModel {
                 });
     }
 
+    public boolean isModelLoaded() {
+        return llamaAndroid.isModelLoaded();
+    }
+
     public java.util.concurrent.CompletableFuture<Void> load(String pathToModel) {
         return llamaAndroid.load(pathToModel)
                 .thenRun(() -> addMessage("Loaded " + pathToModel))
@@ -113,11 +163,19 @@ public class Llama extends ViewModel {
     }
 
     public void updateMessage(String newMessage) {
-        message.setValue(newMessage);
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            message.setValue(newMessage);
+        } else {
+            message.postValue(newMessage);
+        }
     }
 
     public void clear() {
-        messages.setValue(new ArrayList<>());
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            messages.setValue(new ArrayList<>());
+        } else {
+            messages.postValue(new ArrayList<>());
+        }
     }
 
     public void log(String messageText) {
@@ -125,14 +183,29 @@ public class Llama extends ViewModel {
     }
 
     private void addMessage(String messageText) {
-        List<String> currentMessages = messages.getValue();
-        if (currentMessages == null) {
-            currentMessages = new ArrayList<>();
+        // Use a thread-safe approach by posting the entire update operation
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            // We're on the main thread, safe to use getValue()
+            List<String> currentMessages = messages.getValue();
+            if (currentMessages == null) {
+                currentMessages = new ArrayList<>();
+            }
+            List<String> updatedMessages = new ArrayList<>(currentMessages);
+            updatedMessages.add(messageText);
+            messages.setValue(updatedMessages);
+        } else {
+            // We're on a background thread, post the entire operation to main thread
+            android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+            mainHandler.post(() -> {
+                List<String> currentMessages = messages.getValue();
+                if (currentMessages == null) {
+                    currentMessages = new ArrayList<>();
+                }
+                List<String> updatedMessages = new ArrayList<>(currentMessages);
+                updatedMessages.add(messageText);
+                messages.setValue(updatedMessages);
+            });
         }
-
-        List<String> updatedMessages = new ArrayList<>(currentMessages);
-        updatedMessages.add(messageText);
-        messages.setValue(updatedMessages);
     }
 
     public String getMessagesAsString() {

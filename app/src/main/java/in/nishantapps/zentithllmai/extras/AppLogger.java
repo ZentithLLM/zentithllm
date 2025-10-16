@@ -38,6 +38,14 @@ public class AppLogger {
     public List<String> getLogs() {
         return new ArrayList<>(logEntries); // Return a copy
     }
+    
+    public String getAllLogs() {
+        StringBuilder sb = new StringBuilder();
+        for (String log : logEntries) {
+            sb.append(log).append("\n");
+        }
+        return sb.toString();
+    }
 
     public void clearLogs() {
         logEntries.clear();

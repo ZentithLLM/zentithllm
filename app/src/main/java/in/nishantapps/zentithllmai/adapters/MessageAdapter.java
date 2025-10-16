@@ -23,6 +23,7 @@ import in.nishantapps.zentithllmai.R;
 import in.nishantapps.zentithllmai.activities.MainActivity;
 import in.nishantapps.zentithllmai.extras.ResponseOptionsBottomSheet;
 import in.nishantapps.zentithllmai.models.Message;
+import in.nishantapps.zentithllmai.theme.ThemeManager;
 import in.nishantapps.zentithllmai.utils.LanguageUtils;
 import io.noties.markwon.Markwon;
 import pl.droidsonroids.gif.GifImageView;
@@ -36,6 +37,7 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     private Context context;
     private Markwon markwon;
+    private ThemeManager themeManager;
     private static final Pattern THINK_PATTERN = Pattern.compile("<think>(.*?)</think>", Pattern.DOTALL);
     private OnRegenerateListener regenerateListener;
     private OnReadAloudListener readAloudListener;
@@ -52,6 +54,7 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         this.context = context;
         this.messages = messages;
         this.markwon = Markwon.create(context);
+        this.themeManager = ThemeManager.getInstance(context);
     }
 
     public void setOnRegenerateListener(OnRegenerateListener listener) {
@@ -72,10 +75,14 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         if (viewType == TYPE_USER) {
             View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.usermessage, parent, false);
-            return new UserViewHolder(view);
+            UserViewHolder holder = new UserViewHolder(view);
+            applyThemeToUserMessage(holder);
+            return holder;
         } else {
             View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.airesponse, parent, false);
-            return new AIViewHolder(view);
+            AIViewHolder holder = new AIViewHolder(view);
+            applyThemeToAIMessage(holder);
+            return holder;
         }
     }
 
@@ -279,6 +286,94 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         }
 
         super.onBindViewHolder(holder, position, payloads);
+    }
+
+    /**
+     * Apply theme to user message ViewHolder
+     */
+    private void applyThemeToUserMessage(UserViewHolder holder) {
+        if (themeManager != null && themeManager.getCurrentTheme() != null) {
+            try {
+                // Apply theme to user message text
+                holder.usermessage.setTextColor(themeManager.getColorFromTheme("text"));
+                
+                // Apply theme to the background (assuming it's in a CardView or has background)
+                View itemView = holder.itemView;
+                if (itemView instanceof CardView) {
+                    CardView cardView = (CardView) itemView;
+                    cardView.setCardBackgroundColor(themeManager.getColorFromTheme("surface"));
+                    cardView.setRadius(themeManager.getCurrentTheme().isRoundedCorners() ? 16f : 4f);
+                } else {
+                    // Apply background color to the itemView itself
+                    itemView.setBackgroundColor(themeManager.getColorFromTheme("surface"));
+                }
+                
+            } catch (Exception e) {
+                Log.e("MessageAdapter", "Error applying theme to user message", e);
+            }
+        }
+    }
+
+    /**
+     * Apply theme to AI message ViewHolder
+     */
+    private void applyThemeToAIMessage(AIViewHolder holder) {
+        if (themeManager != null && themeManager.getCurrentTheme() != null) {
+            try {
+                // Apply theme to AI response text
+                holder.textAI.setTextColor(themeManager.getColorFromTheme("text"));
+                holder.aiDisclaimer.setTextColor(themeManager.getColorFromTheme("textSecondary"));
+                holder.thinkingText.setTextColor(themeManager.getColorFromTheme("textSecondary"));
+                
+                // Apply theme to stats text views
+                holder.totalResponseTime.setTextColor(themeManager.getColorFromTheme("textSecondary"));
+                holder.firstTokenTime.setTextColor(themeManager.getColorFromTheme("textSecondary"));
+                holder.prefillSpeed.setTextColor(themeManager.getColorFromTheme("textSecondary"));
+                holder.decodeSpeed.setTextColor(themeManager.getColorFromTheme("textSecondary"));
+                holder.latency.setTextColor(themeManager.getColorFromTheme("textSecondary"));
+                
+                // Apply theme to card views
+                holder.hideStatsButton.setCardBackgroundColor(themeManager.getColorFromTheme("accent"));
+                holder.hideStatsButton.setRadius(themeManager.getCurrentTheme().isRoundedCorners() ? 12f : 4f);
+                
+                holder.statsToggleContainer.setCardBackgroundColor(themeManager.getColorFromTheme("surface"));
+                holder.statsToggleContainer.setRadius(themeManager.getCurrentTheme().isRoundedCorners() ? 12f : 4f);
+                
+                holder.statsContainer.setCardBackgroundColor(themeManager.getColorFromTheme("surface"));
+                holder.statsContainer.setRadius(themeManager.getCurrentTheme().isRoundedCorners() ? 12f : 4f);
+                
+                // Apply theme to containers
+                holder.responseContainer.setBackgroundColor(themeManager.getColorFromTheme("surface"));
+                
+                // Apply theme to the root item view
+                View itemView = holder.itemView;
+                if (itemView instanceof CardView) {
+                    CardView cardView = (CardView) itemView;
+                    cardView.setCardBackgroundColor(themeManager.getColorFromTheme("surface"));
+                    cardView.setRadius(themeManager.getCurrentTheme().isRoundedCorners() ? 16f : 4f);
+                } else {
+                    itemView.setBackgroundColor(themeManager.getColorFromTheme("surface"));
+                }
+                
+                // Apply theme to progress indicators
+                if (holder.streamLoader != null) {
+                    holder.streamLoader.getIndeterminateDrawable().setColorFilter(
+                        themeManager.getColorFromTheme("accent"), 
+                        android.graphics.PorterDuff.Mode.SRC_IN
+                    );
+                }
+                
+            } catch (Exception e) {
+                Log.e("MessageAdapter", "Error applying theme to AI message", e);
+            }
+        }
+    }
+
+    /**
+     * Refresh themes for all visible items
+     */
+    public void refreshThemes() {
+        notifyDataSetChanged();
     }
 
     static class UserViewHolder extends RecyclerView.ViewHolder {

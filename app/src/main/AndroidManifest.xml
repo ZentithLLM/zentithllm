@@ -38,6 +38,11 @@
             android:name=".activities.ThemeActivity"
             android:exported="false" />
         <activity
+            android:name=".theme.ThemeSelectorActivity"
+            android:exported="false"
+            android:label="Theme Selector"
+            android:theme="@style/Theme.ZentithLLM" />
+        <activity
             android:name=".activities.NewDownloadActivity"
             android:exported="false" />
         <activity
