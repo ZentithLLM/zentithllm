@@ -2,13 +2,14 @@ package in.nishantapps.zentithllmai.theme;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import androidx.core.graphics.drawable.DrawableCompat;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.card.MaterialCardView;
@@ -54,7 +55,8 @@ public class ThemeAdapter extends RecyclerView.Adapter<ThemeAdapter.ThemeViewHol
     @NonNull
     @Override
     public ThemeViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(context).inflate(R.layout.item_theme, parent, false);
+        // Use the new showcase layout
+        View view = LayoutInflater.from(context).inflate(R.layout.item_themes, parent, false);
         return new ThemeViewHolder(view);
     }
     
@@ -63,6 +65,9 @@ public class ThemeAdapter extends RecyclerView.Adapter<ThemeAdapter.ThemeViewHol
         Theme theme = themes.get(position);
         String themeKey = getThemeKey(theme);
         
+        // Apply current app theme to the card
+        applyThemeToCard(holder);
+
         // Set theme name
         holder.textThemeName.setText(theme.getName());
         
@@ -79,11 +84,11 @@ public class ThemeAdapter extends RecyclerView.Adapter<ThemeAdapter.ThemeViewHol
         
         // Set apply button state
         if (isCurrentTheme) {
-            holder.buttonApplyTheme.setText("Current");
+            holder.buttonApplyTheme.setText(in.nishantapps.zentithllmai.R.string.current);
             holder.buttonApplyTheme.setEnabled(false);
         } else {
             boolean hasAccess = themeManager.hasAccessToTheme(theme);
-            holder.buttonApplyTheme.setText(hasAccess ? "Apply" : "Upgrade");
+            holder.buttonApplyTheme.setText(hasAccess ? in.nishantapps.zentithllmai.R.string.apply : in.nishantapps.zentithllmai.R.string.upgrade);
             holder.buttonApplyTheme.setEnabled(true);
         }
         
@@ -121,6 +126,30 @@ public class ThemeAdapter extends RecyclerView.Adapter<ThemeAdapter.ThemeViewHol
         }
     }
     
+    /**
+     * Apply current app theme to theme card
+     */
+    private void applyThemeToCard(ThemeViewHolder holder) {
+        Theme currentTheme = themeManager.getCurrentTheme();
+        if (currentTheme != null) {
+            try {
+                // Make card background use surface color
+                holder.themeCard.setCardBackgroundColor(themeManager.getColorFromTheme("surface"));
+
+                // Apply text colors
+                holder.textThemeName.setTextColor(themeManager.getColorFromTheme("text"));
+                holder.textThemeDescription.setTextColor(themeManager.getColorFromTheme("textSecondary"));
+                holder.textCurrentTheme.setTextColor(themeManager.getColorFromTheme("primary"));
+
+                // Apply rounded corners based on theme
+                holder.themeCard.setRadius(currentTheme.isRoundedCorners() ? 12f : 4f);
+
+            } catch (Exception e) {
+                // Fallback to default colors if something goes wrong
+            }
+        }
+    }
+
     @Override
     public int getItemCount() {
         return themes.size();
@@ -154,10 +183,42 @@ public class ThemeAdapter extends RecyclerView.Adapter<ThemeAdapter.ThemeViewHol
                     color = Color.parseColor("#757575"); // Grey
                     break;
             }
-            badge.getBackground().setTint(color);
+
+            Drawable bg = badge.getBackground();
+            if (bg != null) {
+                try {
+                    // Wrap and tint so it works for various drawable implementations
+                    Drawable wrapped = DrawableCompat.wrap(bg.mutate());
+                    DrawableCompat.setTint(wrapped, color);
+                    badge.setBackground(wrapped);
+                } catch (Exception ex) {
+                    // Fallback: try direct tint if wrap fails
+                    try {
+                        bg.setTint(color);
+                        badge.setBackground(bg);
+                    } catch (Exception ex2) {
+                        // Last resort: set solid background color
+                        badge.setBackgroundColor(color);
+                    }
+                }
+            } else {
+                // Fallback: set a solid background color so the badge remains visible
+                badge.setBackgroundColor(color);
+            }
         } catch (Exception e) {
-            // Fallback color
-            badge.getBackground().setTint(Color.parseColor("#757575"));
+            // Fallback color: try to apply safely
+            try {
+                Drawable bg = badge.getBackground();
+                if (bg != null) {
+                    Drawable wrapped = DrawableCompat.wrap(bg.mutate());
+                    DrawableCompat.setTint(wrapped, Color.parseColor("#757575"));
+                    badge.setBackground(wrapped);
+                } else {
+                    badge.setBackgroundColor(Color.parseColor("#757575"));
+                }
+            } catch (Exception ignored) {
+                // give up silently — UI still usable
+            }
         }
     }
     
@@ -194,7 +255,31 @@ public class ThemeAdapter extends RecyclerView.Adapter<ThemeAdapter.ThemeViewHol
         }
     }
     
-    static class ThemeViewHolder extends RecyclerView.ViewHolder {
+    /**
+     * Public helper to refresh the adapter's theme tracking.
+     * This will re-query ThemeManager for the current theme key and
+     * trigger a full redraw so UI elements (badge, apply buttons) reflect the
+     * currently-selected theme.
+     */
+    public void refreshThemes() {
+        Theme currentTheme = themeManager.getCurrentTheme();
+        if (currentTheme != null) {
+            String newKey = null;
+            for (String key : themeManager.getAllThemes().keySet()) {
+                Theme t = themeManager.getAllThemes().get(key);
+                if (t != null && t.getName().equals(currentTheme.getName())) {
+                    newKey = key;
+                    break;
+                }
+            }
+            currentThemeKey = newKey;
+        } else {
+            currentThemeKey = null;
+        }
+        notifyDataSetChanged();
+    }
+
+    public static class ThemeViewHolder extends RecyclerView.ViewHolder {
         MaterialCardView themeCard;
         FrameLayout previewContainer;
         TextView textThemeName;

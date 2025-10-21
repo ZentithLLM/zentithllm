@@ -79,10 +79,40 @@ public class Theme {
     public String getTextColorSecondary() { return textColorSecondary; }
     public void setTextColorSecondary(String textColorSecondary) { this.textColorSecondary = textColorSecondary; }
 
-    public String getGradientStart() { return gradientStart; }
+    /**
+     * Return the effective gradient start color.
+     * If explicit gradientStart is provided return it.
+     * For premium/elite themes, if gradientStart isn't provided, default to primaryColor so
+     * premium backgrounds are rendered as gradients by ThemeManager which checks these values.
+     */
+    public String getGradientStart() {
+        if (gradientStart != null && !gradientStart.trim().isEmpty()) return gradientStart;
+        // If tier implies premium look and primaryColor set, use that as gradient start
+        if (isPremium() || isElite()) {
+            if (primaryColor != null && !primaryColor.trim().isEmpty()) return primaryColor;
+            // fallback to background
+            if (backgroundColor != null && !backgroundColor.trim().isEmpty()) return backgroundColor;
+        }
+        // Default fallback
+        return backgroundColor != null ? backgroundColor : "#FFFFFF";
+    }
+
     public void setGradientStart(String gradientStart) { this.gradientStart = gradientStart; }
 
-    public String getGradientEnd() { return gradientEnd; }
+    /**
+     * Return the effective gradient end color.
+     * If explicit gradientEnd is provided return it.
+     * For premium/elite themes, if gradientEnd isn't provided, default to secondaryColor so
+     * premium backgrounds are rendered as gradients by ThemeManager which checks these values.
+     */
+    public String getGradientEnd() {
+        if (gradientEnd != null && !gradientEnd.trim().isEmpty()) return gradientEnd;
+        if (isPremium() || isElite()) {
+            if (secondaryColor != null && !secondaryColor.trim().isEmpty()) return secondaryColor;
+            if (backgroundColor != null && !backgroundColor.trim().isEmpty()) return backgroundColor;
+        }
+        return backgroundColor != null ? backgroundColor : "#F0F0F0";
+    }
     public void setGradientEnd(String gradientEnd) { this.gradientEnd = gradientEnd; }
 
     public String getFontFamily() { return fontFamily; }

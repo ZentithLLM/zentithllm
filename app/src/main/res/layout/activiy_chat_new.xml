@@ -56,7 +56,7 @@
                         android:layout_height="match_parent"
                         android:layout_marginStart="10dp"
                         android:gravity="center_vertical"
-                        android:text="@string/select_a_model"
+                        android:text="Select Model"
                         android:textColor="?attr/colorOnSurface" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
@@ -244,7 +244,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginRight="10dp"
                                 android:layout_weight="1"
-                                android:text="@string/downloading_gemma_32"
+                                android:text=""
                                 android:textSize="12sp" />
 
                             <TextView

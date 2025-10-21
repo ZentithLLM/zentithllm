@@ -1,6 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="free">Free</string>
+    <string name="neon_forest">Neon Forest</string>
+    <string name="price_rs_10">Rs. 10</string>
+    <string name="theme_description_default">Beautiful theme design</string>
+    <string name="active">✓ Active</string>
+    <string name="buy_now">Buy Now</string>
+    <string name="current">Current</string>
+    <string name="apply">Apply</string>
+    <string name="upgrade">Upgrade</string>
     <string name="app_name">ZentithLLM</string>
-    <!-- Strings used for fragments for navigation -->
     <string name="first_fragment_label">First Fragment</string>
     <string name="second_fragment_label">Second Fragment</string>
     <string name="next">Next</string>

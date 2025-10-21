@@ -6,4 +6,7 @@
 
     <color name="bg_new">#111214</color>
     <color name="textarea_bg">#181c1f</color>
+
+    <!-- Primary color for night theme -->
+    <color name="primary">#BB86FC</color>
 </resources>

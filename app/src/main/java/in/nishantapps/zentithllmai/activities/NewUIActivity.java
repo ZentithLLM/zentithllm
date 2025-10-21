@@ -755,8 +755,8 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         checkAndShowWhatsNew();
         
         // Initialize and apply theme after all UI components are ready
-        ThemeManager themeManager = ThemeManager.getInstance(this);
-        themeManager.applyTheme(this);
+//        ThemeManager themeManager = ThemeManager.getInstance(this);
+//        themeManager.applyTheme(this);
         AppLogger.getInstance().log("Theme applied to NewUIActivity after UI initialization");
         
         // Add scroll listener to detect user scrolling
@@ -1739,10 +1739,10 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             checkForActiveDownloads();
         }
         
-        // Refresh theme application when returning to activity
-        ThemeManager themeManager = ThemeManager.getInstance(this);
-        themeManager.refreshTheme(this);
-        
+//        // Refresh theme application when returning to activity
+//        ThemeManager themeManager = ThemeManager.getInstance(this);
+//        themeManager.refreshTheme(this);
+//
         // Refresh adapter themes if available
         if (adapter != null) {
             adapter.refreshThemes();

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+<!--This is a demo view of the card, color theme my vary-->
+    <gradient
+        android:startColor="#002D1C"
+        android:endColor="#004D26"
+        android:angle="90"/>
+
+</shape>

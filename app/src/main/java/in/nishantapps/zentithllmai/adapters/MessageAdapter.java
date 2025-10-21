@@ -297,15 +297,15 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 // Apply theme to user message text
                 holder.usermessage.setTextColor(themeManager.getColorFromTheme("text"));
                 
-                // Apply theme to the background (assuming it's in a CardView or has background)
+                // Make background transparent
                 View itemView = holder.itemView;
                 if (itemView instanceof CardView) {
                     CardView cardView = (CardView) itemView;
-                    cardView.setCardBackgroundColor(themeManager.getColorFromTheme("surface"));
+                    cardView.setCardBackgroundColor(android.graphics.Color.TRANSPARENT);
                     cardView.setRadius(themeManager.getCurrentTheme().isRoundedCorners() ? 16f : 4f);
                 } else {
-                    // Apply background color to the itemView itself
-                    itemView.setBackgroundColor(themeManager.getColorFromTheme("surface"));
+                    // Apply transparent background to the itemView itself
+                    itemView.setBackgroundColor(android.graphics.Color.TRANSPARENT);
                 }
                 
             } catch (Exception e) {
@@ -342,17 +342,17 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 holder.statsContainer.setCardBackgroundColor(themeManager.getColorFromTheme("surface"));
                 holder.statsContainer.setRadius(themeManager.getCurrentTheme().isRoundedCorners() ? 12f : 4f);
                 
-                // Apply theme to containers
-                holder.responseContainer.setBackgroundColor(themeManager.getColorFromTheme("surface"));
-                
-                // Apply theme to the root item view
+                // Apply theme to containers - make transparent
+                holder.responseContainer.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+
+                // Make the root item view background transparent
                 View itemView = holder.itemView;
                 if (itemView instanceof CardView) {
                     CardView cardView = (CardView) itemView;
-                    cardView.setCardBackgroundColor(themeManager.getColorFromTheme("surface"));
+                    cardView.setCardBackgroundColor(android.graphics.Color.TRANSPARENT);
                     cardView.setRadius(themeManager.getCurrentTheme().isRoundedCorners() ? 16f : 4f);
                 } else {
-                    itemView.setBackgroundColor(themeManager.getColorFromTheme("surface"));
+                    itemView.setBackgroundColor(android.graphics.Color.TRANSPARENT);
                 }
                 
                 // Apply theme to progress indicators

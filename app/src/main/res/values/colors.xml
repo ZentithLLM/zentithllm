@@ -6,6 +6,9 @@
 
     <color name="bg_new">#F0F6FF</color>
     <color name="textarea_bg">#ffffff</color>
-    <color name="select_model_bg">#FFFFFFFF</color>"
+    <color name="select_model_bg">#FFFFFFFF</color>
+
+    <!-- Primary app color used by theme adapter -->
+    <color name="primary">#6200EE</color>
 
 </resources>

@@ -324,7 +324,7 @@ public class ThemeManager {
             // Model selection card new
             View modelSelectionCardNew = activity.findViewById(activity.getResources().getIdentifier("modelSelectionCard_new", "id", activity.getPackageName()));
             if (modelSelectionCardNew != null && modelSelectionCardNew instanceof CardView) {
-                ((CardView) modelSelectionCardNew).setCardBackgroundColor(Color.parseColor(theme.getSurfaceColor()));
+                ((CardView) modelSelectionCardNew).setCardBackgroundColor(Color.parseColor(theme.getBackgroundColor()));
                 ((CardView) modelSelectionCardNew).setRadius(theme.isRoundedCorners() ? 16f : 4f);
             }
             
@@ -334,12 +334,7 @@ public class ThemeManager {
                 ((CardView) modelStatus).setCardBackgroundColor(Color.parseColor(theme.getAccentColor()));
                 ((CardView) modelStatus).setRadius(theme.isRoundedCorners() ? 20f : 4f);
             }
-            
-            View modelStatusNew = activity.findViewById(activity.getResources().getIdentifier("modelStatus_new", "id", activity.getPackageName()));
-            if (modelStatusNew != null && modelStatusNew instanceof CardView) {
-                ((CardView) modelStatusNew).setCardBackgroundColor(Color.parseColor(theme.getAccentColor()));
-                ((CardView) modelStatusNew).setRadius(theme.isRoundedCorners() ? 20f : 4f);
-            }
+
             
             // Download stats box
             View downloadStatsBox = activity.findViewById(activity.getResources().getIdentifier("downloadStatsBox", "id", activity.getPackageName()));
@@ -420,26 +415,63 @@ public class ThemeManager {
                 EditText editText = (EditText) userPrompt;
                 editText.setTextColor(Color.parseColor(theme.getTextColor()));
                 editText.setHintTextColor(Color.parseColor(theme.getTextColorSecondary()));
-                
+
                 // Create a background drawable with theme colors
                 GradientDrawable bg = new GradientDrawable();
-                bg.setColor(Color.parseColor(theme.getBackgroundColor()));
-                bg.setStroke(2, Color.parseColor(theme.getAccentColor()));
+                bg.setColor(Color.parseColor(theme.getSurfaceColor()));
+                bg.setStroke(2, Color.parseColor(theme.getSurfaceColor()));
                 bg.setCornerRadius(theme.isRoundedCorners() ? 12f : 4f);
                 editText.setBackground(bg);
             }
             
             // === RECYCLERVIEWS ===
-            
-            View recyclerView = activity.findViewById(activity.getResources().getIdentifier("recyclerView", "id", activity.getPackageName()));
-            if (recyclerView != null) {
-                recyclerView.setBackgroundColor(Color.parseColor(theme.getBackgroundColor()));
+
+            // Chat messages RecyclerView - always transparent
+            View chatRecyclerView = activity.findViewById(activity.getResources().getIdentifier("chatRecyclerView", "id", activity.getPackageName()));
+            if (chatRecyclerView != null) {
+                chatRecyclerView.setBackgroundColor(Color.TRANSPARENT);
             }
-            
-            View chatsRecyclerView = activity.findViewById(activity.getResources().getIdentifier("chats_recycler_view", "id", activity.getPackageName()));
+
+            // Models RecyclerView - always transparent
+            View modelsRecyclerView = activity.findViewById(activity.getResources().getIdentifier("modelsRecyclerView", "id", activity.getPackageName()));
+            if (modelsRecyclerView != null) {
+                modelsRecyclerView.setBackgroundColor(Color.TRANSPARENT);
+            }
+
+            // Files RecyclerView - always transparent
+            View filesRecyclerView = activity.findViewById(activity.getResources().getIdentifier("filesRecyclerView", "id", activity.getPackageName()));
+            if (filesRecyclerView != null) {
+                filesRecyclerView.setBackgroundColor(Color.TRANSPARENT);
+            }
+
+            // Languages RecyclerView - always transparent
+            View languagesRecyclerView = activity.findViewById(activity.getResources().getIdentifier("languagesRecyclerView", "id", activity.getPackageName()));
+            if (languagesRecyclerView != null) {
+                languagesRecyclerView.setBackgroundColor(Color.TRANSPARENT);
+            }
+
+            // Chats RecyclerView (drawer) - always transparent
+            View chatsRecyclerView = activity.findViewById(activity.getResources().getIdentifier("chatsRecyclerView", "id", activity.getPackageName()));
             if (chatsRecyclerView != null) {
-                chatsRecyclerView.setBackgroundColor(Color.parseColor(theme.getBackgroundColor()));
+                chatsRecyclerView.setBackgroundColor(Color.TRANSPARENT);
             }
+
+            // Theme RecyclerViews - always transparent
+            View freeThemesRecyclerView = activity.findViewById(activity.getResources().getIdentifier("recyclerViewFreeThemes", "id", activity.getPackageName()));
+            if (freeThemesRecyclerView != null) {
+                freeThemesRecyclerView.setBackgroundColor(Color.TRANSPARENT);
+            }
+
+            View premiumThemesRecyclerView = activity.findViewById(activity.getResources().getIdentifier("recyclerViewPremiumThemes", "id", activity.getPackageName()));
+            if (premiumThemesRecyclerView != null) {
+                premiumThemesRecyclerView.setBackgroundColor(Color.TRANSPARENT);
+            }
+
+            View eliteThemesRecyclerView = activity.findViewById(activity.getResources().getIdentifier("recyclerViewEliteThemes", "id", activity.getPackageName()));
+            if (eliteThemesRecyclerView != null) {
+                eliteThemesRecyclerView.setBackgroundColor(Color.TRANSPARENT);
+            }
+
             
             // === IMAGEVIEWS ===
             
@@ -473,14 +505,7 @@ public class ThemeManager {
             if (askIcon != null && askIcon instanceof ImageView) {
                 ((ImageView) askIcon).setColorFilter(Color.parseColor(theme.getAccentColor()), PorterDuff.Mode.SRC_IN);
             }
-            
-            // Background image with theme overlay
-            View bgImg = activity.findViewById(activity.getResources().getIdentifier("bg_image", "id", activity.getPackageName()));
-            if (bgImg != null && bgImg instanceof ImageView) {
-                // Apply a subtle tint overlay that matches the theme
-                ((ImageView) bgImg).setColorFilter(Color.parseColor(theme.getPrimaryColor()), PorterDuff.Mode.MULTIPLY);
-                ((ImageView) bgImg).setAlpha(0.8f); // Make it slightly transparent for better text readability
-            }
+
             
             // === BUTTONS ===
             
@@ -768,3 +793,4 @@ public class ThemeManager {
         }
     }
 }
+

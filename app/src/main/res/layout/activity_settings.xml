@@ -38,7 +38,7 @@
             android:layout_marginStart="10dp"
             android:foregroundGravity="center"
             android:gravity="center"
-            android:text="@string/settings"
+            android:text="Settngs"
             android:textColor="@color/text_color"
             android:textSize="24sp"
             android:textStyle="bold" />
