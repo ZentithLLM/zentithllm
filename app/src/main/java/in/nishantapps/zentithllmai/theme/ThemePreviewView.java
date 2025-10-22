@@ -14,6 +14,7 @@ import in.nishantapps.zentithllmai.R;
 /**
  * Custom view to preview theme colors and style
  */
+
 public class ThemePreviewView extends LinearLayout {
     
     private CardView previewCard;

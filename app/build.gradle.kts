@@ -12,8 +12,8 @@ android {
         applicationId = "in.nishantapps.zentithllmai"
         minSdk = 29
         targetSdk = 36
-        versionCode = 14
-        versionName = "2.0.4-stable-release"
+        versionCode = 15
+        versionName = "2.0.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -66,8 +66,8 @@ android {
         }
 
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+//            isMinifyEnabled = true
+//            isShrinkResources = true
             isDebuggable = false
             isProfileable = true
 
@@ -227,6 +227,7 @@ dependencies {
     implementation("com.google.android.gms:play-services-tflite-support:16.4.0")
     implementation("com.github.pemistahl:lingua:1.2.2")
     implementation("com.google.android.play:feature-delivery:2.1.0")
+    implementation("com.android.billingclient:billing:8.0.0")
 }
 
 configurations.all {

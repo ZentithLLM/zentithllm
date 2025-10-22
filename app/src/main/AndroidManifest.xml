@@ -14,6 +14,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" /> <!-- Nothing Phone specific (remove if not needed) -->
     <uses-permission android:name="com.nothing.ketchum.permission.ENABLE" />
     <uses-permission android:name="com.nothing.permission.GLYPH_INTERFACE" />
+    <!-- Billing Perms -->
+    <uses-permission android:name="com.android.vending.BILLING" />
+    <uses-permission android:name="com.android.vending.billing.RESPONSE_CODE" />
+    <uses-permission android:name="com.android.vending.billing.IN_APP_ITEMS" />
+    <uses-permission android:name="com.android.vending.billing.SUBSCRIPTION_PURCHASES" />
 
     <application
         android:allowBackup="false"
