@@ -150,7 +150,7 @@ dependencies {
     implementation(libs.firebase.messaging)
     implementation(libs.recyclerview)
     implementation(libs.play.services.tflite.java)
-
+    
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation("com.google.j2objc:j2objc-annotations:3.1")
 

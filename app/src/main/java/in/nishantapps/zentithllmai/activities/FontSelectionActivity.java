@@ -1,5 +1,6 @@
 package in.nishantapps.zentithllmai.activities;
 
+import android.app.AlertDialog;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -7,6 +8,7 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.Log;
 import android.view.View;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
@@ -41,6 +43,7 @@ import in.nishantapps.zentithllmai.R;
 import in.nishantapps.zentithllmai.adapters.FontAdapter;
 import in.nishantapps.zentithllmai.models.FontVariant;
 import in.nishantapps.zentithllmai.models.GoogleFont;
+import in.nishantapps.zentithllmai.utils.BillingManager;
 
 public class FontSelectionActivity extends AppCompatActivity {
 
@@ -52,11 +55,13 @@ public class FontSelectionActivity extends AppCompatActivity {
     private TextView emptyStateText;
     private EditText searchEditText;
     private ImageView clearSearchButton;
+    private Button unlockFontsButton;
     private FontAdapter fontAdapter;
     private List<GoogleFont> fontList;
     private List<GoogleFont> filteredFontList;
     private ExecutorService executorService;
     private Handler mainHandler;
+    private BillingManager billingManager;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -70,8 +75,10 @@ public class FontSelectionActivity extends AppCompatActivity {
         });
 
         initViews();
+        setupBilling();
         setupRecyclerView();
         setupSearchBar();
+        setupUnlockButton();
         fetchGoogleFonts();
     }
 
@@ -81,6 +88,7 @@ public class FontSelectionActivity extends AppCompatActivity {
         emptyStateText = findViewById(R.id.empty_state_text);
         searchEditText = findViewById(R.id.search_edit_text);
         clearSearchButton = findViewById(R.id.clear_search_button);
+        unlockFontsButton = findViewById(R.id.unlock_fonts_button);
         
         fontList = new ArrayList<>();
         filteredFontList = new ArrayList<>();
@@ -88,11 +96,27 @@ public class FontSelectionActivity extends AppCompatActivity {
         mainHandler = new Handler(Looper.getMainLooper());
     }
 
+    private void setupBilling() {
+        billingManager = new BillingManager(this);
+        
+        // Check if premium is already unlocked
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            updatePremiumStatus();
+        }, 1000);
+    }
+
     private void setupRecyclerView() {
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
-        fontAdapter = new FontAdapter(this, filteredFontList, (font, variant) -> {
-            // Handle font variant selection
-            onFontVariantSelected(font, variant);
+        fontAdapter = new FontAdapter(this, filteredFontList, new FontAdapter.OnFontVariantClickListener() {
+            @Override
+            public void onFontVariantClick(GoogleFont font, FontVariant variant) {
+                onFontSelected(font, variant);
+            }
+
+            @Override
+            public void onPremiumFontClicked() {
+                showPurchaseDialog();
+            }
         });
         recyclerView.setAdapter(fontAdapter);
     }
@@ -118,6 +142,132 @@ public class FontSelectionActivity extends AppCompatActivity {
             searchEditText.setText("");
             clearSearchButton.setVisibility(View.GONE);
         });
+    }
+
+    private void setupUnlockButton() {
+        updateUnlockButtonState();
+        
+        unlockFontsButton.setOnClickListener(v -> {
+            showPurchaseDialog();
+        });
+    }
+
+    private void updateUnlockButtonState() {
+        if (billingManager.isPremiumUnlocked()) {
+            unlockFontsButton.setVisibility(View.GONE);
+        } else {
+            unlockFontsButton.setVisibility(View.VISIBLE);
+            unlockFontsButton.setText("🔓 Unlock All Fonts - " + billingManager.getPrice());
+        }
+    }
+
+    private void showPurchaseDialog() {
+        if (billingManager.isPremiumUnlocked()) {
+            Toast.makeText(this, "Premium fonts already unlocked!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle("Unlock Premium Fonts")
+                .setMessage("Get access to 1000+ premium Google Fonts!\n\n" +
+                        "• All font families\n" +
+                        "• All variants (Regular, Bold, Italic, etc.)\n" +
+                        "• Lifetime access\n" +
+                        "• One-time payment\n\n" +
+                        "Price: " + billingManager.getPrice())
+                .setPositiveButton("Unlock Now", (dialog, which) -> {
+                    launchPurchase();
+                })
+                .setNegativeButton("Maybe Later", null)
+                .setIcon(android.R.drawable.ic_lock_idle_lock)
+                .show();
+    }
+
+    private void showPurchaseDialog(GoogleFont font) {
+        new AlertDialog.Builder(this)
+                .setTitle("Purchase Font")
+                .setMessage("Do you want to purchase the font: " + font.getFamily() + "?")
+                .setPositiveButton("Purchase", (dialog, which) -> {
+                    launchIndividualFontPurchase(font);
+                })
+                .setNegativeButton("Cancel", null)
+                .setIcon(android.R.drawable.ic_lock_idle_lock)
+                .show();
+    }
+
+    private void launchPurchase() {
+        showLoading(true);
+        
+        billingManager.launchPurchaseFlow(this, new BillingManager.PurchaseListener() {
+            @Override
+            public void onPurchaseSuccess() {
+                showLoading(false);
+                updatePremiumStatus();
+                Toast.makeText(FontSelectionActivity.this, 
+                        "✅ Premium fonts unlocked!", 
+                        Toast.LENGTH_LONG).show();
+                
+                // Show success dialog
+                new AlertDialog.Builder(FontSelectionActivity.this)
+                        .setTitle("Success! 🎉")
+                        .setMessage("You now have access to all premium fonts!")
+                        .setPositiveButton("Awesome!", null)
+                        .show();
+            }
+
+            @Override
+            public void onPurchaseFailed(String error) {
+                showLoading(false);
+                Toast.makeText(FontSelectionActivity.this, 
+                        "Purchase failed: " + error, 
+                        Toast.LENGTH_LONG).show();
+            }
+
+            @Override
+            public void onPurchaseCancelled() {
+                showLoading(false);
+                Toast.makeText(FontSelectionActivity.this, 
+                        "Purchase cancelled", 
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void launchIndividualFontPurchase(GoogleFont font) {
+        showLoading(true);
+        billingManager.launchPurchaseFlow(this, new BillingManager.PurchaseListener() {
+            @Override
+            public void onPurchaseSuccess() {
+                showLoading(false);
+                Toast.makeText(FontSelectionActivity.this, 
+                        "✅ Font \"" + font.getFamily() + "\" purchased!", 
+                        Toast.LENGTH_LONG).show();
+            }
+
+            @Override
+            public void onPurchaseFailed(String error) {
+                showLoading(false);
+                Toast.makeText(FontSelectionActivity.this, 
+                        "Purchase failed: " + error, 
+                        Toast.LENGTH_LONG).show();
+            }
+
+            @Override
+            public void onPurchaseCancelled() {
+                showLoading(false);
+                Toast.makeText(FontSelectionActivity.this, 
+                        "Purchase cancelled", 
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void updatePremiumStatus() {
+        boolean isPremium = billingManager.isPremiumUnlocked();
+        fontAdapter.setPremiumUnlocked(isPremium);
+        updateUnlockButtonState();
+        
+        Log.d(TAG, "Premium status updated: " + isPremium);
     }
 
     private void filterFonts(String query) {
@@ -271,16 +421,14 @@ public class FontSelectionActivity extends AppCompatActivity {
         return fonts;
     }
 
-    private void onFontVariantSelected(GoogleFont font, FontVariant variant) {
+    private void onFontSelected(GoogleFont font, FontVariant variant) {
         Toast.makeText(this, 
                 "Selected: " + font.getFamily() + " - " + variant.getDisplayName(), 
                 Toast.LENGTH_SHORT).show();
         
-        // TODO: Implement font download and application logic
-        // You can download the font file from variant.getFontUrl()
-        // and save it to app's local storage, then apply it to the UI
-        
         Log.d(TAG, "Font URL: " + variant.getFontUrl());
+        
+        // TODO: Implement font download and application logic
     }
 
     private void showLoading(boolean show) {
@@ -295,6 +443,9 @@ public class FontSelectionActivity extends AppCompatActivity {
         super.onDestroy();
         if (executorService != null && !executorService.isShutdown()) {
             executorService.shutdown();
+        }
+        if (billingManager != null) {
+            billingManager.destroy();
         }
     }
 }

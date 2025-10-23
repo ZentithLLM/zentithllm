@@ -15,3 +15,6 @@
 local.properties
 .apk
 .abb
+app/release/app-release.aab
+app/out.map
+app/out.seeds

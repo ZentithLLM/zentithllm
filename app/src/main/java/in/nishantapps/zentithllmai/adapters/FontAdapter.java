@@ -5,15 +5,14 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebView;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 import in.nishantapps.zentithllmai.R;
 import in.nishantapps.zentithllmai.models.FontVariant;
@@ -23,15 +22,23 @@ public class FontAdapter extends RecyclerView.Adapter<FontAdapter.FontViewHolder
     private final Context context;
     private final List<GoogleFont> fonts;
     private final OnFontVariantClickListener listener;
+    private boolean isPremiumUnlocked;
 
     public interface OnFontVariantClickListener {
         void onFontVariantClick(GoogleFont font, FontVariant variant);
+        void onPremiumFontClicked();
     }
 
     public FontAdapter(Context context, List<GoogleFont> fonts, OnFontVariantClickListener listener) {
         this.context = context;
         this.fonts = fonts;
         this.listener = listener;
+        this.isPremiumUnlocked = false;
+    }
+
+    public void setPremiumUnlocked(boolean unlocked) {
+        this.isPremiumUnlocked = unlocked;
+        notifyDataSetChanged();
     }
 
     @NonNull
@@ -44,6 +51,7 @@ public class FontAdapter extends RecyclerView.Adapter<FontAdapter.FontViewHolder
     @Override
     public void onBindViewHolder(@NonNull FontViewHolder holder, int position) {
         GoogleFont font = fonts.get(position);
+        font.setUnlocked(isPremiumUnlocked);
         holder.bind(font);
     }
 
@@ -56,16 +64,27 @@ public class FontAdapter extends RecyclerView.Adapter<FontAdapter.FontViewHolder
         private final WebView preview;
         private final TextView fontFamilyName;
         private final RecyclerView fontStyles;
+        private final ImageView lockIcon;
 
         public FontViewHolder(@NonNull View itemView) {
             super(itemView);
             preview = itemView.findViewById(R.id.preview);
             fontFamilyName = itemView.findViewById(R.id.font_family_name);
             fontStyles = itemView.findViewById(R.id.font_styles);
+            lockIcon = itemView.findViewById(R.id.lock_icon);
         }
 
         public void bind(GoogleFont font) {
             fontFamilyName.setText(font.getFamily());
+
+            // Show/hide lock icon based on premium status
+            if (font.isPremium() && !font.isUnlocked()) {
+                lockIcon.setVisibility(View.VISIBLE);
+                itemView.setAlpha(0.6f);
+            } else {
+                lockIcon.setVisibility(View.GONE);
+                itemView.setAlpha(1.0f);
+            }
 
             // Setup WebView for font preview
             preview.getSettings().setJavaScriptEnabled(true);
@@ -76,15 +95,32 @@ public class FontAdapter extends RecyclerView.Adapter<FontAdapter.FontViewHolder
             }
 
             // Setup variants RecyclerView
-            List<FontVariant> variants = getFontVariants(font);
+            List<FontVariant> variants = FontVariant.fromStringList(font.getVariants(), font.getFiles());
             FontVariantAdapter variantAdapter = new FontVariantAdapter(context, variants, variant -> {
-                if (listener != null) {
-                    listener.onFontVariantClick(font, variant);
+                if (font.isPremium() && !font.isUnlocked()) {
+                    // Font is locked, trigger purchase
+                    if (listener != null) {
+                        listener.onPremiumFontClicked();
+                    }
+                } else {
+                    // Font is unlocked, allow selection
+                    if (listener != null) {
+                        listener.onFontVariantClick(font, variant);
+                    }
                 }
             });
 
             fontStyles.setLayoutManager(new LinearLayoutManager(context));
             fontStyles.setAdapter(variantAdapter);
+
+            // Handle click on locked fonts
+            itemView.setOnClickListener(v -> {
+                if (font.isPremium() && !font.isUnlocked()) {
+                    if (listener != null) {
+                        listener.onPremiumFontClicked();
+                    }
+                }
+            });
         }
 
         private String getRegularFontUrl(GoogleFont font) {
@@ -95,16 +131,6 @@ public class FontAdapter extends RecyclerView.Adapter<FontAdapter.FontViewHolder
                 return font.getFiles().values().iterator().next();
             }
             return null;
-        }
-
-        private List<FontVariant> getFontVariants(GoogleFont font) {
-            List<FontVariant> variants = new ArrayList<>();
-            if (font.getFiles() != null) {
-                for (Map.Entry<String, String> entry : font.getFiles().entrySet()) {
-                    variants.add(new FontVariant(entry.getKey(), entry.getValue()));
-                }
-            }
-            return variants;
         }
 
         private String generateFontPreviewHtml(String fontFamily, String fontUrl) {

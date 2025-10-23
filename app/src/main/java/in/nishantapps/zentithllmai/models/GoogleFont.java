@@ -13,8 +13,13 @@ public class GoogleFont {
     private String category;
     private String kind;
     private String menu;
+    private boolean isPremium;
+    private boolean isUnlocked;
 
-    public GoogleFont() {}
+    public GoogleFont() {
+        this.isPremium = true; // All fonts are premium by default
+        this.isUnlocked = false;
+    }
 
     public String getFamily() {
         return family;
@@ -86,5 +91,21 @@ public class GoogleFont {
 
     public void setMenu(String menu) {
         this.menu = menu;
+    }
+
+    public boolean isPremium() {
+        return isPremium;
+    }
+
+    public void setPremium(boolean premium) {
+        isPremium = premium;
+    }
+
+    public boolean isUnlocked() {
+        return isUnlocked;
+    }
+
+    public void setUnlocked(boolean unlocked) {
+        isUnlocked = unlocked;
     }
 }

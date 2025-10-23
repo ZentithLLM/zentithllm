@@ -1,5 +1,9 @@
 package in.nishantapps.zentithllmai.models;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
 public class FontVariant {
     private String variantName;
     private String fontUrl;
@@ -67,5 +71,21 @@ public class FontVariant {
             default:
                 return variantName;
         }
+    }
+
+    /**
+     * Helper method to convert a list of variant strings and files map to FontVariant objects
+     */
+    public static List<FontVariant> fromStringList(List<String> variants, Map<String, String> files) {
+        List<FontVariant> fontVariants = new ArrayList<>();
+        if (variants != null && files != null) {
+            for (String variant : variants) {
+                String url = files.get(variant);
+                if (url != null) {
+                    fontVariants.add(new FontVariant(variant, url));
+                }
+            }
+        }
+        return fontVariants;
     }
 }
