@@ -47,8 +47,11 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import in.nishantapps.zentithllmai.R;
@@ -72,8 +75,6 @@ public class NewDownloadActivity extends AppCompatActivity {
     private Handler networkCheckHandler = new Handler();
     private Runnable networkCheckRunnable;
 
-    // Cache expiry (1 day)
-    private static final long CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
     private static final String PROCESSED_MODELS_CACHE = "processed_models.json";
     private boolean isOfflineMode = false;
 
@@ -179,6 +180,7 @@ public class NewDownloadActivity extends AppCompatActivity {
 
         new Thread(() -> {
             List<ModelEntry> downloadedModels = loadDownloadedModelsOnly();
+            applyOfflineNamingFromCache(downloadedModels, null);
             runOnUiThread(() -> {
                 allModels.clear();
                 allModels.addAll(downloadedModels);
@@ -196,30 +198,7 @@ public class NewDownloadActivity extends AppCompatActivity {
 
     private void switchToOnlineMode() {
         if (loadingModelsProgression != null) loadingModelsProgression.setVisibility(View.VISIBLE);
-
-        new Thread(() -> {
-            // First load cached models quickly
-            List<ModelEntry> cachedModels = loadProcessedModelsFromCache();
-            if (!cachedModels.isEmpty()) {
-                runOnUiThread(() -> {
-                    allModels.clear();
-                    allModels.addAll(cachedModels);
-                    String q = searchEditText != null && searchEditText.getEditText() != null && searchEditText.getEditText().getText() != null ? searchEditText.getEditText().getText().toString() : "";
-                    filterModels(q);
-                    // Don't hide progress here as we're about to refresh
-                });
-
-                // Small delay then refresh from server
-                try {
-                    Thread.sleep(1000);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
-            }
-
-            // Now load fresh data from server
-            loadRemoteModels();
-        }).start();
+        new Thread(this::loadRemoteModels).start();
     }
 
     @Override
@@ -302,19 +281,19 @@ public class NewDownloadActivity extends AppCompatActivity {
 
     private void showModelFilterDialog() {
         String[] filterOptions = {"Show All Models", "LiteRT Models Only", "GGUF Models Only"};
-        
+
         new MaterialAlertDialogBuilder(this)
                 .setTitle("Model Filter")
                 .setSingleChoiceItems(filterOptions, currentModelFilter, (dialog, which) -> {
                     currentModelFilter = which;
                     dialog.dismiss();
-                    
+
                     // Apply the filter by re-filtering current models
-                    String q = searchEditText != null && searchEditText.getEditText() != null && 
-                              searchEditText.getEditText().getText() != null ? 
-                              searchEditText.getEditText().getText().toString() : "";
+                    String q = searchEditText != null && searchEditText.getEditText() != null &&
+                            searchEditText.getEditText().getText() != null ?
+                            searchEditText.getEditText().getText().toString() : "";
                     filterModels(q);
-                    
+
                     String filterName = filterOptions[which];
                     Toast.makeText(this, "Filter applied: " + filterName, Toast.LENGTH_SHORT).show();
                 })
@@ -328,36 +307,9 @@ public class NewDownloadActivity extends AppCompatActivity {
     }
 
     public void refreshModels() {
-        if (loadingModelsProgression != null) loadingModelsProgression.setVisibility(View.VISIBLE);
-
-        // Clear existing caches to force fresh fetch
-        try {
-            File cacheFile = getCacheFile("litert_models.json");
-            if (cacheFile.exists()) {
-                cacheFile.delete();
-                android.util.Log.d("NewDownloadActivity", "Cleared main cache for refresh");
-            }
-
-            // Clear GGUF models cache
-            File ggufCacheFile = getCacheFile("gguf_models.json");
-            if (ggufCacheFile.exists()) {
-                ggufCacheFile.delete();
-                android.util.Log.d("NewDownloadActivity", "Cleared GGUF models cache for refresh");
-            }
-
-            // Also clear individual model caches (both LiteRT and GGUF)
-            File[] cacheFiles = getCacheDir().listFiles((dir, name) -> 
-                name.endsWith(".json") && (name.contains("litert-community") || name.startsWith("gguf_")));
-            if (cacheFiles != null) {
-                for (File file : cacheFiles) {
-                    file.delete();
-                }
-                android.util.Log.d("NewDownloadActivity", "Cleared " + cacheFiles.length + " model cache files");
-            }
-        } catch (Exception e) {
-            android.util.Log.e("NewDownloadActivity", "Error clearing cache for refresh", e);
+        if (loadingModelsProgression != null) {
+            loadingModelsProgression.setVisibility(View.VISIBLE);
         }
-
         new Thread(this::loadRemoteModels).start();
     }
 
@@ -392,12 +344,66 @@ public class NewDownloadActivity extends AppCompatActivity {
         } catch (Exception ignored) {}
     }
 
-    private void saveProcessedModelsToCache(List<ModelEntry> models) {
+    private List<ModelEntry> deepCopyModels(List<ModelEntry> source) {
+        List<ModelEntry> result = new ArrayList<>();
+        if (source == null) {
+            return result;
+        }
+        for (ModelEntry model : source) {
+            if (model == null) continue;
+            ModelEntry copy = new ModelEntry();
+            copy.name = model.name;
+            copy.repoId = model.repoId;
+            if (model.files != null) {
+                copy.files = new ArrayList<>();
+                for (FileEntry file : model.files) {
+                    if (file == null) continue;
+                    FileEntry fileCopy = new FileEntry();
+                    fileCopy.displayName = file.displayName;
+                    fileCopy.downloadUrl = file.downloadUrl;
+                    fileCopy.tags = file.tags;
+                    fileCopy.context = file.context;
+                    fileCopy.description = file.description;
+                    copy.files.add(fileCopy);
+                }
+            }
+            result.add(copy);
+        }
+        return result;
+    }
+
+    private void sortModelsAlphabetically(List<ModelEntry> models) {
+        if (models == null || models.isEmpty()) {
+            return;
+        }
+        Collections.sort(models, (a, b) -> safeCompare(a != null ? a.name : null, b != null ? b.name : null));
+        for (ModelEntry model : models) {
+            if (model != null && model.files != null && !model.files.isEmpty()) {
+                Collections.sort(model.files, (f1, f2) -> safeCompare(
+                        f1 != null ? f1.displayName : null,
+                        f2 != null ? f2.displayName : null
+                ));
+            }
+        }
+    }
+
+    private int safeCompare(String first, String second) {
+        if (first == null && second == null) return 0;
+        if (first == null) return 1;
+        if (second == null) return -1;
+        return first.compareToIgnoreCase(second);
+    }
+
+    private String serializeModels(List<ModelEntry> models, boolean sortForDeterminism) {
         try {
-            File cacheFile = getCacheFile(PROCESSED_MODELS_CACHE);
+            List<ModelEntry> workingList = deepCopyModels(models);
+            if (sortForDeterminism) {
+                sortModelsAlphabetically(workingList);
+            }
             org.json.JSONArray jsonArray = new org.json.JSONArray();
 
-            for (ModelEntry model : models) {
+            for (ModelEntry model : workingList) {
+                if (model == null) continue;
                 org.json.JSONObject modelObj = new org.json.JSONObject();
                 modelObj.put("name", model.name);
                 modelObj.put("repoId", model.repoId);
@@ -405,6 +411,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                 if (model.files != null) {
                     org.json.JSONArray filesArray = new org.json.JSONArray();
                     for (FileEntry file : model.files) {
+                        if (file == null) continue;
                         org.json.JSONObject fileObj = new org.json.JSONObject();
                         fileObj.put("displayName", file.displayName);
                         fileObj.put("downloadUrl", file.downloadUrl);
@@ -417,8 +424,68 @@ public class NewDownloadActivity extends AppCompatActivity {
                 }
                 jsonArray.put(modelObj);
             }
+            return jsonArray.toString();
+        } catch (Exception e) {
+            android.util.Log.e("NewDownloadActivity", "Error serializing models", e);
+            return null;
+        }
+    }
 
-            writeFile(cacheFile, jsonArray.toString());
+    private void applyOfflineNamingFromCache(List<ModelEntry> downloadedModels, List<ModelEntry> cachedReference) {
+        if (downloadedModels == null || downloadedModels.isEmpty()) {
+            return;
+        }
+        List<ModelEntry> reference = cachedReference;
+        if (reference == null || reference.isEmpty()) {
+            reference = loadProcessedModelsFromCache();
+        }
+        if (reference == null || reference.isEmpty()) {
+            sortModelsAlphabetically(downloadedModels);
+            return;
+        }
+
+        Map<String, String> repoNameMap = new HashMap<>();
+        for (ModelEntry cached : reference) {
+            if (cached == null || cached.repoId == null || cached.name == null) continue;
+            repoNameMap.put(cached.repoId, cached.name);
+        }
+
+        for (ModelEntry model : downloadedModels) {
+            if (model == null || model.repoId == null) continue;
+            if (repoNameMap.containsKey(model.repoId)) {
+                model.name = repoNameMap.get(model.repoId);
+            }
+        }
+
+        sortModelsAlphabetically(downloadedModels);
+    }
+
+    private void showModelsOnUi(List<ModelEntry> models, boolean hideLoadingIndicator) {
+        if (models == null) {
+            return;
+        }
+        List<ModelEntry> uiModels = deepCopyModels(models);
+        runOnUiThread(() -> {
+            allModels.clear();
+            allModels.addAll(uiModels);
+            String q = searchEditText != null && searchEditText.getEditText() != null &&
+                    searchEditText.getEditText().getText() != null ?
+                    searchEditText.getEditText().getText().toString() : "";
+            filterModels(q);
+            if (hideLoadingIndicator && loadingModelsProgression != null) {
+                loadingModelsProgression.setVisibility(View.GONE);
+            }
+        });
+    }
+
+    private void saveProcessedModelsToCache(List<ModelEntry> models) {
+        try {
+            File cacheFile = getCacheFile(PROCESSED_MODELS_CACHE);
+            String serialized = serializeModels(models, false);
+            if (serialized == null) {
+                return;
+            }
+            writeFile(cacheFile, serialized);
             android.util.Log.d("NewDownloadActivity", "Saved " + models.size() + " processed models to cache");
         } catch (Exception e) {
             android.util.Log.e("NewDownloadActivity", "Error saving processed models to cache", e);
@@ -531,10 +598,10 @@ public class NewDownloadActivity extends AppCompatActivity {
 
             // Look for .task files in the directory (LiteRT models)
             File[] taskFiles = modelDir.listFiles((dir, name) -> name.endsWith(".task"));
-            
+
             // Look for .gguf files in the directory (GGUF models)
             File[] ggufFiles = modelDir.listFiles((dir, name) -> name.endsWith(".gguf"));
-            
+
             if ((taskFiles == null || taskFiles.length == 0) && (ggufFiles == null || ggufFiles.length == 0)) {
                 android.util.Log.d("NewDownloadActivity", "No .task or .gguf files found in " + dirName);
                 return null;
@@ -591,414 +658,330 @@ public class NewDownloadActivity extends AppCompatActivity {
     }
 
     private void loadRemoteModels() {
-        // Check network connectivity first
         boolean hasNetwork = isNetworkAvailable();
-        boolean wasOfflineMode = isOfflineMode;
         isOfflineMode = !hasNetwork;
 
-        android.util.Log.d("NewDownloadActivity", "Loading models - Network available: " + hasNetwork);
+        List<ModelEntry> cachedModels = loadProcessedModelsFromCache();
+        String canonicalCached = cachedModels.isEmpty() ? null : serializeModels(cachedModels, true);
+        boolean displayedLocalData = false;
 
-        // If no network, show only downloaded models
-        if (!hasNetwork) {
+        if (!cachedModels.isEmpty()) {
+            displayedLocalData = true;
+            showModelsOnUi(cachedModels, true);
+        } else {
             List<ModelEntry> downloadedModels = loadDownloadedModelsOnly();
-            android.util.Log.d("NewDownloadActivity", "Loading only downloaded models (offline mode)");
-            runOnUiThread(() -> {
-                allModels.clear();
-                allModels.addAll(downloadedModels);
-                String q = searchEditText != null && searchEditText.getEditText() != null && searchEditText.getEditText().getText() != null ? searchEditText.getEditText().getText().toString() : "";
-                filterModels(q);
-                if (loadingModelsProgression != null) loadingModelsProgression.setVisibility(View.GONE);
+            applyOfflineNamingFromCache(downloadedModels, cachedModels.isEmpty() ? null : cachedModels);
+            if (!downloadedModels.isEmpty()) {
+                displayedLocalData = true;
+                showModelsOnUi(downloadedModels, true);
+            }
+        }
 
-                if (downloadedModels.isEmpty()) {
-                    Toast.makeText(NewDownloadActivity.this, "No downloaded models found. Connect to internet to browse and download models.", Toast.LENGTH_LONG).show();
-                }
-            });
+        if (!hasNetwork) {
+            if (!displayedLocalData) {
+                runOnUiThread(() -> {
+                    if (loadingModelsProgression != null) {
+                        loadingModelsProgression.setVisibility(View.GONE);
+                    }
+                    Toast.makeText(NewDownloadActivity.this, "No connection and no cached catalog available.", Toast.LENGTH_LONG).show();
+                });
+            }
             return;
         }
 
-        // We have network - load cached models first if this is initial load, then fetch fresh data
-        boolean isInitialLoad = allModels.isEmpty() && !wasOfflineMode;
-
         try {
-            File cacheFile = getCacheFile("litert_models.json");
-            String jsonResponse = null;
-            boolean usingCache = false;
-
-            // For initial online load, show cached models first if available
-            if (isInitialLoad && cacheFile.exists()) {
-                jsonResponse = readFile(cacheFile);
-                if (jsonResponse != null && !jsonResponse.isEmpty()) {
-                    usingCache = true;
-                    android.util.Log.d("NewDownloadActivity", "Loading cached models first for quick display");
-
-                    // Process and show cached data immediately
-                    try {
-                        org.json.JSONArray arr = new org.json.JSONArray(jsonResponse);
-                        List<ModelEntry> cachedModels = new ArrayList<>();
-                        for (int i = 0; i < arr.length(); i++) {
-                            org.json.JSONObject o = arr.optJSONObject(i);
-                            if (o == null) continue;
-                            String id = o.optString("modelId", o.optString("id", null));
-                            if (id == null || !id.startsWith("litert-community/")) continue;
-                            ModelEntry entry = new ModelEntry();
-                            entry.name = id.substring(id.indexOf('/') + 1);
-                            entry.repoId = id;
-                            entry.files = fetchModelFiles(id);
-                            cachedModels.add(entry);
-                        }
-
-                        // Also load cached GGUF models
-                        File ggufCacheFile = getCacheFile("gguf_models.json");
-                        if (ggufCacheFile.exists()) {
-                            try {
-                                String ggufCachedData = readFile(ggufCacheFile);
-                                if (ggufCachedData != null && !ggufCachedData.isEmpty()) {
-                                    org.json.JSONArray ggufArr = new org.json.JSONArray(ggufCachedData);
-                                    for (int i = 0; i < ggufArr.length(); i++) {
-                                        org.json.JSONObject o = ggufArr.optJSONObject(i);
-                                        if (o == null) continue;
-                                        String id = o.optString("modelId", o.optString("id", null));
-                                        if (id == null) continue;
-                                        ModelEntry entry = new ModelEntry();
-                                        entry.name = id.contains("/") ? id.substring(id.lastIndexOf('/') + 1) : id;
-                                        entry.repoId = id;
-                                        entry.files = fetchGGUFFiles(id);
-                                        if (entry.files != null && !entry.files.isEmpty()) {
-                                            cachedModels.add(entry);
-                                        }
-                                    }
-                                    android.util.Log.d("NewDownloadActivity", "Added cached GGUF models to initial display");
-                                }
-                            } catch (Exception ggufE) {
-                                android.util.Log.e("NewDownloadActivity", "Error processing cached GGUF models", ggufE);
-                            }
-                        }
-
-                        runOnUiThread(() -> {
-                            allModels.clear();
-                            allModels.addAll(cachedModels);
-                            String q = searchEditText != null && searchEditText.getEditText() != null && searchEditText.getEditText().getText() != null ? searchEditText.getEditText().getText().toString() : "";
-                            filterModels(q);
-                            // Don't hide progress loader here as we're about to refresh from server
-                        });
-                    } catch (Exception e) {
-                        android.util.Log.e("NewDownloadActivity", "Error processing cached models", e);
-                    }
-                }
-            }
-
-            // Now try to fetch fresh data from server
-            boolean shouldFetchFresh = true;
-            if (!isInitialLoad && cacheFile.exists() &&
-                    (System.currentTimeMillis() - cacheFile.lastModified()) < CACHE_MAX_AGE) {
-                // For non-initial loads, use cache if it's fresh enough
-                String cachedData = readFile(cacheFile);
-                if (cachedData != null && !cachedData.isEmpty()) {
-                    jsonResponse = cachedData;
-                    usingCache = true;
-                    shouldFetchFresh = false;
-                    android.util.Log.d("NewDownloadActivity", "Using fresh cache, skipping network fetch");
-                }
-            }
-
-            if (shouldFetchFresh) {
-                android.util.Log.d("NewDownloadActivity", "Fetching fresh data from API");
-                try {
-                    URL url = new URL("https://huggingface.co/api/models?author=litert-community&sort=lastModified&direction=-1&limit=100");
-                    HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                    conn.setRequestMethod("GET");
-                    conn.setConnectTimeout(15000);
-                    conn.setReadTimeout(20000);
-                    int code = conn.getResponseCode();
-
-                    if (code == 200) {
-                        BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
-                        StringBuilder sb = new StringBuilder();
-                        String line;
-                        while ((line = reader.readLine()) != null) sb.append(line);
-                        reader.close();
-
-                        jsonResponse = sb.toString();
-                        writeFile(cacheFile, jsonResponse);
-                        usingCache = false;
-                        android.util.Log.d("NewDownloadActivity", "Successfully fetched and cached fresh data");
-                    } else {
-                        android.util.Log.w("NewDownloadActivity", "API returned code: " + code);
-                        // Try to fall back to any existing cache
-                        if (cacheFile.exists()) {
-                            jsonResponse = readFile(cacheFile);
-                            usingCache = true;
-                            android.util.Log.d("NewDownloadActivity", "Falling back to expired cache due to API error");
-                        }
-                    }
-                } catch (Exception networkError) {
-                    android.util.Log.e("NewDownloadActivity", "Network error, trying cache fallback", networkError);
-                    // Network error - try to use any existing cache
-                    if (cacheFile.exists()) {
-                        jsonResponse = readFile(cacheFile);
-                        usingCache = true;
-                        android.util.Log.d("NewDownloadActivity", "Using cache due to network error");
-                    }
-                }
-            }
-
-            // If we still don't have data, try processed cache as last resort
-            if (jsonResponse == null || jsonResponse.isEmpty()) {
-                List<ModelEntry> cachedModels = loadProcessedModelsFromCache();
-                if (!cachedModels.isEmpty()) {
-                    android.util.Log.d("NewDownloadActivity", "Using processed cache as last resort");
-                    runOnUiThread(() -> {
-                        allModels.clear();
-                        allModels.addAll(cachedModels);
-                        String q = searchEditText != null && searchEditText.getEditText() != null && searchEditText.getEditText().getText() != null ? searchEditText.getEditText().getText().toString() : "";
-                        filterModels(q);
-                        if (loadingModelsProgression != null) loadingModelsProgression.setVisibility(View.GONE);
-                    });
-                    return;
-                }
-
-                // No data available at all
+            List<ModelEntry> fetched = fetchLatestModelsFromNetwork();
+            if (fetched.isEmpty()) {
+                boolean finalDisplayedLocalData = displayedLocalData;
                 runOnUiThread(() -> {
-                    if (loadingModelsProgression != null) loadingModelsProgression.setVisibility(View.GONE);
-                    Toast.makeText(NewDownloadActivity.this, "Unable to load models. Please check your internet connection.", Toast.LENGTH_LONG).show();
+                    if (!finalDisplayedLocalData) {
+                        Toast.makeText(NewDownloadActivity.this, "Unable to reach model catalog. Showing local content.", Toast.LENGTH_LONG).show();
+                    }
+                    if (loadingModelsProgression != null) {
+                        loadingModelsProgression.setVisibility(View.GONE);
+                    }
                 });
                 return;
             }
 
-            // Process the JSON response for LiteRT models
-            org.json.JSONArray arr = new org.json.JSONArray(jsonResponse);
-            List<ModelEntry> fetched = new ArrayList<>();
-            for (int i = 0; i < arr.length(); i++) {
-                org.json.JSONObject o = arr.optJSONObject(i);
-                if (o == null) continue;
-                String id = o.optString("modelId", o.optString("id", null));
-                if (id == null || !id.startsWith("litert-community/")) continue;
-                ModelEntry entry = new ModelEntry();
-                entry.name = id.substring(id.indexOf('/') + 1);
-                entry.repoId = id;
-                entry.files = fetchModelFiles(id);
-                fetched.add(entry);
+            String canonicalFresh = serializeModels(fetched, true);
+            boolean hasChanges = canonicalCached == null || canonicalFresh == null || !canonicalFresh.equals(canonicalCached);
+
+            if (!hasChanges) {
+                android.util.Log.d("NewDownloadActivity", "Remote catalog matches cached data, skipping update");
+                if (!displayedLocalData) {
+                    showModelsOnUi(fetched, true);
+                } else if (loadingModelsProgression != null) {
+                    runOnUiThread(() -> loadingModelsProgression.setVisibility(View.GONE));
+                }
+                return;
             }
 
-            // Now also fetch GGUF models
-            List<ModelEntry> ggufModels = fetchGGUFModels();
-            fetched.addAll(ggufModels);
-
-            final boolean finalUsingCache = usingCache;
-            final boolean finalIsInitialLoad = isInitialLoad;
-            runOnUiThread(() -> {
-                allModels.clear();
-                allModels.addAll(fetched);
-
-                // Save processed models to cache for offline use
-                saveProcessedModelsToCache(fetched);
-
-                String q = searchEditText != null && searchEditText.getEditText() != null && searchEditText.getEditText().getText() != null ? searchEditText.getEditText().getText().toString() : "";
-                filterModels(q);
-                if (loadingModelsProgression != null) loadingModelsProgression.setVisibility(View.GONE);
-
-                // Progress loader hidden automatically by filterModels completion
-            });
+            saveProcessedModelsToCache(fetched);
+            showModelsOnUi(fetched, true);
+            runOnUiThread(() -> Toast.makeText(NewDownloadActivity.this, "Model catalog updated", Toast.LENGTH_SHORT).show());
         } catch (Exception e) {
-            android.util.Log.e("NewDownloadActivity", "Error in loadRemoteModels", e);
-            // Final fallback to processed cache
-            List<ModelEntry> cachedModels = loadProcessedModelsFromCache();
-            if (!cachedModels.isEmpty()) {
-                runOnUiThread(() -> {
-                    allModels.clear();
-                    allModels.addAll(cachedModels);
-                    String q = searchEditText != null && searchEditText.getEditText() != null && searchEditText.getEditText().getText() != null ? searchEditText.getEditText().getText().toString() : "";
-                    filterModels(q);
-                    if (loadingModelsProgression != null) loadingModelsProgression.setVisibility(View.GONE);
-                });
+            android.util.Log.e("NewDownloadActivity", "Error refreshing models", e);
+            if (!displayedLocalData) {
+                List<ModelEntry> fallback = loadDownloadedModelsOnly();
+                applyOfflineNamingFromCache(fallback, cachedModels.isEmpty() ? null : cachedModels);
+                if (!fallback.isEmpty()) {
+                    showModelsOnUi(fallback, true);
+                } else {
+                    runOnUiThread(() -> {
+                        if (loadingModelsProgression != null) {
+                            loadingModelsProgression.setVisibility(View.GONE);
+                        }
+                        Toast.makeText(NewDownloadActivity.this, "Failed to load models. Please try again later.", Toast.LENGTH_LONG).show();
+                    });
+                }
             } else {
                 runOnUiThread(() -> {
-                    if (loadingModelsProgression != null) loadingModelsProgression.setVisibility(View.GONE);
-                    Toast.makeText(NewDownloadActivity.this, "Failed to load models. Please try again later.", Toast.LENGTH_LONG).show();
+                    if (loadingModelsProgression != null) {
+                        loadingModelsProgression.setVisibility(View.GONE);
+                    }
                 });
             }
         }
     }
 
+    private List<ModelEntry> fetchLatestModelsFromNetwork() {
+        List<ModelEntry> fetched = new ArrayList<>();
+        File cacheFile = getCacheFile("litert_models.json");
+        String cachedResponse = cacheFile.exists() ? readFile(cacheFile) : null;
+        String jsonResponse = null;
+
+        if (isNetworkAvailable()) {
+            try {
+                URL url = new URL("https://huggingface.co/api/models?author=litert-community&sort=lastModified&direction=-1&limit=100");
+                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("GET");
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(20000);
+                int code = conn.getResponseCode();
+
+                if (code == 200) {
+                    BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                    StringBuilder sb = new StringBuilder();
+                    String line;
+                    while ((line = reader.readLine()) != null) sb.append(line);
+                    reader.close();
+                    jsonResponse = sb.toString();
+                    writeFile(cacheFile, jsonResponse);
+                    android.util.Log.d("NewDownloadActivity", "Fetched LiteRT catalog from network");
+                } else {
+                    android.util.Log.w("NewDownloadActivity", "LiteRT API returned code: " + code);
+                }
+            } catch (Exception networkError) {
+                android.util.Log.e("NewDownloadActivity", "LiteRT network fetch failed", networkError);
+            }
+        }
+
+        if (jsonResponse == null || jsonResponse.isEmpty()) {
+            jsonResponse = cachedResponse;
+        }
+
+        if (jsonResponse != null && !jsonResponse.isEmpty()) {
+            try {
+                org.json.JSONArray arr = new org.json.JSONArray(jsonResponse);
+                for (int i = 0; i < arr.length(); i++) {
+                    org.json.JSONObject o = arr.optJSONObject(i);
+                    if (o == null) continue;
+                    String id = o.optString("modelId", o.optString("id", null));
+                    if (id == null || !id.startsWith("litert-community/")) continue;
+                    ModelEntry entry = new ModelEntry();
+                    entry.name = id.substring(id.indexOf('/') + 1);
+                    entry.repoId = id;
+                    entry.files = fetchModelFiles(id, true);
+                    fetched.add(entry);
+                }
+            } catch (Exception parseError) {
+                android.util.Log.e("NewDownloadActivity", "Error parsing LiteRT catalog", parseError);
+            }
+        }
+
+        List<ModelEntry> ggufModels = fetchGGUFModels(true);
+        if (ggufModels != null && !ggufModels.isEmpty()) {
+            fetched.addAll(ggufModels);
+        }
+
+        return fetched;
+    }
+
     private List<FileEntry> fetchModelFiles(String repoId) {
+        return fetchModelFiles(repoId, false);
+    }
+
+    private List<FileEntry> fetchModelFiles(String repoId, boolean forceNetworkRefresh) {
         try {
             File cacheFile = getCacheFile(repoId.replace("/", "_") + ".json");
             String jsonResponse = null;
 
-            // Check cache first
-            if (cacheFile.exists() &&
-                    (System.currentTimeMillis() - cacheFile.lastModified()) < CACHE_MAX_AGE) {
+            if (forceNetworkRefresh) {
+                jsonResponse = fetchRepoMetadata(repoId, cacheFile);
+            }
+
+            if ((jsonResponse == null || jsonResponse.isEmpty()) && cacheFile.exists()) {
                 jsonResponse = readFile(cacheFile);
                 android.util.Log.d("NewDownloadActivity", "Using cached files for repo: " + repoId);
             }
 
-            // Try to fetch fresh data if no valid cache and network is available
-            if ((jsonResponse == null || jsonResponse.isEmpty()) && isNetworkAvailable()) {
-                try {
-                    android.util.Log.d("NewDownloadActivity", "Fetching files for repo: " + repoId);
-                    URL url = new URL("https://huggingface.co/api/models/" + repoId);
-                    HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                    conn.setRequestMethod("GET");
-                    conn.setConnectTimeout(15000);
-                    conn.setReadTimeout(20000);
-                    int code = conn.getResponseCode();
-
-                    if (code == 200) {
-                        BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
-                        StringBuilder sb = new StringBuilder();
-                        String line;
-                        while ((line = reader.readLine()) != null) sb.append(line);
-                        reader.close();
-
-                        jsonResponse = sb.toString();
-                        writeFile(cacheFile, jsonResponse);
-                        android.util.Log.d("NewDownloadActivity", "Successfully fetched and cached files for: " + repoId);
-                    } else {
-                        android.util.Log.w("NewDownloadActivity", "API returned code " + code + " for repo: " + repoId);
-                        // Try to use any existing cache even if expired
-                        if (cacheFile.exists()) {
-                            jsonResponse = readFile(cacheFile);
-                            android.util.Log.d("NewDownloadActivity", "Using expired cache for repo: " + repoId);
-                        }
-                    }
-                } catch (Exception networkError) {
-                    android.util.Log.e("NewDownloadActivity", "Network error fetching files for " + repoId, networkError);
-                    // Try to use any existing cache
-                    if (cacheFile.exists()) {
-                        jsonResponse = readFile(cacheFile);
-                        android.util.Log.d("NewDownloadActivity", "Using cache due to network error for: " + repoId);
-                    }
-                }
-            } else if ((jsonResponse == null || jsonResponse.isEmpty()) && cacheFile.exists()) {
-                // No network but cache exists - use it even if expired
-                jsonResponse = readFile(cacheFile);
-                android.util.Log.d("NewDownloadActivity", "Using cache (offline) for repo: " + repoId);
+            if ((jsonResponse == null || jsonResponse.isEmpty()) && !forceNetworkRefresh) {
+                jsonResponse = fetchRepoMetadata(repoId, cacheFile);
             }
 
-            // Process the response if we have any data
-            if (jsonResponse != null && !jsonResponse.isEmpty()) {
-                org.json.JSONObject obj = new org.json.JSONObject(jsonResponse);
-                org.json.JSONArray siblings = obj.optJSONArray("siblings");
-                List<FileEntry> files = new ArrayList<>();
-                if (siblings != null) {
-                    for (int i = 0; i < siblings.length(); i++) {
-                        org.json.JSONObject s = siblings.optJSONObject(i);
-                        if (s == null) continue;
-                        String filename = s.optString("rfilename", null);
-                        if (filename == null) continue;
-                        if (filename.endsWith(".task")) {
-                            FileEntry fe = new FileEntry();
-                            fe.displayName = filename;
-                            fe.downloadUrl = "https://huggingface.co/" + repoId + "/resolve/main/" + filename;
-                            org.json.JSONObject tagData = generateModelTag(filename);
-                            fe.tags = tagData.optString("tag", "unknown");
-                            fe.context = tagData.optInt("context", 0);
-                            fe.description = tagData.optString("description", "No description");
-                            files.add(fe);
-                        }
-                    }
-                }
-                return files;
-            } else {
+            if (jsonResponse == null || jsonResponse.isEmpty()) {
                 android.util.Log.w("NewDownloadActivity", "No data available for repo: " + repoId);
                 return new ArrayList<>();
             }
+
+            org.json.JSONObject obj = new org.json.JSONObject(jsonResponse);
+            org.json.JSONArray siblings = obj.optJSONArray("siblings");
+            List<FileEntry> files = new ArrayList<>();
+            if (siblings != null) {
+                for (int i = 0; i < siblings.length(); i++) {
+                    org.json.JSONObject s = siblings.optJSONObject(i);
+                    if (s == null) continue;
+                    String filename = s.optString("rfilename", null);
+                    if (filename == null) continue;
+                    if (filename.endsWith(".task")) {
+                        FileEntry fe = new FileEntry();
+                        fe.displayName = filename;
+                        fe.downloadUrl = "https://huggingface.co/" + repoId + "/resolve/main/" + filename;
+                        org.json.JSONObject tagData = generateModelTag(filename);
+                        fe.tags = tagData.optString("tag", "unknown");
+                        fe.context = tagData.optInt("context", 0);
+                        fe.description = tagData.optString("description", "No description");
+                        files.add(fe);
+                    }
+                }
+            }
+            return files;
         } catch (Exception e) {
             android.util.Log.e("NewDownloadActivity", "Error fetching model files for " + repoId, e);
             return new ArrayList<>();
         }
     }
 
+    private String fetchRepoMetadata(String repoId, File cacheFile) {
+        if (!isNetworkAvailable()) {
+            return null;
+        }
+        try {
+            android.util.Log.d("NewDownloadActivity", "Fetching files for repo: " + repoId);
+            URL url = new URL("https://huggingface.co/api/models/" + repoId);
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(20000);
+            int code = conn.getResponseCode();
+
+            if (code == 200) {
+                BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) sb.append(line);
+                reader.close();
+
+                String jsonResponse = sb.toString();
+                writeFile(cacheFile, jsonResponse);
+                android.util.Log.d("NewDownloadActivity", "Successfully fetched and cached files for: " + repoId);
+                return jsonResponse;
+            } else {
+                android.util.Log.w("NewDownloadActivity", "API returned code " + code + " for repo: " + repoId);
+            }
+        } catch (Exception networkError) {
+            android.util.Log.e("NewDownloadActivity", "Network error fetching files for " + repoId, networkError);
+        }
+        return null;
+    }
+
     private List<ModelEntry> fetchGGUFModels() {
+        return fetchGGUFModels(false);
+    }
+
+    private List<ModelEntry> fetchGGUFModels(boolean forceNetworkRefresh) {
         List<ModelEntry> ggufModels = new ArrayList<>();
         try {
             File ggufCacheFile = getCacheFile("gguf_models.json");
             String jsonResponse = null;
 
-            // Check cache first
-            if (ggufCacheFile.exists() &&
-                    (System.currentTimeMillis() - ggufCacheFile.lastModified()) < CACHE_MAX_AGE) {
+            if (forceNetworkRefresh) {
+                jsonResponse = fetchGgufCatalog(ggufCacheFile);
+            }
+
+            if ((jsonResponse == null || jsonResponse.isEmpty()) && ggufCacheFile.exists()) {
                 jsonResponse = readFile(ggufCacheFile);
                 android.util.Log.d("NewDownloadActivity", "Using cached GGUF models");
             }
 
-            // Try to fetch fresh GGUF data if no valid cache and network is available
-            if ((jsonResponse == null || jsonResponse.isEmpty()) && isNetworkAvailable()) {
-                try {
-                    android.util.Log.d("NewDownloadActivity", "Fetching GGUF models from API");
-                    // Search for GGUF files with popular model types
-                    URL url = new URL("https://huggingface.co/api/models?search=gguf&sort=downloads&direction=-1&limit=50&filter=gguf");
-                    HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                    conn.setRequestMethod("GET");
-                    conn.setConnectTimeout(15000);
-                    conn.setReadTimeout(30000);
-                    int code = conn.getResponseCode();
-
-                    if (code == 200) {
-                        BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
-                        StringBuilder sb = new StringBuilder();
-                        String line;
-                        while ((line = reader.readLine()) != null) sb.append(line);
-                        reader.close();
-
-                        jsonResponse = sb.toString();
-                        writeFile(ggufCacheFile, jsonResponse);
-                        android.util.Log.d("NewDownloadActivity", "Successfully fetched and cached GGUF models");
-                    } else {
-                        android.util.Log.w("NewDownloadActivity", "GGUF API returned code: " + code);
-                        // Try to fall back to any existing cache
-                        if (ggufCacheFile.exists()) {
-                            jsonResponse = readFile(ggufCacheFile);
-                            android.util.Log.d("NewDownloadActivity", "Falling back to expired GGUF cache");
-                        }
-                    }
-                } catch (Exception networkError) {
-                    android.util.Log.e("NewDownloadActivity", "Network error fetching GGUF models", networkError);
-                    // Try to use any existing cache
-                    if (ggufCacheFile.exists()) {
-                        jsonResponse = readFile(ggufCacheFile);
-                        android.util.Log.d("NewDownloadActivity", "Using GGUF cache due to network error");
-                    }
-                }
-            } else if ((jsonResponse == null || jsonResponse.isEmpty()) && ggufCacheFile.exists()) {
-                // No network but cache exists - use it even if expired
-                jsonResponse = readFile(ggufCacheFile);
-                android.util.Log.d("NewDownloadActivity", "Using GGUF cache (offline)");
+            if ((jsonResponse == null || jsonResponse.isEmpty()) && !forceNetworkRefresh) {
+                jsonResponse = fetchGgufCatalog(ggufCacheFile);
             }
 
-            // Process the response if we have any data
-            if (jsonResponse != null && !jsonResponse.isEmpty()) {
-                org.json.JSONArray arr = new org.json.JSONArray(jsonResponse);
-                for (int i = 0; i < arr.length(); i++) {
-                    org.json.JSONObject o = arr.optJSONObject(i);
-                    if (o == null) continue;
-                    
-                    String id = o.optString("modelId", o.optString("id", null));
-                    if (id == null) continue;
-                    
-                    // Filter out some unwanted models or those without GGUF files
-                    if (id.contains("dataset") || id.contains("space") || !hasGGUFFiles(id)) continue;
-                    
-                    ModelEntry entry = new ModelEntry();
-                    entry.name = id.contains("/") ? id.substring(id.lastIndexOf('/') + 1) : id;
-                    entry.repoId = id;
-                    entry.files = fetchGGUFFiles(id);
-                    
-                    // Only add if we found GGUF files
-                    if (entry.files != null && !entry.files.isEmpty()) {
-                        ggufModels.add(entry);
-                    }
-                }
-                android.util.Log.d("NewDownloadActivity", "Loaded " + ggufModels.size() + " GGUF models");
-                return ggufModels;
-            } else {
+            if (jsonResponse == null || jsonResponse.isEmpty()) {
                 android.util.Log.w("NewDownloadActivity", "No GGUF data available");
                 return ggufModels;
             }
+
+            org.json.JSONArray arr = new org.json.JSONArray(jsonResponse);
+            for (int i = 0; i < arr.length(); i++) {
+                org.json.JSONObject o = arr.optJSONObject(i);
+                if (o == null) continue;
+
+                String id = o.optString("modelId", o.optString("id", null));
+                if (id == null) continue;
+
+                if (id.contains("dataset") || id.contains("space") || !hasGGUFFiles(id)) continue;
+
+                ModelEntry entry = new ModelEntry();
+                entry.name = id.contains("/") ? id.substring(id.lastIndexOf('/') + 1) : id;
+                entry.repoId = id;
+                entry.files = fetchGGUFFiles(id, forceNetworkRefresh);
+
+                if (entry.files != null && !entry.files.isEmpty()) {
+                    ggufModels.add(entry);
+                }
+            }
+            android.util.Log.d("NewDownloadActivity", "Loaded " + ggufModels.size() + " GGUF models");
+            return ggufModels;
         } catch (Exception e) {
             android.util.Log.e("NewDownloadActivity", "Error fetching GGUF models", e);
             return ggufModels;
         }
+    }
+
+    private String fetchGgufCatalog(File cacheFile) {
+        if (!isNetworkAvailable()) {
+            return null;
+        }
+        try {
+            android.util.Log.d("NewDownloadActivity", "Fetching GGUF models from API");
+            URL url = new URL("https://huggingface.co/api/models?search=gguf&sort=downloads&direction=-1&limit=50&filter=gguf");
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(30000);
+            int code = conn.getResponseCode();
+
+            if (code == 200) {
+                BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) sb.append(line);
+                reader.close();
+
+                String jsonResponse = sb.toString();
+                writeFile(cacheFile, jsonResponse);
+                android.util.Log.d("NewDownloadActivity", "Successfully fetched and cached GGUF models");
+                return jsonResponse;
+            } else {
+                android.util.Log.w("NewDownloadActivity", "GGUF API returned code: " + code);
+            }
+        } catch (Exception networkError) {
+            android.util.Log.e("NewDownloadActivity", "Network error fetching GGUF models", networkError);
+        }
+        return null;
     }
 
     private boolean hasGGUFFiles(String repoId) {
@@ -1013,88 +996,54 @@ public class NewDownloadActivity extends AppCompatActivity {
     }
 
     private List<FileEntry> fetchGGUFFiles(String repoId) {
+        return fetchGGUFFiles(repoId, false);
+    }
+
+    private List<FileEntry> fetchGGUFFiles(String repoId, boolean forceNetworkRefresh) {
         try {
             File cacheFile = getCacheFile("gguf_" + repoId.replace("/", "_") + ".json");
             String jsonResponse = null;
 
-            // Check cache first
-            if (cacheFile.exists() &&
-                    (System.currentTimeMillis() - cacheFile.lastModified()) < CACHE_MAX_AGE) {
+            if (forceNetworkRefresh) {
+                jsonResponse = fetchRepoMetadata(repoId, cacheFile);
+            }
+
+            if ((jsonResponse == null || jsonResponse.isEmpty()) && cacheFile.exists()) {
                 jsonResponse = readFile(cacheFile);
                 android.util.Log.d("NewDownloadActivity", "Using cached GGUF files for repo: " + repoId);
             }
 
-            // Try to fetch fresh data if no valid cache and network is available
-            if ((jsonResponse == null || jsonResponse.isEmpty()) && isNetworkAvailable()) {
-                try {
-                    android.util.Log.d("NewDownloadActivity", "Fetching GGUF files for repo: " + repoId);
-                    URL url = new URL("https://huggingface.co/api/models/" + repoId);
-                    HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                    conn.setRequestMethod("GET");
-                    conn.setConnectTimeout(15000);
-                    conn.setReadTimeout(20000);
-                    int code = conn.getResponseCode();
-
-                    if (code == 200) {
-                        BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
-                        StringBuilder sb = new StringBuilder();
-                        String line;
-                        while ((line = reader.readLine()) != null) sb.append(line);
-                        reader.close();
-
-                        jsonResponse = sb.toString();
-                        writeFile(cacheFile, jsonResponse);
-                        android.util.Log.d("NewDownloadActivity", "Successfully fetched and cached GGUF files for: " + repoId);
-                    } else {
-                        android.util.Log.w("NewDownloadActivity", "GGUF API returned code " + code + " for repo: " + repoId);
-                        // Try to use any existing cache even if expired
-                        if (cacheFile.exists()) {
-                            jsonResponse = readFile(cacheFile);
-                            android.util.Log.d("NewDownloadActivity", "Using expired GGUF cache for repo: " + repoId);
-                        }
-                    }
-                } catch (Exception networkError) {
-                    android.util.Log.e("NewDownloadActivity", "Network error fetching GGUF files for " + repoId, networkError);
-                    // Try to use any existing cache
-                    if (cacheFile.exists()) {
-                        jsonResponse = readFile(cacheFile);
-                        android.util.Log.d("NewDownloadActivity", "Using GGUF cache due to network error for: " + repoId);
-                    }
-                }
-            } else if ((jsonResponse == null || jsonResponse.isEmpty()) && cacheFile.exists()) {
-                // No network but cache exists - use it even if expired
-                jsonResponse = readFile(cacheFile);
-                android.util.Log.d("NewDownloadActivity", "Using GGUF cache (offline) for repo: " + repoId);
+            if ((jsonResponse == null || jsonResponse.isEmpty()) && !forceNetworkRefresh) {
+                jsonResponse = fetchRepoMetadata(repoId, cacheFile);
             }
 
-            // Process the response if we have any data
-            if (jsonResponse != null && !jsonResponse.isEmpty()) {
-                org.json.JSONObject obj = new org.json.JSONObject(jsonResponse);
-                org.json.JSONArray siblings = obj.optJSONArray("siblings");
-                List<FileEntry> files = new ArrayList<>();
-                if (siblings != null) {
-                    for (int i = 0; i < siblings.length(); i++) {
-                        org.json.JSONObject s = siblings.optJSONObject(i);
-                        if (s == null) continue;
-                        String filename = s.optString("rfilename", null);
-                        if (filename == null) continue;
-                        if (filename.endsWith(".gguf")) {
-                            FileEntry fe = new FileEntry();
-                            fe.displayName = filename;
-                            fe.downloadUrl = "https://huggingface.co/" + repoId + "/resolve/main/" + filename;
-                            org.json.JSONObject tagData = generateGGUFModelTag(filename);
-                            fe.tags = tagData.optString("tag", "gguf");
-                            fe.context = tagData.optInt("context", 0);
-                            fe.description = tagData.optString("description", "GGUF model file");
-                            files.add(fe);
-                        }
-                    }
-                }
-                return files;
-            } else {
+            if (jsonResponse == null || jsonResponse.isEmpty()) {
                 android.util.Log.w("NewDownloadActivity", "No GGUF data available for repo: " + repoId);
                 return new ArrayList<>();
             }
+
+            org.json.JSONObject obj = new org.json.JSONObject(jsonResponse);
+            org.json.JSONArray siblings = obj.optJSONArray("siblings");
+            List<FileEntry> files = new ArrayList<>();
+            if (siblings != null) {
+                for (int i = 0; i < siblings.length(); i++) {
+                    org.json.JSONObject s = siblings.optJSONObject(i);
+                    if (s == null) continue;
+                    String filename = s.optString("rfilename", null);
+                    if (filename == null) continue;
+                    if (filename.endsWith(".gguf")) {
+                        FileEntry fe = new FileEntry();
+                        fe.displayName = filename;
+                        fe.downloadUrl = "https://huggingface.co/" + repoId + "/resolve/main/" + filename;
+                        org.json.JSONObject tagData = generateGGUFModelTag(filename);
+                        fe.tags = tagData.optString("tag", "gguf");
+                        fe.context = tagData.optInt("context", 0);
+                        fe.description = tagData.optString("description", "GGUF model file");
+                        files.add(fe);
+                    }
+                }
+            }
+            return files;
         } catch (Exception e) {
             android.util.Log.e("NewDownloadActivity", "Error fetching GGUF model files for " + repoId, e);
             return new ArrayList<>();
@@ -1104,13 +1053,13 @@ public class NewDownloadActivity extends AppCompatActivity {
     private void filterModels(String query) {
         String q = query == null ? "" : query.trim().toLowerCase();
         List<ModelEntry> result = new ArrayList<>();
-        
+
         for (ModelEntry m : allModels) {
             // Apply model type filter first
             if (!shouldIncludeModel(m)) {
                 continue;
             }
-            
+
             if (q.isEmpty()) {
                 ModelEntry copy = new ModelEntry();
                 copy.name = m.name;
@@ -1139,7 +1088,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                 }
             }
         }
-        
+
         modelsAdapter.updateData(result);
         modelsAdapter.expanded.clear();
         if (!q.isEmpty()) {
@@ -1152,15 +1101,15 @@ public class NewDownloadActivity extends AppCompatActivity {
         if (currentModelFilter == FILTER_ALL) {
             return true;
         }
-        
+
         if (model.files == null || model.files.isEmpty()) {
             return false;
         }
-        
+
         // Check what type of files this model has
         boolean hasLiteRTFiles = false;
         boolean hasGGUFFiles = false;
-        
+
         for (FileEntry file : model.files) {
             if (file.displayName != null) {
                 if (file.displayName.endsWith(".task")) {
@@ -1170,7 +1119,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                 }
             }
         }
-        
+
         switch (currentModelFilter) {
             case FILTER_LITERT_ONLY:
                 return hasLiteRTFiles;

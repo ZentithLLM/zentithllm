@@ -71,4 +71,15 @@
     <string name="test_model_string">Gemma3 1B IT seq128 Q8ekv4096</string>
     <string name="demo_progress_percentage">10%</string>
     <string name="instant_start_download_icon">⚡</string>
+    <string name="menu">Menu</string>
+    <string name="remove_image">Remove image</string>
+    <string name="recording_microphone">Recording microphone</string>
+    <string name="default_recording_time">0:00</string>
+    <string name="stop_recording">Stop recording</string>
+    <string name="add_attachments">Add attachments</string>
+    <string name="choose_image">Choose image</string>
+    <string name="record_audio">Record audio</string>
+    <string name="play_pause_audio">Play/Pause audio</string>
+    <string name="remove_audio">Remove audio</string>
+    <string name="default_playback_time">0:00 / 0:00</string>
 </resources>

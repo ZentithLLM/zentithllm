@@ -82,6 +82,55 @@
                             android:layout_height="wrap_content"
                             android:orientation="horizontal">
 
+                            <androidx.constraintlayout.widget.ConstraintLayout
+                                android:id="@+id/app_icon"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:visibility="visible">
+
+                                <com.google.android.material.loadingindicator.LoadingIndicator
+                                    android:id="@+id/icon_progress"
+                                    style="@style/Widget.Material3.LoadingIndicator"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    app:layout_constraintBottom_toBottomOf="parent"
+                                    app:layout_constraintEnd_toEndOf="parent"
+                                    app:layout_constraintStart_toStartOf="parent"
+                                    app:layout_constraintTop_toTopOf="parent" />
+
+                                <androidx.cardview.widget.CardView
+                                    android:id="@+id/icon_bg"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:background="@color/textarea_bg"
+                                    android:padding="10dp"
+                                    app:cardBackgroundColor="@android:color/transparent"
+                                    app:cardCornerRadius="20dp"
+                                    app:cardElevation="0dp"
+                                    app:cardMaxElevation="0dp"
+                                    app:layout_constraintBottom_toBottomOf="parent"
+                                    app:layout_constraintEnd_toEndOf="parent"
+                                    app:layout_constraintStart_toStartOf="parent"
+                                    app:layout_constraintTop_toTopOf="parent">
+
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:orientation="horizontal"
+                                        android:padding="10dp">
+
+                                        <ImageView
+                                            android:id="@+id/imageView13"
+                                            android:layout_width="20dp"
+                                            android:layout_height="20dp"
+                                            app:srcCompat="@drawable/youtube" />
+                                    </LinearLayout>
+
+                                </androidx.cardview.widget.CardView>
+
+
+                            </androidx.constraintlayout.widget.ConstraintLayout>
+
                             <TextView
                                 android:id="@+id/airesponse"
                                 android:layout_width="0dp"
@@ -103,6 +152,14 @@
                                 android:layout_marginStart="8dp"
                                 android:visibility="visible" />
                         </LinearLayout>
+
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/list_recyclerview"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:padding="10dp"
+                            android:visibility="gone"
+                            tools:listitem="@layout/youtube_api_response" />
 
                         <TextView
                             android:id="@+id/aiDisclaimer"

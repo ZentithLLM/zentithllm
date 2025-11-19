@@ -1,5 +1,7 @@
 package in.nishantapps.zentithllmai.models;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -51,9 +53,25 @@ public class Message {
     /** The last animated text displayed (for incremental rendering) */
     private String lastAnimatedText;
 
+    /** YouTube videos associated with this message (if any) */
+    private List<YouTubeVideo> youtubeVideos;
+
+    /** YouTube search keyword (if this is a YouTube search result) */
+    private String youtubeSearchKeyword;
+
+    /** Whether this message is currently loading YouTube results */
+    private boolean loadingYouTubeResults;
+
+    /** Optional image attachment URI (string form) for user messages */
+    private String imageUri;
+
     /** Default constructor assigns unique ID */
     public Message() {
         this.id = ID_GENERATOR.getAndIncrement();
+        this.youtubeVideos = new ArrayList<>();
+        this.youtubeSearchKeyword = null;
+        this.loadingYouTubeResults = false;
+        this.imageUri = null;
     }
 
     /** Constructor with text and role */
@@ -71,6 +89,10 @@ public class Message {
         this.isDone = false;
         this.animationComplete = false;
         this.lastAnimatedText = "";
+        this.youtubeVideos = new ArrayList<>();
+        this.youtubeSearchKeyword = null;
+        this.loadingYouTubeResults = false;
+        this.imageUri = null;
     }
 
     // ======= GETTERS =======
@@ -87,6 +109,10 @@ public class Message {
     public boolean isDone() { return isDone; }
     public boolean isAnimationComplete() { return animationComplete; }
     public String getLastAnimatedText() { return lastAnimatedText; }
+    public List<YouTubeVideo> getYoutubeVideos() { return youtubeVideos; }
+    public String getYoutubeSearchKeyword() { return youtubeSearchKeyword; }
+    public boolean isLoadingYouTubeResults() { return loadingYouTubeResults; }
+    public String getImageUri() { return imageUri; }
 
     // ======= SETTERS =======
     public void setText(String text) { this.text = text; }
@@ -100,4 +126,8 @@ public class Message {
     public void setDone(boolean done) { this.isDone = done; }
     public void setAnimationComplete(boolean animationComplete) { this.animationComplete = animationComplete; }
     public void setLastAnimatedText(String lastAnimatedText) { this.lastAnimatedText = lastAnimatedText; }
+    public void setYoutubeVideos(List<YouTubeVideo> youtubeVideos) { this.youtubeVideos = youtubeVideos; }
+    public void setYoutubeSearchKeyword(String youtubeSearchKeyword) { this.youtubeSearchKeyword = youtubeSearchKeyword; }
+    public void setLoadingYouTubeResults(boolean loadingYouTubeResults) { this.loadingYouTubeResults = loadingYouTubeResults; }
+    public void setImageUri(String imageUri) { this.imageUri = imageUri; }
 }

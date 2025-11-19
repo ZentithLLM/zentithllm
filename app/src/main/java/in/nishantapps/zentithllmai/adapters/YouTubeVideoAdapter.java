@@ -27,10 +27,15 @@ public class YouTubeVideoAdapter extends RecyclerView.Adapter<YouTubeVideoAdapte
 
     private Context context;
     private List<YouTubeVideo> videos;
+    private boolean enableAnimations = true;
 
     public YouTubeVideoAdapter(Context context, List<YouTubeVideo> videos) {
         this.context = context;
         this.videos = videos;
+    }
+
+    public void setEnableAnimations(boolean enable) {
+        this.enableAnimations = enable;
     }
 
     @NonNull
@@ -61,6 +66,15 @@ public class YouTubeVideoAdapter extends RecyclerView.Adapter<YouTubeVideoAdapte
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(video.getUrl()));
             context.startActivity(intent);
         });
+        
+        // Initially hide items for animation
+        if (enableAnimations) {
+            holder.itemView.setAlpha(0f);
+            holder.itemView.setVisibility(View.INVISIBLE);
+        } else {
+            holder.itemView.setAlpha(1f);
+            holder.itemView.setVisibility(View.VISIBLE);
+        }
     }
 
     @Override
@@ -76,9 +90,9 @@ public class YouTubeVideoAdapter extends RecyclerView.Adapter<YouTubeVideoAdapte
 
         VideoViewHolder(@NonNull View itemView) {
             super(itemView);
-            thumbnail = itemView.findViewById(R.id.youtube_tumbnail);
-            title = itemView.findViewById(R.id.youtube_title);
-            author = itemView.findViewById(R.id.youtube_author);
+            thumbnail = itemView.findViewById(R.id.youtube_banner);
+            title = itemView.findViewById(R.id.youtube_author);
+            author = itemView.findViewById(R.id.textView19);
             duration = itemView.findViewById(R.id.youtube_duration);
         }
     }

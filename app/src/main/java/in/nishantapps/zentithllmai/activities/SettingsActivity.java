@@ -39,8 +39,8 @@ public class SettingsActivity extends AppCompatActivity {
         // Initialize theme manager
         themeManager = ThemeManager.getInstance(this);
         
-        // Apply current theme
-        themeManager.applyTheme(this);
+        // Apply current theme - TEMPORARILY DISABLED
+        // themeManager.applyTheme(this);
         
         // Setup UI
         setupViews();
@@ -95,8 +95,8 @@ public class SettingsActivity extends AppCompatActivity {
         super.onActivityResult(requestCode, resultCode, data);
         
         if (requestCode == THEME_SELECTOR_REQUEST_CODE && resultCode == RESULT_OK) {
-            // Theme was changed, update the UI
-            themeManager.applyTheme(this);
+            // Theme was changed, update the UI - TEMPORARILY DISABLED
+            // themeManager.applyTheme(this);
             updateCurrentThemeText();
             Toast.makeText(this, "Theme applied!", Toast.LENGTH_SHORT).show();
         }
@@ -105,8 +105,8 @@ public class SettingsActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Reapply theme in case it was changed elsewhere
-        themeManager.applyTheme(this);
+        // Reapply theme in case it was changed elsewhere - TEMPORARILY DISABLED
+        // themeManager.applyTheme(this);
         updateCurrentThemeText();
     }
 }

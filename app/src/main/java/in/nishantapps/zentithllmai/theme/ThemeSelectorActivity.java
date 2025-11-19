@@ -38,16 +38,16 @@ public class ThemeSelectorActivity extends AppCompatActivity implements ThemeAda
         // Initialize ThemeManager
         themeManager = ThemeManager.getInstance(this);
         
-        // Apply current theme to this activity
-        themeManager.applyTheme(this);
+        // Apply current theme to this activity - TEMPORARILY DISABLED
+        // themeManager.applyTheme(this);
         
         initViews();
         setupToolbar();
         setupRecyclerViews();
         setupUpgradeCard();
 
-        // Apply theme to all UI components
-        applyThemeToUI();
+        // Apply theme to all UI components - TEMPORARILY DISABLED
+        // applyThemeToUI();
     }
     
     private void initViews() {
@@ -144,11 +144,11 @@ public class ThemeSelectorActivity extends AppCompatActivity implements ThemeAda
     
     @Override
     public void onThemeSelected(String themeKey, Theme theme) {
-        // Apply the selected theme
-        themeManager.applyTheme(this, themeKey);
+        // Apply the selected theme - TEMPORARILY DISABLED
+        // themeManager.applyTheme(this, themeKey);
         
         // Show confirmation
-        Toast.makeText(this, "Applied " + theme.getName() + " theme", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Theme functionality temporarily disabled", Toast.LENGTH_SHORT).show();
         
         // Finish activity and return to previous screen with new theme
         setResult(RESULT_OK);
@@ -268,7 +268,7 @@ public class ThemeSelectorActivity extends AppCompatActivity implements ThemeAda
     @Override
     protected void onResume() {
         super.onResume();
-        // Reapply theme in case it was changed elsewhere
-        themeManager.applyTheme(this);
+        // Reapply theme in case it was changed elsewhere - TEMPORARILY DISABLED
+        // themeManager.applyTheme(this);
     }
 }

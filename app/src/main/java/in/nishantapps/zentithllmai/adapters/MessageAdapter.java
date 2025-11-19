@@ -7,6 +7,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -14,6 +15,9 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.cardview.widget.CardView;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.recyclerview.widget.LinearLayoutManager;
+
+import com.google.android.material.loadingindicator.LoadingIndicator;
 
 import java.util.List;
 import java.util.regex.Matcher;
@@ -24,6 +28,8 @@ import in.nishantapps.zentithllmai.activities.MainActivity;
 import in.nishantapps.zentithllmai.extras.ResponseOptionsBottomSheet;
 import in.nishantapps.zentithllmai.models.Message;
 import in.nishantapps.zentithllmai.theme.ThemeManager;
+import in.nishantapps.zentithllmai.models.YouTubeVideo;
+import in.nishantapps.zentithllmai.adapters.YouTubeVideoAdapter;
 import in.nishantapps.zentithllmai.utils.LanguageUtils;
 import io.noties.markwon.Markwon;
 import pl.droidsonroids.gif.GifImageView;
@@ -97,6 +103,19 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 ((UserViewHolder) holder).usermessage.setMaxWidth(maxWidth);
             });
             ((UserViewHolder) holder).usermessage.setText(msg.getText());
+            // Handle image attachment
+            UserViewHolder uvh = (UserViewHolder) holder;
+            if (msg.getImageUri() != null && !msg.getImageUri().isEmpty()) {
+                try {
+                    uvh.userAttachments.setVisibility(View.VISIBLE);
+                    uvh.userAttachmentImage.setImageURI(android.net.Uri.parse(msg.getImageUri()));
+                } catch (Exception e) {
+                    Log.e("MessageAdapter", "Failed to load image uri: " + msg.getImageUri(), e);
+                    uvh.userAttachments.setVisibility(View.GONE);
+                }
+            } else {
+                uvh.userAttachments.setVisibility(View.GONE);
+            }
 
         } else if (holder instanceof AIViewHolder) {
             AIViewHolder aiHolder = (AIViewHolder) holder;
@@ -104,12 +123,17 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     context,
                     "chat_screen[0].response[0].response_caution_text"
             );
-            if(cautionText != null && !cautionText.isEmpty()) aiHolder.aiDisclaimer.setText(cautionText);
-            boolean isInitialLoading = msg.getText().isEmpty() && msg.getThinkingText().isEmpty();
-            boolean hasThinkingText = !msg.getThinkingText().isEmpty();
-            boolean hasMainText = !msg.getText().isEmpty();
-            boolean isResponseComplete = msg.getResponseTime() > 0;
-            aiHolder.dotAnimation.setVisibility(isInitialLoading ? View.VISIBLE : View.GONE);
+        if(cautionText != null && !cautionText.isEmpty()) aiHolder.aiDisclaimer.setText(cautionText);
+
+        boolean hasYouTubeVideos = msg.getYoutubeVideos() != null && !msg.getYoutubeVideos().isEmpty();
+        boolean isLoadingYouTube = msg.isLoadingYouTubeResults();
+        boolean isInitialLoading = msg.getText().isEmpty() && msg.getThinkingText().isEmpty()
+            && !isLoadingYouTube && !hasYouTubeVideos;
+        boolean hasThinkingText = !msg.getThinkingText().isEmpty();
+        boolean hasMainText = !msg.getText().isEmpty();
+        boolean isResponseComplete = msg.getResponseTime() > 0;
+
+        aiHolder.dotAnimation.setVisibility((isInitialLoading || isLoadingYouTube) ? View.VISIBLE : View.GONE);
             if (!isInitialLoading && hasThinkingText) { // Show thinking text only if not in initial loading
                 aiHolder.thinkingText.setText(msg.getThinkingText());
                 aiHolder.thinkingText.setVisibility(View.VISIBLE);
@@ -118,10 +142,60 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             }
 
             // Manage main response container and its contents
-            if (hasMainText) {
+            if (hasMainText || isLoadingYouTube || hasYouTubeVideos) {
                 aiHolder.responseContainer.setVisibility(View.VISIBLE);
-                aiHolder.textAI.setVisibility(View.VISIBLE);
-                markwon.setMarkdown(aiHolder.textAI, msg.getText());
+
+                if (hasYouTubeVideos) {
+                    // Show app icon layout for YouTube results
+                    aiHolder.appIconLayout.setVisibility(View.VISIBLE);
+                    aiHolder.textAI.setVisibility(View.VISIBLE);
+                    aiHolder.youtubeRecyclerView.setVisibility(View.VISIBLE);
+                    
+                    // Hide loading indicator and set background color when results are shown
+                    if (aiHolder.iconProgress != null) {
+                        aiHolder.iconProgress.setVisibility(View.GONE);
+                    }
+                    if (aiHolder.iconBg != null) {
+                        aiHolder.iconBg.setCardBackgroundColor(context.getResources().getColor(R.color.textarea_bg));
+                    }
+
+                    String keyword = msg.getYoutubeSearchKeyword();
+                    String headerText = msg.getText().isEmpty() ? "" : msg.getText();
+                    if (!headerText.isEmpty()) {
+                        markwon.setMarkdown(aiHolder.textAI, headerText);
+                        aiHolder.textAI.setAlpha(1f);
+                    } else {
+                        aiHolder.textAI.setText("");
+                        aiHolder.textAI.setAlpha(0f);
+                    }
+
+                    aiHolder.youtubeRecyclerView.setLayoutManager(new LinearLayoutManager(context));
+                    YouTubeVideoAdapter youtubeAdapter = new YouTubeVideoAdapter(context, msg.getYoutubeVideos());
+                    youtubeAdapter.setEnableAnimations(true);
+                    aiHolder.youtubeRecyclerView.setAdapter(youtubeAdapter);
+                    
+                    // Trigger animation for YouTube items
+                    aiHolder.youtubeRecyclerView.post(() -> animateYouTubeItemsInRecyclerView(aiHolder.youtubeRecyclerView));
+                } else if (isLoadingYouTube) {
+                    // Show app icon layout while loading YouTube results
+                    aiHolder.appIconLayout.setVisibility(View.VISIBLE);
+                    aiHolder.textAI.setVisibility(View.GONE);
+                    aiHolder.youtubeRecyclerView.setVisibility(View.GONE);
+                    
+                    // Show loading indicator and keep background transparent while loading
+                    if (aiHolder.iconProgress != null) {
+                        aiHolder.iconProgress.setVisibility(View.VISIBLE);
+                    }
+                    if (aiHolder.iconBg != null) {
+                        aiHolder.iconBg.setCardBackgroundColor(android.graphics.Color.TRANSPARENT);
+                    }
+                } else {
+                    // Normal text response
+                    aiHolder.appIconLayout.setVisibility(View.GONE);
+                    aiHolder.textAI.setVisibility(View.VISIBLE);
+                    aiHolder.youtubeRecyclerView.setVisibility(View.GONE);
+                    markwon.setMarkdown(aiHolder.textAI, msg.getText());
+                }
 
                 aiHolder.textAI.setOnLongClickListener(v -> {
                     ResponseOptionsBottomSheet bottomSheet = ResponseOptionsBottomSheet.newInstance(msg.getText());
@@ -292,6 +366,10 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
      * Apply theme to user message ViewHolder
      */
     private void applyThemeToUserMessage(UserViewHolder holder) {
+        // Theme temporarily disabled
+        return;
+        
+        /*
         if (themeManager != null && themeManager.getCurrentTheme() != null) {
             try {
                 // Apply theme to user message text
@@ -312,12 +390,17 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 Log.e("MessageAdapter", "Error applying theme to user message", e);
             }
         }
+        */
     }
 
     /**
      * Apply theme to AI message ViewHolder
      */
     private void applyThemeToAIMessage(AIViewHolder holder) {
+        // Theme temporarily disabled
+        return;
+        
+        /*
         if (themeManager != null && themeManager.getCurrentTheme() != null) {
             try {
                 // Apply theme to AI response text
@@ -367,21 +450,63 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 Log.e("MessageAdapter", "Error applying theme to AI message", e);
             }
         }
+        */
     }
 
     /**
      * Refresh themes for all visible items
      */
     public void refreshThemes() {
+        // Theme temporarily disabled - just refresh data
         notifyDataSetChanged();
+    }
+
+    /**
+     * Animate YouTube items appearing one by one with fade-in animation
+     * @param messagePosition Position of the message containing YouTube items
+     */
+    public void animateYouTubeItemsAtPosition(int messagePosition) {
+        notifyItemChanged(messagePosition);
+    }
+
+    /**
+     * Animate YouTube items in a RecyclerView one by one with fade-in
+     */
+    private void animateYouTubeItemsInRecyclerView(RecyclerView recyclerView) {
+        if (recyclerView == null || recyclerView.getAdapter() == null) return;
+        
+        int itemCount = recyclerView.getAdapter().getItemCount();
+        android.os.Handler handler = new android.os.Handler();
+        
+        for (int i = 0; i < itemCount; i++) {
+            final int position = i;
+            final long delay = i * 150; // 150ms delay between each item
+            
+            handler.postDelayed(() -> {
+                RecyclerView.ViewHolder itemHolder = recyclerView.findViewHolderForAdapterPosition(position);
+                if (itemHolder != null) {
+                    View itemView = itemHolder.itemView;
+                    itemView.setAlpha(0f);
+                    itemView.setVisibility(View.VISIBLE);
+                    itemView.animate()
+                        .alpha(1f)
+                        .setDuration(300)
+                        .start();
+                }
+            }, delay);
+        }
     }
 
     static class UserViewHolder extends RecyclerView.ViewHolder {
         TextView usermessage;
+        CardView userAttachments;
+        ImageView userAttachmentImage;
 
         UserViewHolder(View itemView) {
             super(itemView);
             usermessage = itemView.findViewById(R.id.usermessage);
+            userAttachments = itemView.findViewById(R.id.user_attachments);
+            userAttachmentImage = itemView.findViewById(R.id.user_attachment_image);
         }
     }
 
@@ -399,6 +524,10 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         TextView decodeSpeed;
         TextView latency;
         TextView thinkingText;
+        RecyclerView youtubeRecyclerView;
+        androidx.constraintlayout.widget.ConstraintLayout appIconLayout;
+        LoadingIndicator iconProgress;
+        CardView iconBg;
 
         AIViewHolder(View itemView) {
             super(itemView);
@@ -416,6 +545,10 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             latency = itemView.findViewById(R.id.latency);
             thinkingText = itemView.findViewById(R.id.thinkingText);
             aiDisclaimer = itemView.findViewById(R.id.aiDisclaimer);
+            youtubeRecyclerView = itemView.findViewById(R.id.list_recyclerview);
+            appIconLayout = itemView.findViewById(R.id.app_icon);
+            iconProgress = itemView.findViewById(R.id.icon_progress);
+            iconBg = itemView.findViewById(R.id.icon_bg);
         }
     }
 }

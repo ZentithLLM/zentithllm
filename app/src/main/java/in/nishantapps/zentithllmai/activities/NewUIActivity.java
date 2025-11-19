@@ -8,9 +8,12 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.media.MediaPlayer;
+import android.media.MediaRecorder;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.support.annotation.NonNull;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -73,6 +76,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import android.content.SharedPreferences;
 import android.content.Context;
+import android.net.Uri;
 
 import android.speech.tts.TextToSpeech;
 
@@ -89,8 +93,14 @@ import in.nishantapps.zentithllmai.extras.TTSBottomSheet;
 import in.nishantapps.zentithllmai.extras.urlParser;
 import in.nishantapps.zentithllmai.extras.Llama;
 import in.nishantapps.zentithllmai.models.Message;
+import in.nishantapps.zentithllmai.models.YouTubeVideo;
 import in.nishantapps.zentithllmai.models.ChatItem;
 import in.nishantapps.zentithllmai.utils.LanguageUtils;
+import in.nishantapps.zentithllmai.managers.ModelManager;
+import in.nishantapps.zentithllmai.managers.InferenceHandler;
+import in.nishantapps.zentithllmai.managers.ChatManager;
+import in.nishantapps.zentithllmai.managers.CommandHandler;
+import in.nishantapps.zentithllmai.views.AudioWaveView;
 
 import com.nothing.ketchum.Glyph;
 import com.nothing.ketchum.GlyphException;
@@ -98,8 +108,17 @@ import com.nothing.ketchum.GlyphFrame;
 import com.nothing.ketchum.GlyphManager;
 
 import androidx.drawerlayout.widget.DrawerLayout;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 
 public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnInitListener, LanguageUtils.LanguageChangeListener {
+    
+    // Manager instances for clean separation of concerns
+    private ModelManager modelManager;
+    private InferenceHandler inferenceHandler;
+    private ChatManager chatManager;
+    private CommandHandler commandHandler;
+    
     private TextInputEditText prompt;
     private RecyclerView recyclerView;
     private LlmInference llmInference;
@@ -114,7 +133,44 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
     private LinearProgressIndicator downloadProgress;
     private LinearLayout statusBox, confirmBox;
     private ImageButton modelSlectButton;
-    ImageView bgImg, settings;
+    private String SYSTEM_INSTRUCTION = "You are ZenithLLM, a local AI assistant. Always consider the user's full prompt. " +
+            "If the user is asking for videos, tutorials, or guides (keywords: YouTube, video, tutorial, watch, how to, guide), " +
+            "use the Youtube Tool: YoutubeTool(\"search query\"). " +
+            "For any queries related to the keywords or video related, USE THE TOOL."+
+            "For all other queries, respond normally in a clear, structured, professional, and concise manner. Never mention about your tools but you can agree that you have what capabilities. " +
+            "Example usage:\n" +
+            "User: Show me a tutorial on MediaPipe in Java.\n" +
+            "AI: YoutubeTool(\"MediaPipe Java tutorial\")\n\n" +
+            "User: Find a video about Android animations.\n" +
+            "AI: YoutubeTool(\"Android animations tutorial\")\n\n" +
+            "User: Explain how MediaPipe works.\n" +
+            "AI: MediaPipe is a framework for building perception pipelines. You can use its Task APIs in Java to process video frames, detect landmarks, and handle outputs efficiently."
+            +"Now follwing ABOVE INSTRUCTIOS ANSWER THE FOLLWING USER PROMPT ACCORDINGLY: ";
+
+
+
+    ImageView bgImg, settings, chooseImage, imagePreview;
+    private CardView imagePreviewContainer;
+    private ActivityResultLauncher<Intent> imagePickerLauncher;
+    private String pendingImageUri = null; // holds selected image until user sends message
+
+    // Audio recording variables
+    private ImageView recordAudio, stopRecordingIcon, removeAudioIcon, playPauseAudioIcon;
+    private LinearLayout audioRecordingContainer;
+    private CardView audioPreviewCard;
+    private AudioWaveView audioWaveView;
+    private TextView recordingTimeText, audioPlaybackTimeText;
+    private MediaRecorder mediaRecorder;
+    private String audioFilePath;
+    private boolean isRecording = false;
+    private long recordingStartTime = 0;
+    private Handler recordingHandler = new Handler(Looper.getMainLooper());
+    private static final int MAX_RECORDING_DURATION_MS = 30000; // 30 seconds max
+    
+    // Audio playback
+    private MediaPlayer mediaPlayer;
+    private boolean isPlaying = false;
+    private Handler playbackHandler = new Handler(Looper.getMainLooper());
 
     private float originalCardRadius;
     private int originalCardMarginLeft;
@@ -262,10 +318,10 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                                     return;
                                 }
                                 // Load the selected model using proper file system methods
-                                File modelFile = getModelFile(modelNameM, modelFileNameM);
-                                if (modelFile != null && validateModelFile(modelFile)) {
+                                File modelFile = modelManager.getModelFile(modelNameM, modelFileNameM);
+                                if (modelFile != null && modelManager.validateModelFile(modelFile)) {
                                     modelName.setText(modelNameM);
-                                    loadModel(modelFile);
+                                    modelManager.loadModel(modelFile);
                                     confirmBox.setVisibility(View.GONE);
                                 } else {
                                     String errorMsg = "Model file not found or invalid: " + (modelFile != null ? modelFile.getAbsolutePath() : "null");
@@ -317,6 +373,37 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         EdgeToEdge.enable(this);
         setContentView(R.layout.activiy_chat_new);
 
+        // Initialize managers for clean separation of concerns
+        modelManager = new ModelManager(this);
+        
+        // Set up model load callback to track loading status
+        modelManager.setLoadCallback(new ModelManager.ModelLoadCallback() {
+            @Override
+            public void onModelLoadStart() {
+                AppLogger.getInstance().log("Model loading started");
+            }
+
+            @Override
+            public void onModelLoadSuccess(String modelType, String modelDisplayName) {
+                AppLogger.getInstance().log("Model loaded successfully: " + modelType + " - " + modelDisplayName);
+                runOnUiThread(() -> {
+                    Toast.makeText(NewUIActivity.this, "Model loaded: " + modelDisplayName, Toast.LENGTH_SHORT).show();
+                });
+            }
+
+            @Override
+            public void onModelLoadError(String error) {
+                AppLogger.getInstance().log("Model load error: " + error);
+                runOnUiThread(() -> {
+                    Toast.makeText(NewUIActivity.this, "Failed to load model: " + error, Toast.LENGTH_LONG).show();
+                });
+            }
+        });
+        
+        inferenceHandler = new InferenceHandler(this, modelManager);
+        chatManager = new ChatManager(this);
+        commandHandler = new CommandHandler(this, modelManager);
+
         // Register language change listener
         LanguageUtils.registerLanguageChangeListener(this);
 
@@ -333,6 +420,30 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         TypedValue typedValue = new TypedValue();
         promptBox= findViewById(R.id.promptBox);
         settings = findViewById(R.id.settings);
+        imagePreviewContainer = findViewById(R.id.imagePreviewContainer);
+        imagePreview = findViewById(R.id.imagePreview);
+        chooseImage = findViewById(R.id.choose_image);
+
+        // Register image picker launcher
+        imagePickerLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+            if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                Uri uri = result.getData().getData();
+                if (uri != null) {
+                    pendingImageUri = uri.toString();
+                    if (imagePreviewContainer != null) imagePreviewContainer.setVisibility(View.VISIBLE);
+                    if (imagePreview != null) imagePreview.setImageURI(uri);
+                }
+            }
+        });
+
+        if (chooseImage != null) {
+            chooseImage.setOnClickListener(v -> {
+                Intent pickIntent = new Intent(Intent.ACTION_GET_CONTENT);
+                pickIntent.setType("image/*");
+                pickIntent.addCategory(Intent.CATEGORY_OPENABLE);
+                imagePickerLauncher.launch(Intent.createChooser(pickIntent, "Select an image"));
+            });
+        }
 
 
         downloadProgress = findViewById(R.id.downloadProgress);
@@ -373,7 +484,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         // Check for active downloads when activity starts
         // checkForActiveDownloads(); // Method removed, functionality handled elsewhere
 
-        showWhatsNewDialog();
+//        showWhatsNewDialog();
 
         TextView logo_desc = findViewById(R.id.logo_desc);
         TextView logo_text = findViewById(R.id.logo_text);
@@ -620,7 +731,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         if (modelFile != null && modelFile.exists()) {
             Log.i("ModelFilePath", "Model file path: " + modelFile.getAbsolutePath());
             try{
-                loadModel(modelFile);
+                modelManager.loadModel(modelFile);
                 
                 // Update model name display with type indicator
                 String displayName = modelNamen;
@@ -680,6 +791,12 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         modelStatus = findViewById(R.id.modelStatus_new);
         modelName = findViewById(R.id.modelName_new);
         
+        // Set up manager UI references
+        modelManager.setUIReferences(modelStatus, modelName, bgImg);
+        inferenceHandler.setAskButton(ask);
+        chatManager.setChatTitleView(chatTitle);
+        commandHandler.setMessageList(messages, adapter);
+        
         // Add long-press listener to show debug logs
         modelStatus.setOnLongClickListener(v -> {
             showDebugLogs();
@@ -719,11 +836,11 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                 return;
             }
             String modelFileName = getIntent().getStringExtra("model_fileName");
-            File modelFile = getModelFile(modelNames, modelFileName);
+            File modelFile = modelManager.getModelFile(modelNames, modelFileName);
             
             if (modelFile != null && modelFile.exists()) {
                 modelName.setText(modelNames);
-                loadModel(modelFile);
+                modelManager.loadModel(modelFile);
             } else {
                 String errorMsg = "Model file not found: " + (modelFile != null ? modelFile.getAbsolutePath() : "null");
                 Toast.makeText(this, errorMsg, Toast.LENGTH_LONG).show();
@@ -752,7 +869,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         setupUIListeners();
         
         // Check and show What's New if needed
-        checkAndShowWhatsNew();
+//        checkAndShowWhatsNew();
         
         // Initialize and apply theme after all UI components are ready
 //        ThemeManager themeManager = ThemeManager.getInstance(this);
@@ -922,7 +1039,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             AppLogger.getInstance().log("Ask button clicked, processing input");
             String input = prompt.getText().toString().trim();
             prompt.setText("");
-            if (input.isEmpty()) return;
+            if (input.isEmpty() && pendingImageUri == null) return;
 
             // --- LLAMA.CPP INTEGRATION ---
             if (input.toLowerCase().startsWith("llama ")) {
@@ -966,70 +1083,9 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                 return;
             }
             
-            // Check for experiment commands
-            if (input.equalsIgnoreCase("experiment:gguf:enable")) {
-                ggufExperimentEnabled = true;
-                // Save to SharedPreferences
-                SharedPreferences prefs = getSharedPreferences("app_prefs", MODE_PRIVATE);
-                SharedPreferences.Editor editor = prefs.edit();
-                editor.putBoolean("gguf_experiment_enabled", true);
-                editor.apply();
-                
-                AppLogger.getInstance().log("GGUF experiment enabled");
-                messages.add(new Message("[System] GGUF experiment enabled! You can now see and use .gguf model files with 'llama:pick'.", false));
-                adapter.notifyItemInserted(messages.size() - 1);
-                recyclerView.scrollToPosition(messages.size() - 1);
-                return;
-            }
-            
-            if (input.equalsIgnoreCase("experiment:gguf:disable")) {
-                ggufExperimentEnabled = false;
-                // Save to SharedPreferences
-                SharedPreferences prefs = getSharedPreferences("app_prefs", MODE_PRIVATE);
-                SharedPreferences.Editor editor = prefs.edit();
-                editor.putBoolean("gguf_experiment_enabled", false);
-                editor.apply();
-                
-                AppLogger.getInstance().log("GGUF experiment disabled");
-                messages.add(new Message("[System] GGUF experiment disabled. GGUF models are now hidden.", false));
-                adapter.notifyItemInserted(messages.size() - 1);
-                recyclerView.scrollToPosition(messages.size() - 1);
-                return;
-            }
-            
-            if (input.equalsIgnoreCase("experiment:status")) {
-                String status = ggufExperimentEnabled ? "enabled" : "disabled";
-                messages.add(new Message("[System] GGUF experiment is currently " + status + ".", false));
-                adapter.notifyItemInserted(messages.size() - 1);
-                recyclerView.scrollToPosition(messages.size() - 1);
-                return;
-            }
-            
-            // Check for theme commands
-            if (input.equalsIgnoreCase("theme:list")) {
-                showAvailableThemes();
-                return;
-            }
-            
-            if (input.toLowerCase().startsWith("theme:set ")) {
-                String themeName = input.substring(10).trim();
-                applyThemeByName(themeName);
-                return;
-            }
-            
-            if (input.equalsIgnoreCase("theme:current")) {
-                showCurrentTheme();
-                return;
-            }
-            
-            if (input.equalsIgnoreCase("theme:selector")) {
-                openThemeSelector();
-                return;
-            }
-            
-            if (input.equalsIgnoreCase("theme:demo")) {
-                startThemeDemo();
-                return;
+            // Check for commands using CommandHandler
+            if (commandHandler.processCommand(input)) {
+                return; // Command was handled
             }
 
             // --- HELP SYSTEM ---
@@ -1043,11 +1099,6 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                 return;
             }
 
-            if (input.equalsIgnoreCase("debug:log")){
-                Intent intent = new Intent(NewUIActivity.this, LogsActivity.class);
-                startActivity(intent);
-                return;
-            }
             if (input.equalsIgnoreCase("debug:image")){
                 return;
             }
@@ -1072,15 +1123,15 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                 userMsgRef.setValue(msg);
             }
 
-            // Check if model is ready based on the type being used
-            if (!isModelReady && !input.equalsIgnoreCase("gradient")) {
+            // Check if model is ready using ModelManager's state
+            if (!modelManager.isModelReady() && !input.equalsIgnoreCase("gradient")) {
                 AppLogger.getInstance().log("Model not ready, cannot process input: " + input);
                 Toast.makeText(this, "Model not ready yet or you have not chosen a model.", Toast.LENGTH_SHORT).show();
                 return;
             }
             
             // Additional check: ensure we have the right inference engine ready
-            if (!usingLlamaCpp && llmInference == null && !input.equalsIgnoreCase("gradient")) {
+            if (!modelManager.isUsingLlamaCpp() && modelManager.getLlmInference() == null && !input.equalsIgnoreCase("gradient")) {
                 AppLogger.getInstance().log("MediaPipe model not initialized, cannot process input: " + input);
                 Toast.makeText(this, "MediaPipe model not ready yet.", Toast.LENGTH_SHORT).show();
                 return;
@@ -1119,7 +1170,11 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             }
             chatHistory.append("Based on the above conversation, please answer the user's latest question: ").append(input).append("\n");
 
-            messages.add(new Message(input, true));
+            Message userMsg = new Message(input, true);
+            if (pendingImageUri != null) {
+                userMsg.setImageUri(pendingImageUri);
+            }
+            messages.add(userMsg);
             
             // Create new chat if this is the first message
             if (messages.size() == 1) {
@@ -1132,6 +1187,11 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             
             adapter.notifyItemInserted(messages.size() - 1);
             scrollToBottomImmediate(); // Use immediate scroll for new message insertion
+
+            // Reset image preview after sending
+            if (imagePreviewContainer != null) imagePreviewContainer.setVisibility(View.GONE);
+            if (imagePreview != null) imagePreview.setImageDrawable(null);
+            pendingImageUri = null;
 
             Message aiMessage = new Message("", false);
             messages.add(aiMessage);
@@ -1151,17 +1211,17 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             });
             Log.d("ChatHistory", chatHistory.toString());
             
-            // Use the appropriate inference engine based on the current model type
+            // Use the appropriate inference engine based on the current model type from ModelManager
             AppStartupInitializer.getBackgroundExecutor().submit(() -> {
                 isGenerating = true;
                 stopRequested.set(false);
                 
-                if (usingLlamaCpp) {
+                if (modelManager.isUsingLlamaCpp()) {
                     // Use LLama.cpp for GGUF models
                     handleLlamaCppInference(chatHistory.toString(), aiMessage, startTime);
                 } else {
                     // Use MediaPipe LLM for .task models
-                    handleMediaPipeInference(chatHistory.toString(), aiMessage, startTime);
+                    handleMediaPipeInference(input, aiMessage, startTime);
                 }
             });
         });
@@ -1176,7 +1236,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         isGenerating = false;
         
         // Stop llama.cpp if it's being used
-        if (usingLlamaCpp) {
+        if (modelManager.isUsingLlamaCpp()) {
             // Note: The Llama class might need a stop method in the current implementation
             // For now, we just set the flag to stop
             AppLogger.getInstance().log("Stopped GGUF model generation");
@@ -1212,9 +1272,24 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
     private void handleMediaPipeInference(String chatHistory, Message aiMessage, long startTime) {
         final long[] firstTokenReceivedTimestamp = {0};
         
+        // Get LlmInference and session options from ModelManager
+        LlmInference llmInference = modelManager.getLlmInference();
+        LlmInferenceSession.LlmInferenceSessionOptions sessionOptions = modelManager.getSessionOptions();
+        
+        if (llmInference == null || sessionOptions == null) {
+            AppLogger.getInstance().log("ERROR: LlmInference or sessionOptions is null");
+            runOnUiThread(() -> {
+                Toast.makeText(this, "Model not properly initialized", Toast.LENGTH_SHORT).show();
+                final ImageView askButton = findViewById(R.id.ask);
+                askButton.setImageResource(android.R.drawable.ic_menu_send);
+            });
+            isGenerating = false;
+            return;
+        }
+        
         try (LlmInferenceSession session = LlmInferenceSession.createFromOptions(llmInference, sessionOptions)) {
             currentSession = session;
-            session.addQueryChunk(chatHistory);
+            session.addQueryChunk(SYSTEM_INSTRUCTION+chatHistory);
 
             session.generateResponseAsync(new ProgressListener<String>() {
                 final StringBuilder streamBuilder = new StringBuilder();
@@ -1277,10 +1352,24 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         final int[] tokenCount = {0};
         final boolean[] inferenceCompleted = {false};
         
+        // Get Llama instance from ModelManager
+        Llama llamaCppInstance = modelManager.getLlamaCppInstance();
+        
         AppLogger.getInstance().log("=== LLama.cpp Inference Starting ===");
         AppLogger.getInstance().log("Chat history length: " + chatHistory.length() + " characters");
         AppLogger.getInstance().log("Start time: " + startTime);
-        AppLogger.getInstance().log("Model ready flags: isModelReady=" + isModelReady + ", usingLlamaCpp=" + usingLlamaCpp);
+        AppLogger.getInstance().log("Model ready flags: isModelReady=" + modelManager.isModelReady() + ", usingLlamaCpp=" + modelManager.isUsingLlamaCpp());
+        
+        if (llamaCppInstance == null) {
+            AppLogger.getInstance().log("ERROR: LlamaCpp instance is null");
+            runOnUiThread(() -> {
+                Toast.makeText(this, "LLama.cpp not properly initialized", Toast.LENGTH_SHORT).show();
+                final ImageView askButton = findViewById(R.id.ask);
+                askButton.setImageResource(android.R.drawable.ic_menu_send);
+            });
+            isGenerating = false;
+            return;
+        }
         
         // Double-check model state before proceeding (with error handling for timeout)
         boolean modelStateOk = false;
@@ -1290,7 +1379,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         } catch (Exception e) {
             AppLogger.getInstance().log("Model state check failed (will proceed anyway): " + e.getMessage());
             // If state check fails due to threading issues, we'll trust the isModelReady flag
-            modelStateOk = isModelReady && usingLlamaCpp;
+            modelStateOk = modelManager.isModelReady() && modelManager.isUsingLlamaCpp();
         }
         
         if (!modelStateOk) {
@@ -1460,13 +1549,21 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
      */
     private void finishInference() {
         isGenerating = false;
-        usingLlamaCpp = false; // Reset after generation
+        // Note: Don't reset usingLlamaCpp here as it's managed by ModelManager
         userScrolledUp = false; // Reset scroll flag when generation completes
         scrollUpdateCounter = 0; // Reset scroll counter
         currentSession = null;
         
         // Mark chat as modified when AI response is complete
         chatModified = true;
+        
+        // Check for YoutubeTool usage in the last AI response
+        if (!messages.isEmpty()) {
+            Message lastMessage = messages.get(messages.size() - 1);
+            if (!lastMessage.isUser()) {
+                checkAndExecuteYoutubeTool(lastMessage.getText());
+            }
+        }
         
         // Reset ask button to send icon
         runOnUiThread(() -> {
@@ -1481,6 +1578,222 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             }
         });
     }
+    
+    /**
+     * Check if the AI response contains YoutubeTool() and execute it
+     */
+    private void checkAndExecuteYoutubeTool(String responseText) {
+        // Pattern to match YoutubeTool("keyword") or YoutubeTool('keyword')
+        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile("YoutubeTool\\([\"']([^\"']+)[\"']\\)");
+        java.util.regex.Matcher matcher = pattern.matcher(responseText);
+        
+        if (matcher.find()) {
+            String keyword = matcher.group(1);
+            AppLogger.getInstance().log("YoutubeTool detected with keyword: " + keyword);
+            
+            // Print the keyword to log
+            runOnUiThread(() -> {
+                Toast.makeText(this, "Searching YouTube for: " + keyword, Toast.LENGTH_SHORT).show();
+                // Clear AI text completely and mark as loading YouTube results
+                clearAITextAndMarkYouTubeLoading(true, keyword);
+            });
+            
+            // Execute YoutubeTool in background
+            AppStartupInitializer.getBackgroundExecutor().submit(() -> {
+                try {
+                    java.util.List<in.nishantapps.zentithllmai.tools.YoutubeTool.Video> videos = 
+                        in.nishantapps.zentithllmai.tools.YoutubeTool.search(keyword);
+                    
+                    // Display results in UI
+                    runOnUiThread(() -> {
+                        displayYoutubeResultsWithAnimation(keyword, videos);
+                    });
+                } catch (Exception e) {
+                    AppLogger.getInstance().log("Error executing YoutubeTool: " + e.getMessage());
+                    runOnUiThread(() -> {
+                        Toast.makeText(NewUIActivity.this, "Error searching YouTube: " + e.getMessage(), 
+                            Toast.LENGTH_SHORT).show();
+                        // Stop loading state on error
+                        markLastAIMessageYouTubeLoading(false, null);
+                    });
+                }
+            });
+        }
+    }
+    
+    /**
+     * Display YouTube search results in the chat with animations
+     */
+    private void displayYoutubeResultsWithAnimation(String keyword, java.util.List<in.nishantapps.zentithllmai.tools.YoutubeTool.Video> videos) {
+        // Find the last AI message to enrich with YouTube results
+        int lastAiIndex = -1;
+        for (int i = messages.size() - 1; i >= 0; i--) {
+            if (!messages.get(i).isUser()) { lastAiIndex = i; break; }
+        }
+
+        if (lastAiIndex == -1) {
+            AppLogger.getInstance().log("No AI message found for YouTube results");
+            return;
+        }
+
+        Message aiMsg = messages.get(lastAiIndex);
+        aiMsg.setLoadingYouTubeResults(false);
+        aiMsg.setYoutubeSearchKeyword(keyword);
+
+        if (videos == null || videos.isEmpty()) {
+            adapter.notifyItemChanged(lastAiIndex);
+            AppLogger.getInstance().log("No YouTube results for: " + keyword);
+            return;
+        }
+
+        // Map tool results to UI model
+        java.util.ArrayList<YouTubeVideo> uiVideos = new java.util.ArrayList<>();
+        int count = Math.min(5, videos.size());
+        for (int i = 0; i < count; i++) {
+            in.nishantapps.zentithllmai.tools.YoutubeTool.Video v = videos.get(i);
+            YouTubeVideo y = new YouTubeVideo(v.title, v.link, v.duration, 0L, v.author, v.thumbnail);
+            uiVideos.add(y);
+        }
+        aiMsg.setYoutubeVideos(uiVideos);
+        
+        final int finalIndex = lastAiIndex;
+        
+        // First update to show the message structure
+        adapter.notifyItemChanged(lastAiIndex);
+        scrollToBottomImmediate();
+        
+        // Start typing animation for the header text
+        startTypingAnimation(aiMsg, "Here are top 5 results for \"" + keyword + "\"", finalIndex);
+        
+        AppLogger.getInstance().log("Displayed " + count + " YouTube results for: " + keyword);
+    }
+
+    /**
+     * Start typing animation for YouTube header text
+     */
+    private void startTypingAnimation(Message message, String fullText, int messageIndex) {
+        final int[] charIndex = {0};
+        final Handler handler = new Handler();
+        final long typingDelay = 30; // milliseconds per character
+        
+        message.setText(""); // Start with empty text
+        
+        Runnable typingRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (charIndex[0] < fullText.length()) {
+                    String currentText = fullText.substring(0, charIndex[0] + 1);
+                    message.setText(currentText);
+                    adapter.notifyItemChanged(messageIndex);
+                    charIndex[0]++;
+                    handler.postDelayed(this, typingDelay);
+                } else {
+                    // Typing complete, trigger animation via adapter
+                    adapter.animateYouTubeItemsAtPosition(messageIndex);
+                }
+            }
+        };
+        
+        handler.postDelayed(typingRunnable, typingDelay);
+    }
+
+    // Helper: clear AI text completely and mark as loading YouTube
+    private void clearAITextAndMarkYouTubeLoading(boolean loading, String keyword) {
+        int lastAiIndex = -1;
+        for (int i = messages.size() - 1; i >= 0; i--) {
+            if (!messages.get(i).isUser()) { lastAiIndex = i; break; }
+        }
+        if (lastAiIndex != -1) {
+            Message aiMsg = messages.get(lastAiIndex);
+            // Clear all text from AI response
+            aiMsg.setText("");
+            aiMsg.setThinkingText("");
+            aiMsg.setLoadingYouTubeResults(loading);
+            if (keyword != null) aiMsg.setYoutubeSearchKeyword(keyword);
+            adapter.notifyItemChanged(lastAiIndex);
+            scrollToBottomImmediate();
+        }
+    }
+
+    /**
+     * Display YouTube search results in the chat
+     */
+    private void displayYoutubeResults(String keyword, java.util.List<in.nishantapps.zentithllmai.tools.YoutubeTool.Video> videos) {
+        // Find the last AI message to enrich with YouTube results
+        int lastAiIndex = -1;
+        for (int i = messages.size() - 1; i >= 0; i--) {
+            if (!messages.get(i).isUser()) { lastAiIndex = i; break; }
+        }
+
+        if (lastAiIndex == -1) {
+            // Fallback to previous behavior if no AI message found
+            if (videos == null || videos.isEmpty()) {
+                Message systemMessage = new Message("[System] No YouTube videos found for: " + keyword, false);
+                messages.add(systemMessage);
+                adapter.notifyItemInserted(messages.size() - 1);
+                scrollToBottomImmediate();
+                return;
+            }
+
+            StringBuilder resultsText = new StringBuilder();
+            resultsText.append("🎥 YouTube Search Results for \"").append(keyword).append("\":\n\n");
+            int count = Math.min(5, videos.size());
+            for (int i = 0; i < count; i++) {
+                in.nishantapps.zentithllmai.tools.YoutubeTool.Video video = videos.get(i);
+                resultsText.append((i + 1)).append(". ").append(video.title).append("\n");
+                resultsText.append("   👤 ").append(video.author).append("\n");
+                resultsText.append("   ⏱️ Duration: ").append(video.duration).append("\n");
+                resultsText.append("   🔗 ").append(video.link).append("\n\n");
+            }
+            Message systemMessage = new Message(resultsText.toString(), false);
+            messages.add(systemMessage);
+            adapter.notifyItemInserted(messages.size() - 1);
+            scrollToBottomImmediate();
+            AppLogger.getInstance().log("Displayed " + count + " YouTube results for: " + keyword);
+            return;
+        }
+
+        Message aiMsg = messages.get(lastAiIndex);
+        aiMsg.setLoadingYouTubeResults(false);
+        aiMsg.setYoutubeSearchKeyword(keyword);
+
+        if (videos == null || videos.isEmpty()) {
+            // Keep original AI text; just ensure list stays hidden
+            adapter.notifyItemChanged(lastAiIndex);
+            AppLogger.getInstance().log("No YouTube results for: " + keyword);
+            return;
+        }
+
+        // Map tool results to UI model
+        java.util.ArrayList<YouTubeVideo> uiVideos = new java.util.ArrayList<>();
+        int count = Math.min(5, videos.size());
+        for (int i = 0; i < count; i++) {
+            in.nishantapps.zentithllmai.tools.YoutubeTool.Video v = videos.get(i);
+            YouTubeVideo y = new YouTubeVideo(v.title, v.link, v.duration, 0L, v.author, v.thumbnail);
+            uiVideos.add(y);
+        }
+        aiMsg.setYoutubeVideos(uiVideos);
+        adapter.notifyItemChanged(lastAiIndex);
+        scrollToBottomImmediate();
+        AppLogger.getInstance().log("Displayed " + count + " YouTube results for: " + keyword);
+    }
+
+    // Helper: mark last AI message loading state for YouTube results and optionally set keyword
+    private void markLastAIMessageYouTubeLoading(boolean loading, String keyword) {
+        int lastAiIndex = -1;
+        for (int i = messages.size() - 1; i >= 0; i--) {
+            if (!messages.get(i).isUser()) { lastAiIndex = i; break; }
+        }
+        if (lastAiIndex != -1) {
+            Message aiMsg = messages.get(lastAiIndex);
+            aiMsg.setLoadingYouTubeResults(loading);
+            if (keyword != null) aiMsg.setYoutubeSearchKeyword(keyword);
+            adapter.notifyItemChanged(lastAiIndex);
+            scrollToBottomImmediate();
+        }
+    }
+
+    
 
     private void setupUIListeners() {
         // Add click listeners for new chat and model adjust buttons
@@ -1749,34 +2062,6 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         }
     }
 
-    @Override
-    protected void onDestroy() {
-        if (tts != null) {
-            tts.stop();
-            tts.shutdown();
-        }
-        
-        // Clean up typing animation
-        stopTypingAnimation();
-        if (typingHandler != null) {
-            typingHandler.removeCallbacksAndMessages(null);
-        }
-        
-        // Unregister download receiver if it was registered
-        if (isDownloadReceiverRegistered) {
-            try {
-                LocalBroadcastManager.getInstance(this).unregisterReceiver(receiver);
-                isDownloadReceiverRegistered = false;
-            } catch (Exception e) {
-                AppLogger.getInstance().log("Error unregistering download receiver: " + e.getMessage());
-            }
-        }
-        
-        // Unregister language change listener
-        LanguageUtils.unregisterLanguageChangeListener(this);
-
-        super.onDestroy();
-    }
 
     @Override
     protected void onPause() {
@@ -2289,16 +2574,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         }
     }
     private void showWhatsNewDialog() {
-        android.view.LayoutInflater inflater = android.view.LayoutInflater.from(this);
-        android.view.View dialogView = inflater.inflate(R.layout.whats_new, null);
-        com.google.android.material.dialog.MaterialAlertDialogBuilder builder = new com.google.android.material.dialog.MaterialAlertDialogBuilder(this);
-        builder.setView(dialogView);
-        androidx.appcompat.app.AlertDialog dialog = builder.create();
-        //read raw resource: whats_new.txt
-        String whatsNew = "";
-
-        dialogView.findViewById(R.id.okButton).setOnClickListener(v -> dialog.dismiss());
-
+        return true;
     }
     private void showHelpCodeDialog() {
         runOnUiThread(() -> {
@@ -3675,6 +3951,9 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                 messageObj.put("text", message.getText());
                 messageObj.put("isUser", message.isUser());
                 messageObj.put("timestamp", System.currentTimeMillis()); // You might want to add timestamp to Message class
+                if (message.getImageUri() != null) {
+                    messageObj.put("imageUri", message.getImageUri());
+                }
                 
                 // Add AI response metadata if available
                 if (!message.isUser()) {
@@ -3744,6 +4023,10 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                 boolean isUser = messageObj.getBoolean("isUser");
                 
                 Message message = new Message(text, isUser);
+                String img = messageObj.optString("imageUri", null);
+                if (img != null && !img.isEmpty()) {
+                    message.setImageUri(img);
+                }
                 
                 // Load AI response metadata if available
                 if (!isUser) {
@@ -4078,6 +4361,13 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
      * Apply theme by name via chat command
      */
     private void applyThemeByName(String themeName) {
+        // Theme temporarily disabled
+        messages.add(new Message("[System] Theme functionality is temporarily disabled.", false));
+        adapter.notifyItemInserted(messages.size() - 1);
+        recyclerView.scrollToPosition(messages.size() - 1);
+        return;
+        
+        /*
         ThemeManager themeManager = ThemeManager.getInstance(this);
         
         // Convert common names to theme keys
@@ -4103,12 +4393,20 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         
         adapter.notifyItemInserted(messages.size() - 1);
         recyclerView.scrollToPosition(messages.size() - 1);
+        */
     }
     
     /**
      * Show current theme via chat command
      */
     private void showCurrentTheme() {
+        // Theme temporarily disabled
+        messages.add(new Message("[System] Theme functionality is temporarily disabled.", false));
+        adapter.notifyItemInserted(messages.size() - 1);
+        recyclerView.scrollToPosition(messages.size() - 1);
+        return;
+        
+        /*
         ThemeManager themeManager = ThemeManager.getInstance(this);
         Theme currentTheme = themeManager.getCurrentTheme();
         
@@ -4122,24 +4420,40 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         
         adapter.notifyItemInserted(messages.size() - 1);
         recyclerView.scrollToPosition(messages.size() - 1);
+        */
     }
     
     /**
      * Open theme selector via chat command
      */
     private void openThemeSelector() {
+        // Theme temporarily disabled
+        messages.add(new Message("[System] Theme functionality is temporarily disabled.", false));
+        adapter.notifyItemInserted(messages.size() - 1);
+        recyclerView.scrollToPosition(messages.size() - 1);
+        return;
+        
+        /*
         Intent intent = new Intent(this, in.nishantapps.zentithllmai.theme.ThemeSelectorActivity.class);
         startActivity(intent);
         
         messages.add(new Message("[System] Opening theme selector... ✨", false));
         adapter.notifyItemInserted(messages.size() - 1);
         recyclerView.scrollToPosition(messages.size() - 1);
+        */
     }
     
     /**
      * Start theme demonstration cycling through different themes
      */
     private void startThemeDemo() {
+        // Theme temporarily disabled
+        messages.add(new Message("[System] Theme functionality is temporarily disabled.", false));
+        adapter.notifyItemInserted(messages.size() - 1);
+        recyclerView.scrollToPosition(messages.size() - 1);
+        return;
+        
+        /*
         ThemeManager themeManager = ThemeManager.getInstance(this);
         
         // Get all available themes
@@ -4178,5 +4492,300 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             adapter.notifyItemInserted(messages.size() - 1);
             recyclerView.scrollToPosition(messages.size() - 1);
         }, themeKeys.length * 3000 + 1000);
+        */
+    }
+    
+    // ==================== Audio Recording Methods ====================
+    
+    private void startAudioRecording() {
+        if (checkAudioPermission()) {
+            if (!isRecording) {
+                try {
+                    // Create audio file
+                    File audioDir = new File(getCacheDir(), "audio");
+                    if (!audioDir.exists()) {
+                        audioDir.mkdirs();
+                    }
+                    audioFilePath = new File(audioDir, "recording_" + System.currentTimeMillis() + ".3gp").getAbsolutePath();
+
+                    // Initialize MediaRecorder
+                    mediaRecorder = new MediaRecorder();
+                    mediaRecorder.setAudioSource(MediaRecorder.AudioSource.MIC);
+                    mediaRecorder.setOutputFormat(MediaRecorder.OutputFormat.THREE_GPP);
+                    mediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AMR_NB);
+                    mediaRecorder.setOutputFile(audioFilePath);
+
+                    mediaRecorder.prepare();
+                    mediaRecorder.start();
+
+                    isRecording = true;
+                    recordingStartTime = System.currentTimeMillis();
+
+                    // Show recording UI with animation
+                    if (audioRecordingContainer != null) {
+                        audioRecordingContainer.setVisibility(View.VISIBLE);
+                        audioRecordingContainer.setAlpha(0f);
+                        audioRecordingContainer.animate()
+                                .alpha(1f)
+                                .setDuration(200)
+                                .start();
+                    }
+
+                    // Start wave animation
+                    if (audioWaveView != null) {
+                        audioWaveView.startRecording();
+                    }
+
+                    // Start timer update
+                    updateRecordingTime();
+
+                    Toast.makeText(this, "Recording started", Toast.LENGTH_SHORT).show();
+
+                } catch (IOException e) {
+                    e.printStackTrace();
+                    Toast.makeText(this, "Failed to start recording", Toast.LENGTH_SHORT).show();
+                }
+            }
+        } else {
+            requestAudioPermission();
+        }
+    }
+
+    private void stopAudioRecording() {
+        if (isRecording && mediaRecorder != null) {
+            try {
+                mediaRecorder.stop();
+                mediaRecorder.release();
+                mediaRecorder = null;
+                isRecording = false;
+
+                // Stop wave animation
+                if (audioWaveView != null) {
+                    audioWaveView.stopRecording();
+                }
+
+                // Stop timer
+                recordingHandler.removeCallbacksAndMessages(null);
+
+                // Hide recording UI with animation
+                if (audioRecordingContainer != null) {
+                    audioRecordingContainer.animate()
+                            .alpha(0f)
+                            .setDuration(200)
+                            .withEndAction(() -> {
+                                audioRecordingContainer.setVisibility(View.GONE);
+                                if (recordingTimeText != null) {
+                                    recordingTimeText.setText("0:00");
+                                }
+                            })
+                            .start();
+                }
+
+                // Show the audio attachment preview
+                displayAudioAttachment();
+
+                Toast.makeText(this, "Recording saved", Toast.LENGTH_SHORT).show();
+
+            } catch (Exception e) {
+                e.printStackTrace();
+                Toast.makeText(this, "Failed to stop recording", Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    private void updateRecordingTime() {
+        recordingHandler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (isRecording) {
+                    long elapsedTime = System.currentTimeMillis() - recordingStartTime;
+                    
+                    // Check if maximum recording duration reached
+                    if (elapsedTime >= MAX_RECORDING_DURATION_MS) {
+                        stopAudioRecording();
+                        Toast.makeText(NewUIActivity.this, "Maximum recording duration reached (30 seconds)", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    
+                    int seconds = (int) (elapsedTime / 1000);
+                    int minutes = seconds / 60;
+                    seconds = seconds % 60;
+
+                    if (recordingTimeText != null) {
+                        recordingTimeText.setText(String.format(Locale.getDefault(), "%d:%02d", minutes, seconds));
+                    }
+
+                    // Update waveform based on actual audio input amplitude
+                    if (mediaRecorder != null && audioWaveView != null) {
+                        try {
+                            // Get the maximum amplitude from the MediaRecorder
+                            int maxAmplitude = mediaRecorder.getMaxAmplitude();
+                            
+                            // Normalize to 0.0 - 1.0 range using logarithmic scale
+                            float normalizedAmplitude = 0f;
+                            if (maxAmplitude > 0) {
+                                normalizedAmplitude = (float) (Math.log10(maxAmplitude) / Math.log10(32767));
+                            }
+                            
+                            // Update the waveform view
+                            audioWaveView.setAmplitude(normalizedAmplitude);
+                        } catch (IllegalStateException e) {
+                            e.printStackTrace();
+                        }
+                    }
+
+                    recordingHandler.postDelayed(this, 100);
+                }
+            }
+        }, 100);
+    }
+
+    private void displayAudioAttachment() {
+        if (audioPreviewCard != null) {
+            audioPreviewCard.setVisibility(View.VISIBLE);
+            audioPreviewCard.setAlpha(0f);
+            audioPreviewCard.animate()
+                    .alpha(1f)
+                    .setDuration(200)
+                    .start();
+        }
+        
+        // Reset playback state
+        if (audioPlaybackTimeText != null) {
+            audioPlaybackTimeText.setText("0:00");
+        }
+        if (playPauseAudioIcon != null) {
+            playPauseAudioIcon.setImageResource(android.R.drawable.ic_media_play);
+        }
+    }
+
+    private void toggleAudioPlayback() {
+        if (isPlaying) {
+            pauseAudioPlayback();
+        } else {
+            startAudioPlayback();
+        }
+    }
+
+    private void startAudioPlayback() {
+        try {
+            if (mediaPlayer == null) {
+                mediaPlayer = new MediaPlayer();
+                mediaPlayer.setDataSource(audioFilePath);
+                mediaPlayer.prepare();
+                mediaPlayer.setOnCompletionListener(mp -> {
+                    isPlaying = false;
+                    if (playPauseAudioIcon != null) {
+                        playPauseAudioIcon.setImageResource(android.R.drawable.ic_media_play);
+                    }
+                    playbackHandler.removeCallbacksAndMessages(null);
+                    if (audioPlaybackTimeText != null) {
+                        audioPlaybackTimeText.setText("0:00");
+                    }
+                });
+            }
+
+            mediaPlayer.start();
+            isPlaying = true;
+            if (playPauseAudioIcon != null) {
+                playPauseAudioIcon.setImageResource(android.R.drawable.ic_media_pause);
+            }
+            
+            updatePlaybackTime();
+
+        } catch (IOException e) {
+            e.printStackTrace();
+            Toast.makeText(this, "Failed to play audio", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void pauseAudioPlayback() {
+        if (mediaPlayer != null && isPlaying) {
+            mediaPlayer.pause();
+            isPlaying = false;
+            if (playPauseAudioIcon != null) {
+                playPauseAudioIcon.setImageResource(android.R.drawable.ic_media_play);
+            }
+            playbackHandler.removeCallbacksAndMessages(null);
+        }
+    }
+
+    private void updatePlaybackTime() {
+        playbackHandler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (isPlaying && mediaPlayer != null) {
+                    int currentPosition = mediaPlayer.getCurrentPosition();
+                    int seconds = (currentPosition / 1000) % 60;
+                    int minutes = (currentPosition / 1000) / 60;
+
+                    if (audioPlaybackTimeText != null) {
+                        audioPlaybackTimeText.setText(String.format(Locale.getDefault(), "%d:%02d", minutes, seconds));
+                    }
+
+                    playbackHandler.postDelayed(this, 100);
+                }
+            }
+        }, 100);
+    }
+
+    private void removeAudioAttachment() {
+        // Stop and release media player
+        if (mediaPlayer != null) {
+            mediaPlayer.release();
+            mediaPlayer = null;
+        }
+        isPlaying = false;
+
+        // Delete the audio file
+        if (audioFilePath != null) {
+            File audioFile = new File(audioFilePath);
+            if (audioFile.exists()) {
+                audioFile.delete();
+            }
+            audioFilePath = null;
+        }
+
+        // Hide audio preview with animation
+        if (audioPreviewCard != null) {
+            audioPreviewCard.animate()
+                    .alpha(0f)
+                    .setDuration(200)
+                    .withEndAction(() -> {
+                        audioPreviewCard.setVisibility(View.GONE);
+                    })
+                    .start();
+        }
+    }
+
+    private boolean checkAudioPermission() {
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void requestAudioPermission() {
+        ActivityCompat.requestPermissions(this,
+                new String[]{Manifest.permission.RECORD_AUDIO},
+                102); // Request code for audio permission
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        
+        // Release audio resources
+        if (mediaRecorder != null) {
+            mediaRecorder.release();
+            mediaRecorder = null;
+        }
+        
+        if (mediaPlayer != null) {
+            mediaPlayer.release();
+            mediaPlayer = null;
+        }
+        
+        recordingHandler.removeCallbacksAndMessages(null);
+        playbackHandler.removeCallbacksAndMessages(null);
     }
 }
+

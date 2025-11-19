@@ -1,0 +1,773 @@
+package in.nishantapps.zentithllmai.activities;
+
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.media.MediaPlayer;
+import android.media.MediaRecorder;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.MediaStore;
+import android.view.View;
+import android.view.animation.AccelerateDecelerateInterpolator;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.cardview.widget.CardView;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+import com.google.android.material.textfield.TextInputEditText;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.Locale;
+
+import in.nishantapps.zentithllmai.R;
+import in.nishantapps.zentithllmai.views.AudioWaveView;
+
+public class ChatActivity extends AppCompatActivity {
+
+    // Attachment expansion views
+    private ImageView attachmentsIcon;
+    private View divider;
+    private ImageView chooseAttachmentImage;
+    private ImageView recordAttachmentAudio;
+    private boolean isAttachmentsExpanded = false;
+
+    // Other views
+    private ImageView menuIcon;
+    private ImageView removeImageIcon;
+    private ImageView selectedImagePreview;
+    private LinearLayout attachmentsPreviewContainer;
+    private CardView imagePreviewCard;
+    private CardView audioPreviewCard;
+    private TextView modelNameText;
+    private ImageView modelDropdownIcon;
+
+    // Audio playback views
+    private ImageView playPauseAudioIcon;
+    private TextView audioPlaybackTimeText;
+    private ImageView removeAudioIcon;
+
+    // Audio recording views
+    private LinearLayout audioRecordingContainer;
+    private AudioWaveView audioWaveView;
+    private TextView recordingTimeText;
+    private ImageView stopRecordingIcon;
+
+    // Selected image URI
+    private Uri selectedImageUri;
+
+    // Audio recording
+    private MediaRecorder mediaRecorder;
+    private String audioFilePath;
+    private boolean isRecording = false;
+    private long recordingStartTime = 0;
+    private Handler recordingHandler = new Handler(Looper.getMainLooper());
+    private static final int MAX_RECORDING_DURATION_MS = 30000; // 30 seconds max
+
+    // Audio playback
+    private MediaPlayer mediaPlayer;
+    private boolean isPlaying = false;
+    private Handler playbackHandler = new Handler(Looper.getMainLooper());
+
+    // Activity result launchers
+    private ActivityResultLauncher<Intent> imagePickerLauncher;
+    private ActivityResultLauncher<String> requestPermissionLauncher;
+
+    // Available models
+    private final String[] availableModels = {
+            "Hugging Face Model",
+            "Gemini Model",
+            "OpenAI Model",
+            "Claude Model",
+            "Local LLaMA Model"
+    };
+    private int selectedModelIndex = 0;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
+        setContentView(R.layout.activity_chat);
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            return insets;
+        });
+
+        initializeActivityResultLaunchers();
+        initViews();
+        setupClickListeners();
+    }
+
+    private void initializeActivityResultLaunchers() {
+        // Image picker launcher
+        imagePickerLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                        selectedImageUri = result.getData().getData();
+                        displaySelectedImage();
+                    }
+                }
+        );
+
+        // Permission request launcher
+        requestPermissionLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestPermission(),
+                isGranted -> {
+                    if (isGranted) {
+                        Toast.makeText(this, "Permission granted", Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(this, "Permission denied", Toast.LENGTH_SHORT).show();
+                    }
+                }
+        );
+    }
+
+    private void initViews() {
+        // Attachment views
+        attachmentsIcon = findViewById(R.id.attachments_icon);
+        divider = findViewById(R.id.divider);
+        chooseAttachmentImage = findViewById(R.id.choose_attachment_image);
+        recordAttachmentAudio = findViewById(R.id.record_attachment_audio);
+
+        // Menu icon
+        menuIcon = findViewById(R.id.imageView14);
+
+        // Preview container and cards
+        attachmentsPreviewContainer = findViewById(R.id.attachmentsPreviewContainer);
+        imagePreviewCard = findViewById(R.id.imagePreviewCard);
+        selectedImagePreview = findViewById(R.id.imageView12);
+        removeImageIcon = findViewById(R.id.imageView15);
+
+        // Audio preview views
+        audioPreviewCard = findViewById(R.id.audioPreviewCard);
+        playPauseAudioIcon = findViewById(R.id.playPauseAudioIcon);
+        audioPlaybackTimeText = findViewById(R.id.audioPlaybackTimeText);
+        removeAudioIcon = findViewById(R.id.removeAudioIcon);
+
+        // Audio recording views
+        audioRecordingContainer = findViewById(R.id.audioRecordingContainer);
+        audioWaveView = findViewById(R.id.audioWaveView);
+        recordingTimeText = findViewById(R.id.recordingTimeText);
+        stopRecordingIcon = findViewById(R.id.stopRecordingIcon);
+
+        // Model selector views
+        modelNameText = findViewById(R.id.textView20);
+        modelDropdownIcon = findViewById(R.id.imageView20);
+    }
+
+    private void setupClickListeners() {
+        // Attachment expansion toggle
+        attachmentsIcon.setOnClickListener(v -> toggleAttachments());
+
+        // Choose image from gallery
+        chooseAttachmentImage.setOnClickListener(v -> openImagePicker());
+
+        // Record audio
+        recordAttachmentAudio.setOnClickListener(v -> startAudioRecording());
+
+        // Stop recording
+        stopRecordingIcon.setOnClickListener(v -> stopAudioRecording());
+
+        // Menu icon
+        menuIcon.setOnClickListener(v -> openMenu());
+
+        // Remove selected image
+        removeImageIcon.setOnClickListener(v -> removeSelectedImage());
+
+        // Audio playback controls
+        playPauseAudioIcon.setOnClickListener(v -> toggleAudioPlayback());
+        removeAudioIcon.setOnClickListener(v -> removeAudioAttachment());
+
+        // Model selector
+        modelNameText.setOnClickListener(v -> showModelSelector());
+        modelDropdownIcon.setOnClickListener(v -> showModelSelector());
+    }
+
+    private void toggleAttachments() {
+        if (isAttachmentsExpanded) {
+            collapseAttachments();
+        } else {
+            expandAttachments();
+        }
+        isAttachmentsExpanded = !isAttachmentsExpanded;
+    }
+
+    private void expandAttachments() {
+        // Make views visible
+        divider.setVisibility(View.VISIBLE);
+        chooseAttachmentImage.setVisibility(View.VISIBLE);
+        recordAttachmentAudio.setVisibility(View.VISIBLE);
+
+        // Set initial state for animation
+        divider.setAlpha(0f);
+        chooseAttachmentImage.setAlpha(0f);
+        recordAttachmentAudio.setAlpha(0f);
+
+        divider.setScaleX(0f);
+        chooseAttachmentImage.setScaleX(0f);
+        recordAttachmentAudio.setScaleX(0f);
+
+        // Animate icon rotation
+        attachmentsIcon.animate()
+                .rotation(45f)
+                .setDuration(300)
+                .setInterpolator(new AccelerateDecelerateInterpolator())
+                .start();
+
+        // Animate divider
+        divider.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .setDuration(200)
+                .setStartDelay(100)
+                .setInterpolator(new AccelerateDecelerateInterpolator())
+                .start();
+
+        // Animate image icon
+        chooseAttachmentImage.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .setDuration(200)
+                .setStartDelay(150)
+                .setInterpolator(new AccelerateDecelerateInterpolator())
+                .start();
+
+        // Animate audio icon
+        recordAttachmentAudio.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .setDuration(200)
+                .setStartDelay(200)
+                .setInterpolator(new AccelerateDecelerateInterpolator())
+                .start();
+    }
+
+    private void collapseAttachments() {
+        // Animate icon rotation back
+        attachmentsIcon.animate()
+                .rotation(0f)
+                .setDuration(300)
+                .setInterpolator(new AccelerateDecelerateInterpolator())
+                .start();
+
+        // Animate audio icon out
+        recordAttachmentAudio.animate()
+                .alpha(0f)
+                .scaleX(0f)
+                .setDuration(150)
+                .setInterpolator(new AccelerateDecelerateInterpolator())
+                .start();
+
+        // Animate image icon out
+        chooseAttachmentImage.animate()
+                .alpha(0f)
+                .scaleX(0f)
+                .setDuration(150)
+                .setStartDelay(50)
+                .setInterpolator(new AccelerateDecelerateInterpolator())
+                .start();
+
+        // Animate divider out
+        divider.animate()
+                .alpha(0f)
+                .scaleX(0f)
+                .setDuration(150)
+                .setStartDelay(100)
+                .setInterpolator(new AccelerateDecelerateInterpolator())
+                .withEndAction(() -> {
+                    // Hide views after animation
+                    divider.setVisibility(View.GONE);
+                    chooseAttachmentImage.setVisibility(View.GONE);
+                    recordAttachmentAudio.setVisibility(View.GONE);
+                })
+                .start();
+    }
+
+    // Image Picker Handler
+    private void openImagePicker() {
+        if (checkStoragePermission()) {
+            Intent intent = new Intent(Intent.ACTION_PICK);
+            intent.setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*");
+            imagePickerLauncher.launch(intent);
+            collapseAttachments(); // Collapse attachments after selection
+        } else {
+            requestStoragePermission();
+        }
+    }
+
+    private boolean checkStoragePermission() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            return ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES)
+                    == PackageManager.PERMISSION_GRANTED;
+        } else {
+            return ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE)
+                    == PackageManager.PERMISSION_GRANTED;
+        }
+    }
+
+    private void requestStoragePermission() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            requestPermissionLauncher.launch(Manifest.permission.READ_MEDIA_IMAGES);
+        } else {
+            requestPermissionLauncher.launch(Manifest.permission.READ_EXTERNAL_STORAGE);
+        }
+    }
+
+    private void displaySelectedImage() {
+        if (selectedImageUri != null && attachmentsPreviewContainer != null) {
+            selectedImagePreview.setImageURI(selectedImageUri);
+            imagePreviewCard.setVisibility(View.VISIBLE);
+            attachmentsPreviewContainer.setVisibility(View.VISIBLE);
+
+            // Animate the preview appearing
+            imagePreviewCard.setAlpha(0f);
+            imagePreviewCard.setScaleX(0.8f);
+            imagePreviewCard.setScaleY(0.8f);
+            imagePreviewCard.animate()
+                    .alpha(1f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(200)
+                    .setInterpolator(new AccelerateDecelerateInterpolator())
+                    .start();
+        }
+    }
+
+    // Remove Image Handler
+    private void removeSelectedImage() {
+        if (imagePreviewCard != null) {
+            imagePreviewCard.animate()
+                    .alpha(0f)
+                    .scaleX(0.8f)
+                    .scaleY(0.8f)
+                    .setDuration(200)
+                    .setInterpolator(new AccelerateDecelerateInterpolator())
+                    .withEndAction(() -> {
+                        imagePreviewCard.setVisibility(View.GONE);
+                        selectedImageUri = null;
+                        selectedImagePreview.setImageDrawable(null);
+
+                        // Hide container if no attachments are visible
+                        if (audioPreviewCard.getVisibility() == View.GONE) {
+                            attachmentsPreviewContainer.setVisibility(View.GONE);
+                        }
+                    })
+                    .start();
+        }
+    }
+
+    // Audio Recording Handler
+    private void startAudioRecording() {
+        if (checkAudioPermission()) {
+            if (!isRecording) {
+                try {
+                    // Create audio file
+                    File audioDir = new File(getCacheDir(), "audio");
+                    if (!audioDir.exists()) {
+                        audioDir.mkdirs();
+                    }
+                    audioFilePath = new File(audioDir, "recording_" + System.currentTimeMillis() + ".3gp").getAbsolutePath();
+
+                    // Initialize MediaRecorder
+                    mediaRecorder = new MediaRecorder();
+                    mediaRecorder.setAudioSource(MediaRecorder.AudioSource.MIC);
+                    mediaRecorder.setOutputFormat(MediaRecorder.OutputFormat.THREE_GPP);
+                    mediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AMR_NB);
+                    mediaRecorder.setOutputFile(audioFilePath);
+
+                    mediaRecorder.prepare();
+                    mediaRecorder.start();
+
+                    isRecording = true;
+                    recordingStartTime = System.currentTimeMillis();
+
+                    // Show recording UI with animation
+                    showRecordingUI();
+
+                    // Start wave animation
+                    audioWaveView.startRecording();
+
+                    // Start timer update
+                    updateRecordingTime();
+
+                    // Collapse attachments
+                    collapseAttachments();
+
+                    Toast.makeText(this, "Recording started", Toast.LENGTH_SHORT).show();
+
+                } catch (IOException e) {
+                    e.printStackTrace();
+                    Toast.makeText(this, "Failed to start recording", Toast.LENGTH_SHORT).show();
+                }
+            }
+        } else {
+            requestAudioPermission();
+        }
+    }
+
+    private void stopAudioRecording() {
+        if (isRecording && mediaRecorder != null) {
+            try {
+                mediaRecorder.stop();
+                mediaRecorder.release();
+                mediaRecorder = null;
+                isRecording = false;
+
+                // Stop wave animation
+                audioWaveView.stopRecording();
+
+                // Stop timer
+                recordingHandler.removeCallbacksAndMessages(null);
+
+                // Hide recording UI with animation
+                hideRecordingUI();
+
+                // Show the audio attachment preview
+                displayAudioAttachment();
+
+                Toast.makeText(this, "Recording saved", Toast.LENGTH_SHORT).show();
+
+            } catch (Exception e) {
+                e.printStackTrace();
+                Toast.makeText(this, "Failed to stop recording", Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    private void showRecordingUI() {
+        audioRecordingContainer.setVisibility(View.VISIBLE);
+        audioRecordingContainer.setAlpha(0f);
+        audioRecordingContainer.setScaleY(0.8f);
+
+        audioRecordingContainer.animate()
+                .alpha(1f)
+                .scaleY(1f)
+                .setDuration(200)
+                .setInterpolator(new AccelerateDecelerateInterpolator())
+                .start();
+    }
+
+    private void hideRecordingUI() {
+        audioRecordingContainer.animate()
+                .alpha(0f)
+                .scaleY(0.8f)
+                .setDuration(200)
+                .setInterpolator(new AccelerateDecelerateInterpolator())
+                .withEndAction(() -> {
+                    audioRecordingContainer.setVisibility(View.GONE);
+                    recordingTimeText.setText("0:00");
+                })
+                .start();
+    }
+
+    private void updateRecordingTime() {
+        recordingHandler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (isRecording) {
+                    long elapsedTime = System.currentTimeMillis() - recordingStartTime;
+                    
+                    // Check if maximum recording duration reached
+                    if (elapsedTime >= MAX_RECORDING_DURATION_MS) {
+                        stopAudioRecording();
+                        Toast.makeText(ChatActivity.this, "Maximum recording duration reached (30 seconds)", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    
+                    int seconds = (int) (elapsedTime / 1000);
+                    int minutes = seconds / 60;
+                    seconds = seconds % 60;
+
+                    recordingTimeText.setText(String.format(Locale.getDefault(), "%d:%02d", minutes, seconds));
+
+                    // Update waveform based on actual audio input amplitude
+                    if (mediaRecorder != null) {
+                        try {
+                            // Get the maximum amplitude from the MediaRecorder
+                            // Returns value between 0 and 32767 (max value for 16-bit audio)
+                            int maxAmplitude = mediaRecorder.getMaxAmplitude();
+                            
+                            // Normalize to 0.0 - 1.0 range
+                            // Using logarithmic scale for better visual representation
+                            float normalizedAmplitude = 0f;
+                            if (maxAmplitude > 0) {
+                                // Convert to decibels and normalize
+                                // 32767 is max amplitude, we use log scale for better representation
+                                normalizedAmplitude = (float) (Math.log10(maxAmplitude) / Math.log10(32767));
+                            }
+                            
+                            // Update the waveform view
+                            audioWaveView.setAmplitude(normalizedAmplitude);
+                        } catch (IllegalStateException e) {
+                            // MediaRecorder might not be in the correct state
+                            e.printStackTrace();
+                        }
+                    }
+
+                    recordingHandler.postDelayed(this, 100);
+                }
+            }
+        }, 100);
+    }
+
+    private boolean checkAudioPermission() {
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void requestAudioPermission() {
+        requestPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO);
+    }
+
+    // Menu Handler
+    private void openMenu() {
+        Toast.makeText(this, "Opening menu...", Toast.LENGTH_SHORT).show();
+        // TODO: Implement menu functionality (navigation drawer, settings, etc.)
+        // For example, you could open SettingsActivity or show a dialog
+    }
+
+    // Model Selector Handler
+    private void showModelSelector() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Select AI Model");
+        builder.setSingleChoiceItems(availableModels, selectedModelIndex, (dialog, which) -> {
+            selectedModelIndex = which;
+            modelNameText.setText(availableModels[which]);
+
+            // Animate the model change
+            modelNameText.setScaleX(0.95f);
+            modelNameText.setScaleY(0.95f);
+            modelNameText.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(150)
+                    .start();
+
+            Toast.makeText(ChatActivity.this, "Selected: " + availableModels[which], Toast.LENGTH_SHORT).show();
+            dialog.dismiss();
+        });
+        builder.setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss());
+
+        AlertDialog dialog = builder.create();
+        dialog.show();
+    }
+
+    // Audio Attachment Display and Playback
+    private void displayAudioAttachment() {
+        if (audioFilePath != null && attachmentsPreviewContainer != null) {
+            audioPreviewCard.setVisibility(View.VISIBLE);
+            attachmentsPreviewContainer.setVisibility(View.VISIBLE);
+
+            // Initialize the audio duration
+            initializeAudioDuration();
+
+            // Animate the preview appearing
+            audioPreviewCard.setAlpha(0f);
+            audioPreviewCard.setScaleX(0.8f);
+            audioPreviewCard.setScaleY(0.8f);
+            audioPreviewCard.animate()
+                    .alpha(1f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(200)
+                    .setInterpolator(new AccelerateDecelerateInterpolator())
+                    .start();
+        }
+    }
+
+    private void initializeAudioDuration() {
+        if (audioFilePath != null) {
+            try {
+                MediaPlayer tempPlayer = new MediaPlayer();
+                tempPlayer.setDataSource(audioFilePath);
+                tempPlayer.prepare();
+                int duration = tempPlayer.getDuration();
+                tempPlayer.release();
+
+                int totalSeconds = duration / 1000;
+                int minutes = totalSeconds / 60;
+                int seconds = totalSeconds % 60;
+                audioPlaybackTimeText.setText(String.format(Locale.getDefault(), "0:00 / %d:%02d", minutes, seconds));
+            } catch (Exception e) {
+                e.printStackTrace();
+                audioPlaybackTimeText.setText("0:00 / 0:00");
+            }
+        }
+    }
+
+    private void toggleAudioPlayback() {
+        if (audioFilePath == null) {
+            return;
+        }
+
+        if (isPlaying) {
+            pauseAudioPlayback();
+        } else {
+            startAudioPlayback();
+        }
+    }
+
+    private void startAudioPlayback() {
+        try {
+            if (mediaPlayer == null) {
+                mediaPlayer = new MediaPlayer();
+                mediaPlayer.setDataSource(audioFilePath);
+                mediaPlayer.prepare();
+
+                mediaPlayer.setOnCompletionListener(mp -> {
+                    isPlaying = false;
+                    playPauseAudioIcon.setImageResource(R.drawable.baseline_play_arrow_24);
+                    playbackHandler.removeCallbacksAndMessages(null);
+                    updatePlaybackTime();
+                });
+            }
+
+            mediaPlayer.start();
+            isPlaying = true;
+            playPauseAudioIcon.setImageResource(R.drawable.baseline_pause_24);
+            updatePlaybackTime();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            Toast.makeText(this, "Failed to play audio", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void pauseAudioPlayback() {
+        if (mediaPlayer != null && mediaPlayer.isPlaying()) {
+            mediaPlayer.pause();
+            isPlaying = false;
+            playPauseAudioIcon.setImageResource(R.drawable.baseline_play_arrow_24);
+            playbackHandler.removeCallbacksAndMessages(null);
+        }
+    }
+
+    private void updatePlaybackTime() {
+        playbackHandler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (mediaPlayer != null && isPlaying) {
+                    int currentPosition = mediaPlayer.getCurrentPosition();
+                    int duration = mediaPlayer.getDuration();
+
+                    int currentSeconds = currentPosition / 1000;
+                    int currentMinutes = currentSeconds / 60;
+                    currentSeconds = currentSeconds % 60;
+
+                    int totalSeconds = duration / 1000;
+                    int totalMinutes = totalSeconds / 60;
+                    totalSeconds = totalSeconds % 60;
+
+                    audioPlaybackTimeText.setText(String.format(Locale.getDefault(),
+                            "%d:%02d / %d:%02d", currentMinutes, currentSeconds, totalMinutes, totalSeconds));
+
+                    playbackHandler.postDelayed(this, 100);
+                }
+            }
+        }, 100);
+    }
+
+    private void removeAudioAttachment() {
+        // Stop playback if playing
+        if (mediaPlayer != null) {
+            if (mediaPlayer.isPlaying()) {
+                mediaPlayer.stop();
+            }
+            mediaPlayer.release();
+            mediaPlayer = null;
+        }
+        isPlaying = false;
+        playbackHandler.removeCallbacksAndMessages(null);
+
+        // Animate removal
+        audioPreviewCard.animate()
+                .alpha(0f)
+                .scaleX(0.8f)
+                .scaleY(0.8f)
+                .setDuration(200)
+                .setInterpolator(new AccelerateDecelerateInterpolator())
+                .withEndAction(() -> {
+                    audioPreviewCard.setVisibility(View.GONE);
+
+                    // Delete the audio file
+                    if (audioFilePath != null) {
+                        File audioFile = new File(audioFilePath);
+                        if (audioFile.exists()) {
+                            audioFile.delete();
+                        }
+                        audioFilePath = null;
+                    }
+
+                    // Reset UI
+                    playPauseAudioIcon.setImageResource(R.drawable.baseline_play_arrow_24);
+                    audioPlaybackTimeText.setText("0:00 / 0:00");
+
+                    // Hide container if no attachments are visible
+                    if (imagePreviewCard.getVisibility() == View.GONE) {
+                        attachmentsPreviewContainer.setVisibility(View.GONE);
+                    }
+                })
+                .start();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        // Stop recording if active when app goes to background
+        if (isRecording) {
+            stopAudioRecording();
+        }
+        // Stop playback if active
+        if (mediaPlayer != null && mediaPlayer.isPlaying()) {
+            pauseAudioPlayback();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        // Cleanup recording resources
+        if (mediaRecorder != null) {
+            try {
+                if (isRecording) {
+                    mediaRecorder.stop();
+                }
+                mediaRecorder.release();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+            mediaRecorder = null;
+        }
+        recordingHandler.removeCallbacksAndMessages(null);
+
+        // Cleanup playback resources
+        if (mediaPlayer != null) {
+            try {
+                if (mediaPlayer.isPlaying()) {
+                    mediaPlayer.stop();
+                }
+                mediaPlayer.release();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+            mediaPlayer = null;
+        }
+        playbackHandler.removeCallbacksAndMessages(null);
+    }
+}
