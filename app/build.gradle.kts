@@ -218,8 +218,8 @@ dependencies {
     implementation("androidx.concurrent:concurrent-futures:1.3.0")
 
     // Lifecycle
-    implementation("androidx.lifecycle:lifecycle-viewmodel:2.9.4")
-    implementation("androidx.lifecycle:lifecycle-livedata:2.9.4")
+    implementation("androidx.lifecycle:lifecycle-viewmodel:2.10.0")
+    implementation("androidx.lifecycle:lifecycle-livedata:2.10.0")
 
     implementation(files("libs/glyph_sdk.jar"))
 
