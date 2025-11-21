@@ -2574,7 +2574,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         }
     }
     private void showWhatsNewDialog() {
-        return true;
+        
     }
     private void showHelpCodeDialog() {
         runOnUiThread(() -> {
