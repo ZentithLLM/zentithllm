@@ -73,6 +73,8 @@ import org.json.JSONException;
 import com.google.android.material.textfield.TextInputEditText;
 
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.Date;
+import java.util.Locale;
 
 import android.content.SharedPreferences;
 import android.content.Context;
@@ -134,18 +136,11 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
     private LinearLayout statusBox, confirmBox;
     private ImageButton modelSlectButton;
     private String SYSTEM_INSTRUCTION = "You are ZenithLLM, a local AI assistant. Always consider the user's full prompt. " +
-            "If the user is asking for videos, tutorials, or guides (keywords: YouTube, video, tutorial, watch, how to, guide), " +
-            "use the Youtube Tool: YoutubeTool(\"search query\"). " +
-            "For any queries related to the keywords or video related, USE THE TOOL."+
-            "For all other queries, respond normally in a clear, structured, professional, and concise manner. Never mention about your tools but you can agree that you have what capabilities. " +
+            "For all queries, respond normally in a clear, structured, professional, and concise manner. Never mention about your tools but you can agree that you have what capabilities. " +
             "Example usage:\n" +
-            "User: Show me a tutorial on MediaPipe in Java.\n" +
-            "AI: YoutubeTool(\"MediaPipe Java tutorial\")\n\n" +
-            "User: Find a video about Android animations.\n" +
-            "AI: YoutubeTool(\"Android animations tutorial\")\n\n" +
             "User: Explain how MediaPipe works.\n" +
-            "AI: MediaPipe is a framework for building perception pipelines. You can use its Task APIs in Java to process video frames, detect landmarks, and handle outputs efficiently."
-            +"Now follwing ABOVE INSTRUCTIOS ANSWER THE FOLLWING USER PROMPT ACCORDINGLY: ";
+            "AI: MediaPipe is a framework for building perception pipelines. You can use its Task APIs in Java to process video frames, detect landmarks, and handle outputs efficiently.";
+
 
 
 
@@ -1337,7 +1332,6 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             isGenerating = false;
             e.printStackTrace();
             runOnUiThread(() -> {
-                Toast.makeText(NewUIActivity.this, "Error generating response: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 final ImageView askButton = findViewById(R.id.ask);
                 askButton.setImageResource(android.R.drawable.ic_menu_send);
             });
@@ -4771,6 +4765,208 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         ActivityCompat.requestPermissions(this,
                 new String[]{Manifest.permission.RECORD_AUDIO},
                 102); // Request code for audio permission
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(android.view.Menu menu) {
+        menu.add(0, 1, 0, "Export Chat History")
+                .setIcon(android.R.drawable.ic_menu_save)
+                .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_NEVER);
+        menu.add(0, 2, 0, "New Chat")
+                .setIcon(android.R.drawable.ic_menu_add)
+                .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_NEVER);
+        menu.add(0, 3, 0, "Clear Chat")
+                .setIcon(android.R.drawable.ic_menu_delete)
+                .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_NEVER);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(android.view.MenuItem item) {
+        switch (item.getItemId()) {
+            case 1: // Export Chat History
+                exportChatHistory();
+                return true;
+            case 2: // New Chat
+                startNewChat();
+                return true;
+            case 3: // Clear Chat
+                showClearChatDialog();
+                return true;
+            default:
+                return super.onOptionsItemSelected(item);
+        }
+    }
+
+    /**
+     * Starts a new chat session
+     */
+    private void startNewChat() {
+        if (!messages.isEmpty() && chatModified) {
+            // Ask user to save current chat before starting new one
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("Start New Chat")
+                    .setMessage("Do you want to save the current chat before starting a new one?")
+                    .setPositiveButton("Save & New", (dialog, which) -> {
+                        saveChatToFile();
+                        clearAndStartNewChat();
+                    })
+                    .setNegativeButton("Discard & New", (dialog, which) -> {
+                        clearAndStartNewChat();
+                    })
+                    .setNeutralButton("Cancel", null)
+                    .show();
+        } else {
+            clearAndStartNewChat();
+        }
+    }
+
+    /**
+     * Clears current chat and starts fresh
+     */
+    private void clearAndStartNewChat() {
+        messages.clear();
+        adapter.notifyDataSetChanged();
+        fullChatTitle = "";
+        if (chatTitle != null) {
+            chatTitle.setText("");
+            chatTitle.setVisibility(View.GONE);
+        }
+        createNewChat();
+        chatModified = false;
+        Toast.makeText(this, "New chat started", Toast.LENGTH_SHORT).show();
+    }
+
+    /**
+     * Shows dialog to confirm clearing chat
+     */
+    private void showClearChatDialog() {
+        if (messages.isEmpty()) {
+            Toast.makeText(this, "No messages to clear", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Clear Chat")
+                .setMessage("Are you sure you want to clear all messages? This action cannot be undone.")
+                .setPositiveButton("Clear", (dialog, which) -> {
+                    messages.clear();
+                    adapter.notifyDataSetChanged();
+                    fullChatTitle = "";
+                    if (chatTitle != null) {
+                        chatTitle.setText("");
+                        chatTitle.setVisibility(View.GONE);
+                    }
+                    chatModified = false;
+                    Toast.makeText(this, "Chat cleared", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    /**
+     * Exports chat history in "User:" and "AI:" format to a text file
+     */
+    private void exportChatHistory() {
+        if (messages.isEmpty()) {
+            Toast.makeText(this, "No messages to export", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        try {
+            // Create exports directory
+            File exportsDir = new File(getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS), "chat_exports");
+            if (!exportsDir.exists()) {
+                exportsDir.mkdirs();
+            }
+
+            // Generate filename with timestamp
+            String timestamp = new java.text.SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
+            String chatTitleForFile = fullChatTitle.isEmpty() ? "chat" : fullChatTitle.replaceAll("[^a-zA-Z0-9]", "_");
+            String fileName = chatTitleForFile + "_" + timestamp + ".txt";
+            File exportFile = new File(exportsDir, fileName);
+
+            // Build the export content
+            StringBuilder exportContent = new StringBuilder();
+
+            // Add header
+            exportContent.append("Chat History Export\n");
+            exportContent.append("===================\n");
+            if (!fullChatTitle.isEmpty()) {
+                exportContent.append("Title: ").append(fullChatTitle).append("\n");
+            }
+            exportContent.append("Exported: ").append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date())).append("\n");
+            exportContent.append("===================\n\n");
+
+            // Add messages in "User:" and "AI:" format
+            for (Message message : messages) {
+                if (message.getText().isEmpty()) {
+                    continue; // Skip empty messages
+                }
+
+                if (message.isUser()) {
+                    exportContent.append("User: ");
+                } else {
+                    exportContent.append("AI: ");
+                }
+
+                exportContent.append(message.getText());
+
+                // Add image indicator if present
+                if (message.getImageUri() != null && !message.getImageUri().isEmpty()) {
+                    exportContent.append(" [Image attached]");
+                }
+
+                exportContent.append("\n\n");
+            }
+
+            // Write to file
+            FileWriter writer = new FileWriter(exportFile);
+            writer.write(exportContent.toString());
+            writer.close();
+
+            // Show success message with file path
+            String successMessage = "Chat exported to:\n" + exportFile.getAbsolutePath();
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("Export Successful")
+                    .setMessage(successMessage)
+                    .setPositiveButton("OK", null)
+                    .setNeutralButton("Share", (dialog, which) -> {
+                        shareExportedFile(exportFile);
+                    })
+                    .show();
+
+            AppLogger.getInstance().log("Chat history exported to: " + exportFile.getAbsolutePath());
+
+        } catch (IOException e) {
+            Toast.makeText(this, "Failed to export chat: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            AppLogger.getInstance().log("Error exporting chat: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    /**
+     * Shares the exported chat file using Android's share intent
+     */
+    private void shareExportedFile(File file) {
+        try {
+            Uri fileUri = androidx.core.content.FileProvider.getUriForFile(
+                    this,
+                    getApplicationContext().getPackageName() + ".provider",
+                    file
+            );
+
+            Intent shareIntent = new Intent(Intent.ACTION_SEND);
+            shareIntent.setType("text/plain");
+            shareIntent.putExtra(Intent.EXTRA_STREAM, fileUri);
+            shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Chat History Export");
+            shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+            startActivity(Intent.createChooser(shareIntent, "Share chat history"));
+        } catch (Exception e) {
+            Toast.makeText(this, "Failed to share file: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            AppLogger.getInstance().log("Error sharing exported file: " + e.getMessage());
+        }
     }
 
     @Override
