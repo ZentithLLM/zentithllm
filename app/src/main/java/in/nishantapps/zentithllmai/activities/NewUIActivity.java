@@ -296,73 +296,74 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         @Override
         public void onReceive(Context context, Intent intent) {
             if (intent.getAction() != null) {
-                switch (intent.getAction()) {
-                    case DownloadService.ACTION_PROGRESS:
-                        int progress = intent.getIntExtra(DownloadService.EXTRA_PROGRESS, 0);
-                        if(progress >= 0) {
-                            downloadProgress.setIndeterminate(false);
-                            downloadProgress.setProgressCompat(progress, true);
-                            downloadProgress.setProgressCompat(progress, true);
-                            progressPercentage.setText(progress + "%");
-                        }
-                        if(progress==100){
+                // Ensure all UI interactions happen on the main thread
+                runOnUiThread(() -> {
+                    switch (intent.getAction()) {
+                        case DownloadService.ACTION_PROGRESS:
+                            int progress = intent.getIntExtra(DownloadService.EXTRA_PROGRESS, 0);
+                            if(progress >= 0) {
+                                downloadProgress.setIndeterminate(false);
+                                downloadProgress.setProgressCompat(progress, true);
+                                downloadProgress.setProgressCompat(progress, true);
+                                progressPercentage.setText(progress + "%");
+                            }
+                            if(progress==100){
+                                downloadProgress.setProgressCompat(100, true);
+                                downloadProgress.setVisibility(View.GONE);
+                                statusBox.setVisibility(View.GONE);
+                                confirmBox.setVisibility(View.VISIBLE);
+                                confirmText.setText(modelNameM+" is downloaded. Click the arrow to start using this model");
+                                modelSlectButton.setOnClickListener(v -> {
+                                    confirmBox.setVisibility(View.GONE);
+                                    if (modelNameM == null || modelNameM.isEmpty()) {
+                                        Toast.makeText(NewUIActivity.this, "No model name provided", Toast.LENGTH_SHORT).show();
+                                        return;
+                                    }
+                                    // Load the selected model using proper file system methods
+                                    File modelFile = modelManager.getModelFile(modelNameM, modelFileNameM);
+                                    if (modelFile != null && modelManager.validateModelFile(modelFile)) {
+                                        modelName.setText(modelNameM);
+                                        modelManager.loadModel(modelFile);
+                                        confirmBox.setVisibility(View.GONE);
+                                    } else {
+                                        String errorMsg = "Model file not found or invalid: " + (modelFile != null ? modelFile.getAbsolutePath() : "null");
+                                        Toast.makeText(NewUIActivity.this, errorMsg, Toast.LENGTH_LONG).show();
+                                        AppLogger.getInstance().log(errorMsg);
+                                        confirmBox.setVisibility(View.GONE);
+                                    }
+                                });
+                            }
+//                        showGlyphProgress(progress); // Show Glyph progress
+                            break;
+                        case DownloadService.ACTION_SPEED:
+                            String speed = intent.getStringExtra(DownloadService.EXTRA_SPEED);
+//                        if (speed != null) speedText.setText(speed);
+                            break;
+                        case DownloadService.ACTION_SIZE:
+                            String size = intent.getStringExtra(DownloadService.EXTRA_SIZE_LEFT);
+//                        if (size != null) sizeLeftText.setText(size);
+                            break;
+                        case DownloadService.ACTION_TIME:
+                            String timeRemaining = intent.getStringExtra("time_remaining");
+//                        if (timeRemaining != null) timeRemainingText.setText("Time remaining: " + timeRemaining);
+                            break;
+                        case "DOWNLOAD_COMPLETE":
                             downloadProgress.setProgressCompat(100, true);
                             downloadProgress.setVisibility(View.GONE);
                             statusBox.setVisibility(View.GONE);
                             confirmBox.setVisibility(View.VISIBLE);
                             confirmText.setText(modelNameM+" is downloaded. Click the arrow to start using this model");
-                            modelSlectButton.setOnClickListener(v -> {
-                                confirmBox.setVisibility(View.GONE);
-                                if (modelNameM == null || modelNameM.isEmpty()) {
-                                    Toast.makeText(NewUIActivity.this, "No model name provided", Toast.LENGTH_SHORT).show();
-                                    return;
-                                }
-                                // Load the selected model using proper file system methods
-                                File modelFile = modelManager.getModelFile(modelNameM, modelFileNameM);
-                                if (modelFile != null && modelManager.validateModelFile(modelFile)) {
-                                    modelName.setText(modelNameM);
-                                    modelManager.loadModel(modelFile);
-                                    confirmBox.setVisibility(View.GONE);
-                                } else {
-                                    String errorMsg = "Model file not found or invalid: " + (modelFile != null ? modelFile.getAbsolutePath() : "null");
-                                    Toast.makeText(NewUIActivity.this, errorMsg, Toast.LENGTH_LONG).show();
-                                    AppLogger.getInstance().log(errorMsg);
-                                    confirmBox.setVisibility(View.GONE);
-                                }
-                            });
-                        }
-//                        showGlyphProgress(progress); // Show Glyph progress
-                        break;
-                    case DownloadService.ACTION_SPEED:
-                        String speed = intent.getStringExtra(DownloadService.EXTRA_SPEED);
-//                        if (speed != null) speedText.setText(speed);
-                        break;
-                    case DownloadService.ACTION_SIZE:
-                        String size = intent.getStringExtra(DownloadService.EXTRA_SIZE_LEFT);
-//                        if (size != null) sizeLeftText.setText(size);
-                        break;
-                    case DownloadService.ACTION_TIME:
-                        String timeRemaining = intent.getStringExtra("time_remaining");
-//                        if (timeRemaining != null) timeRemainingText.setText("Time remaining: " + timeRemaining);
-                        break;
-                    case "DOWNLOAD_COMPLETE":
-                        downloadProgress.setProgressCompat(100, true);
-                        downloadProgress.setVisibility(View.GONE);
-                        statusBox.setVisibility(View.GONE);
-                        confirmBox.setVisibility(View.VISIBLE);
-                        confirmText.setText(modelNameM+" is downloaded. Click the arrow to start using this model");
-                        // Clear current downloading URL since download is complete
-                        currentDownloadingUrl = null;
-                        break;
-                    case "DOWNLOAD_CANCELLED":
-                        // Handle download cancellation
-                        downloadProgress.setVisibility(View.GONE);
-                        statusBox.setVisibility(View.GONE);
-                        confirmBox.setVisibility(View.GONE);
-                        currentDownloadingUrl = null;
-                        Toast.makeText(NewUIActivity.this, "Download cancelled", Toast.LENGTH_SHORT).show();
-                        break;
-                }
+                            // Clear current downloading URL since download is complete
+                            currentDownloadingUrl = null;
+                            break;
+                        case "DOWNLOAD_CANCELLED":
+                            // Handle download cancellation
+                            downloadProgress.setVisibility(View.GONE);
+                            statusBox.setVisibility(View.GONE);
+                            confirmBox.setVisibility(View.GONE);
+                            break;
+                    }
+                });
             }
         }
     };
@@ -396,6 +397,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                 AppLogger.getInstance().log("Model load error: " + error);
                 runOnUiThread(() -> {
                     Toast.makeText(NewUIActivity.this, "Failed to load model: " + error, Toast.LENGTH_LONG).show();
+                    Log.e("ModelLoad", "Error loading model: " + error);
                 });
             }
         });
@@ -637,6 +639,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             
             // Initialize the model directly
             loadDownloadedModel(modelPath, modelName);
+            Log.e("ModelLoading", "Loading already downloaded model: " + modelName + " from path: " + modelPath);
             
             // Setup window insets after model loading
             setupWindowInsets();
@@ -719,9 +722,8 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         // Handle both local file paths and URL-based paths
         File modelFile = null;
         
-        if (modelPath.startsWith("file://")) {
-            // Direct file path (from offline models)
-            modelFile = new File(modelPath.substring(7)); // Remove "file://" prefix
+        if (modelPath.startsWith("/")) {
+            modelFile = new File(modelPath); // Remove "file://" prefix
         } else {
             // URL-based path (from downloaded models)
             File modelDir = new File(getFilesDir(), "llms/"+urlParser.getRepoName(modelPath).split("\\.")[0].toLowerCase());
@@ -1793,7 +1795,6 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         }
     }
 
-    
 
     private void setupUIListeners() {
         // Add click listeners for new chat and model adjust buttons
@@ -1994,8 +1995,6 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         // Load using llama.cpp
         llamaCppInstance.load(modelFile.getAbsolutePath())
             .thenRun(() -> {
-                AppLogger.getInstance().log("GGUF model load completed, updating UI...");
-                
                 runOnUiThread(() -> {
                     isModelReady = true;
                     usingLlamaCpp = true; // Using LLama.cpp
@@ -2440,6 +2439,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                     filter.addAction(DownloadService.ACTION_SIZE);
                     filter.addAction(DownloadService.ACTION_TIME);
                     filter.addAction("DOWNLOAD_COMPLETE");
+                    filter.addAction("DOWNLOAD_CANCELLED");
                     LocalBroadcastManager.getInstance(this).registerReceiver(receiver, filter);
                     isDownloadReceiverRegistered = true;
                     AppLogger.getInstance().log("Download receiver registered for active download");
@@ -2739,6 +2739,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             saveModelFileName = getIntent().getStringExtra("modelFileName");
             String modelNames = getIntent().getStringExtra("modelName");
             saveModelDir = new File(getFilesDir(), "llms/" + modelNames.toLowerCase().split("\\.")[0]);
+            Log.i("ModelLocation", "Model Dir: " + saveModelDir.getAbsolutePath());
             JSONObject config = loadModelConfig(saveModelDir, saveModelFileName);
             if (config != null) {
                 initialTopK = config.optInt("topK", initialTopK);
@@ -2976,7 +2977,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             }
             allConfigs.put(modelFileName, config);
             try (FileWriter writer = new FileWriter(configFile)) {
-                writer.write(allConfigs.toString(2));
+                writer.write(allConfigs.toString(2)); // Pretty print with 2-space indent
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -4350,8 +4351,11 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         themeList.append("💡 Commands:\n");
         themeList.append("• theme:set <name> - Apply theme\n");
         themeList.append("• theme:current - Show current theme\n");
-        themeList.append("• theme:selector - Open theme selector");
-        
+        themeList.append("• theme:selector - Open theme selector\n");
+        themeList.append("• theme:demo - Demonstrate all themes\n");
+        themeList.append("• theme:current - Show current theme\n");
+        themeList.append("• theme:selector - Open visual theme selector");
+
         messages.add(new Message(themeList.toString(), false));
         adapter.notifyItemInserted(messages.size() - 1);
         recyclerView.scrollToPosition(messages.size() - 1);

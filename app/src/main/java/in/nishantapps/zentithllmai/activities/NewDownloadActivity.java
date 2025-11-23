@@ -57,6 +57,7 @@ import java.util.Set;
 import in.nishantapps.zentithllmai.R;
 import in.nishantapps.zentithllmai.extras.DownloadService;
 import in.nishantapps.zentithllmai.extras.urlParser;
+import in.nishantapps.zentithllmai.utils.ModelNameUtils;
 
 public class NewDownloadActivity extends AppCompatActivity {
 
@@ -146,8 +147,6 @@ public class NewDownloadActivity extends AppCompatActivity {
 
                     // Network state changed
                     if (wasOffline != !hasNetwork) {
-                        android.util.Log.d("NewDownloadActivity", "Network state changed. Online: " + hasNetwork);
-
                         if (!hasNetwork) {
                             // Went offline - show only downloaded models
                             runOnUiThread(() -> {
@@ -272,7 +271,6 @@ public class NewDownloadActivity extends AppCompatActivity {
                 for (File file : cacheFiles) {
                     file.delete();
                 }
-                android.util.Log.d("NewDownloadActivity", "Cleared all cache files");
             }
         } catch (Exception e) {
             android.util.Log.e("NewDownloadActivity", "Error clearing cache", e);
@@ -665,6 +663,25 @@ public class NewDownloadActivity extends AppCompatActivity {
         String canonicalCached = cachedModels.isEmpty() ? null : serializeModels(cachedModels, true);
         boolean displayedLocalData = false;
 
+        // If offline, only show downloaded models
+        if (!hasNetwork) {
+            List<ModelEntry> downloadedModels = loadDownloadedModelsOnly();
+            applyOfflineNamingFromCache(downloadedModels, cachedModels.isEmpty() ? null : cachedModels);
+            if (!downloadedModels.isEmpty()) {
+                displayedLocalData = true;
+                showModelsOnUi(downloadedModels, true);
+            } else {
+                runOnUiThread(() -> {
+                    if (loadingModelsProgression != null) {
+                        loadingModelsProgression.setVisibility(View.GONE);
+                    }
+                    Toast.makeText(NewDownloadActivity.this, "No connection and no downloaded models available.", Toast.LENGTH_LONG).show();
+                });
+            }
+            return;
+        }
+
+        // Online - show cached models first if available
         if (!cachedModels.isEmpty()) {
             displayedLocalData = true;
             showModelsOnUi(cachedModels, true);
@@ -675,18 +692,6 @@ public class NewDownloadActivity extends AppCompatActivity {
                 displayedLocalData = true;
                 showModelsOnUi(downloadedModels, true);
             }
-        }
-
-        if (!hasNetwork) {
-            if (!displayedLocalData) {
-                runOnUiThread(() -> {
-                    if (loadingModelsProgression != null) {
-                        loadingModelsProgression.setVisibility(View.GONE);
-                    }
-                    Toast.makeText(NewDownloadActivity.this, "No connection and no cached catalog available.", Toast.LENGTH_LONG).show();
-                });
-            }
-            return;
         }
 
         try {
@@ -1073,7 +1078,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                 if (m.files != null) {
                     for (FileEntry f : m.files) {
                         String base = f.displayName != null ? f.displayName : "";
-                        String pretty = prettyName(base);
+                        String pretty = ModelNameUtils.prettyModelName(base);
                         if (base.toLowerCase().contains(q) || pretty.toLowerCase().contains(q)) {
                             filesMatched.add(f);
                         }
@@ -1159,7 +1164,7 @@ public class NewDownloadActivity extends AppCompatActivity {
         @Override
         public void onBindViewHolder(ModelViewHolder holder, int position) {
             ModelEntry model = items.get(position);
-            holder.modelName.setText(prettyModelName(model.name));
+            holder.modelName.setText(ModelNameUtils.prettyModelName(model.name));
             holder.filesRecycler.setLayoutManager(new LinearLayoutManager(holder.itemView.getContext()));
             FilesInnerAdapter filesAdapter = new FilesInnerAdapter(model.files);
             holder.filesRecycler.setAdapter(filesAdapter);
@@ -1223,7 +1228,7 @@ public class NewDownloadActivity extends AppCompatActivity {
         @Override
         public void onBindViewHolder(FileVH holder, int position) {
             FileEntry f = files.get(position);
-            holder.title.setText(prettyName(f.displayName));
+            holder.title.setText(ModelNameUtils.prettyModelName(f.displayName));
             holder.modelDesc.setText(f.description);
             //convert int to string
             String conxtNo = f.context > 0 ? String.valueOf(f.context) : "N/A";
@@ -1259,7 +1264,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                 holder.arrowIcon.setAlpha(1.0f);
                 holder.itemView.setTag(null);
                 holder.arrowIcon.setOnClickListener(v -> {
-                    // Show loading indicator while launching model
+                    // Show loading indicator while navigating model
                     showModelLoading(holder);
 
                     // Navigate to NewUIActivity without download parameters to skip download flow
@@ -1268,7 +1273,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                     String modelPath = f.downloadUrl.startsWith("file://") ?
                             f.downloadUrl.substring(7) : f.downloadUrl; // Remove "file://" prefix for local files
                     uiIntent.putExtra("loaded_model_path", modelPath);
-                    uiIntent.putExtra("loaded_model_name", prettyName(f.displayName));
+                    uiIntent.putExtra("loaded_model_name", ModelNameUtils.prettyModelName(f.displayName));
                     holder.itemView.getContext().startActivity(uiIntent);
                 });
             } else if (anyDownloadActive) {
@@ -1301,7 +1306,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                     // Do nothing if this file is downloading
                     return;
                 } else if (isFileDownloaded) {
-                    // Show loading indicator while launching model
+                    // Show loading indicator while navigating model
                     showModelLoading(holder);
 
                     // Navigate to NewUIActivity without download parameters to skip download flow
@@ -1310,7 +1315,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                     String modelPath = f.downloadUrl.startsWith("file://") ?
                             f.downloadUrl.substring(7) : f.downloadUrl; // Remove "file://" prefix for local files
                     uiIntent.putExtra("loaded_model_path", modelPath);
-                    uiIntent.putExtra("loaded_model_name", prettyName(f.displayName));
+                    uiIntent.putExtra("loaded_model_name", ModelNameUtils.prettyModelName(f.displayName));
                     holder.itemView.getContext().startActivity(uiIntent);
                 } else if (anyDownloadActive) {
                     // Show message if another download is active
@@ -1359,23 +1364,6 @@ public class NewDownloadActivity extends AppCompatActivity {
         }
     }
 
-    private String prettyName(String filename) {
-        if (filename == null) return "";
-        String name = filename;
-        int dot = name.lastIndexOf('.');
-        if (dot > 0) name = name.substring(0, dot);
-        name = name.replace('-', ' ').replace('_', ' ').trim();
-        String[] parts = name.split("\\s+");
-        StringBuilder sb = new StringBuilder();
-        for (String p : parts) {
-            if (p.isEmpty()) continue;
-            String out = p.substring(0, 1).toUpperCase() + p.substring(1).toLowerCase();
-            if (sb.length() > 0) sb.append(' ');
-            sb.append(out);
-        }
-        return sb.toString();
-    }
-
     private void onRemoteFileSelected(FileEntry file) {
         if (file == null || file.downloadUrl == null) {
             Toast.makeText(this, "Invalid file", Toast.LENGTH_SHORT).show();
@@ -1387,7 +1375,7 @@ public class NewDownloadActivity extends AppCompatActivity {
             String modelPath = file.downloadUrl.substring(7); // Remove "file://" prefix
             Intent uiIntent = new Intent(this, NewUIActivity.class);
             uiIntent.putExtra("loaded_model_path", modelPath);
-            uiIntent.putExtra("loaded_model_name", prettyName(file.displayName));
+            uiIntent.putExtra("loaded_model_name", ModelNameUtils.prettyModelName(file.displayName));
             startActivity(uiIntent);
             return;
         }
@@ -1404,7 +1392,7 @@ public class NewDownloadActivity extends AppCompatActivity {
         Toast.makeText(this, "Starting download...", Toast.LENGTH_SHORT).show();
 
         // Start download service first
-        String modelName = prettyModelName(file.displayName != null ? file.displayName : "Model");
+        String modelName = ModelNameUtils.prettyModelName(file.displayName != null ? file.displayName : "Model");
         String fileName = file.displayName != null ? file.displayName : urlParser.getRepoName(file.downloadUrl);
 
         // Save model name to download state for NewUIActivity
@@ -1456,20 +1444,6 @@ public class NewDownloadActivity extends AppCompatActivity {
         String downloadUrl;
         String tags;
 
-    }
-
-    private String prettyModelName(String raw) {
-        if (raw == null) return "";
-        String name = raw.replace('-', ' ').replace('_', ' ').trim();
-        String[] parts = name.split("\\s+");
-        StringBuilder sb = new StringBuilder();
-        for (String p : parts) {
-            if (p.isEmpty()) continue;
-            String out = p.substring(0, 1).toUpperCase() + (p.length() > 1 ? p.substring(1).toLowerCase() : "");
-            if (sb.length() > 0) sb.append(' ');
-            sb.append(out);
-        }
-        return sb.toString();
     }
 
     private void showModelLoading(FilesInnerAdapter.FileVH holder) {
@@ -1880,11 +1854,9 @@ public class NewDownloadActivity extends AppCompatActivity {
 
     private void handleNetworkStateChange(boolean hasNetwork) {
         if (!hasNetwork) {
-            // Went offline - show only downloaded models
             isOfflineMode = true;
             switchToDownloadedModelsOnly();
         } else {
-            // Came online - show cached models first, then refresh
             isOfflineMode = false;
             switchToOnlineMode();
         }
@@ -1944,7 +1916,6 @@ public class NewDownloadActivity extends AppCompatActivity {
 
         android.util.Log.d("NewDownloadActivity", "Cleared download state");
     }
-
     private void restoreDownloadState() {
         if (downloadPrefs.getBoolean("is_downloading", false)) {
             String savedUrl = downloadPrefs.getString("current_download_url", null);
@@ -2136,5 +2107,6 @@ public class NewDownloadActivity extends AppCompatActivity {
         }
         return obj;
     }
+
 
 }

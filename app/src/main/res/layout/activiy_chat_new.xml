@@ -89,6 +89,7 @@
             android:layout_marginTop="40dp"
             android:layout_marginEnd="10dp"
             android:layout_marginBottom="8dp"
+            android:visibility="invisible"
             app:cardBackgroundColor="@color/textarea_bg"
             app:cardCornerRadius="10dp"
             app:layout_constraintBottom_toTopOf="@+id/recyclerView"
@@ -375,7 +376,6 @@
                                     android:id="@+id/modelName_new"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginEnd="3dp"
                                     android:text="@string/select_a_model"
                                     android:textColor="@color/text_color" />
                             </LinearLayout>

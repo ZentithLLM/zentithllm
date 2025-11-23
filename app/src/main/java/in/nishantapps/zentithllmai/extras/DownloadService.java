@@ -543,13 +543,20 @@ public class DownloadService extends Service {
             jsonObject.put("modelSize", model.getModelSize());
             jsonObject.put("modelImage", model.getModelImage());
             jsonObject.put("modelDownloadUrl", model.getModelDownloadUrl());
-            jsonObject.put("modelOnDeviceName", model.getModelName().toLowerCase().replace(" ", "-") + ".task");
+
+            // Derive actual saved file name and directory consistently
+            String repoName = urlParser.getRepoName(model.getModelDownloadUrl());
+            String dirName = repoName.split("\\.")[0].toLowerCase();
+            String onDeviceFileName = urlParser.getFilename(model.getModelDownloadUrl());
+
+            jsonObject.put("modelOnDeviceName", onDeviceFileName);
             jsonObject.put("isDownloaded", true);
+
             AppLogger.getInstance().log("Saving model info: " + jsonObject.toString(4));
-            String modelDirName = model.getModelName().toLowerCase().replace(" ", "-").split("\\.")[0];
-            File dir = new File(this.getFilesDir(), "llms/" + modelDirName);
+
+            File dir = new File(this.getFilesDir(), "llms/" + dirName);
             if (!dir.exists()) dir.mkdirs();
-            AppLogger.getInstance().log("Model directory created: " + dir.getAbsolutePath());
+            AppLogger.getInstance().log("Model directory ensured: " + dir.getAbsolutePath());
 
             File jsonFile = new File(dir, "model_info.json");
             FileWriter fileWriter = new FileWriter(jsonFile, false);
