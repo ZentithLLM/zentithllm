@@ -79,6 +79,9 @@ public class NewDownloadActivity extends AppCompatActivity {
     private static final String PROCESSED_MODELS_CACHE = "processed_models.json";
     private boolean isOfflineMode = false;
 
+    // Track URLs being fetched to avoid duplicate requests
+    private final Set<String> fetchingSizeUrls = Collections.synchronizedSet(new HashSet<>());
+
     // Model filter options
     private static final int FILTER_ALL = 0;
     private static final int FILTER_LITERT_ONLY = 1;
@@ -211,6 +214,9 @@ public class NewDownloadActivity extends AppCompatActivity {
         menu.add(0, 3, 0, "Model Filter")
                 .setIcon(android.R.drawable.ic_menu_manage)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        menu.add(0, 4, 0, "Fetch Missing Sizes")
+                .setIcon(android.R.drawable.stat_sys_download)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         return true;
     }
 
@@ -229,9 +235,27 @@ public class NewDownloadActivity extends AppCompatActivity {
             case 3: // Model Filter
                 showModelFilterDialog();
                 return true;
+            case 4: // Fetch Missing Sizes
+                fetchMissingSizesManually();
+                return true;
             default:
                 return super.onOptionsItemSelected(item);
         }
+    }
+
+    private void fetchMissingSizesManually() {
+        if (!isNetworkAvailable()) {
+            Toast.makeText(this, "Network connection required to fetch file sizes", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (allModels.isEmpty()) {
+            Toast.makeText(this, "No models loaded", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        Toast.makeText(this, "Fetching missing file sizes...", Toast.LENGTH_SHORT).show();
+        fetchMissingFileSizes(allModels);
     }
 
     private void showDetailedNetworkStatus() {
@@ -362,6 +386,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                     fileCopy.tags = file.tags;
                     fileCopy.context = file.context;
                     fileCopy.description = file.description;
+                    fileCopy.size = file.size;
                     copy.files.add(fileCopy);
                 }
             }
@@ -416,6 +441,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                         fileObj.put("tags", file.tags);
                         fileObj.put("context", file.context);
                         fileObj.put("description", file.description);
+                        fileObj.put("size", file.size);
                         filesArray.put(fileObj);
                     }
                     modelObj.put("files", filesArray);
@@ -474,6 +500,9 @@ public class NewDownloadActivity extends AppCompatActivity {
                 loadingModelsProgression.setVisibility(View.GONE);
             }
         });
+
+        // Fetch missing file sizes in background
+        fetchMissingFileSizes(allModels);
     }
 
     private void saveProcessedModelsToCache(List<ModelEntry> models) {
@@ -526,6 +555,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                         file.tags = fileObj.optString("tags");
                         file.context = fileObj.optInt("context");
                         file.description = fileObj.optString("description");
+                        file.size = fileObj.optLong("size", 0);
                         model.files.add(file);
                     }
                 }
@@ -597,11 +627,13 @@ public class NewDownloadActivity extends AppCompatActivity {
             // Look for .task files in the directory (LiteRT models)
             File[] taskFiles = modelDir.listFiles((dir, name) -> name.endsWith(".task"));
 
+            // GGUF support disabled
             // Look for .gguf files in the directory (GGUF models)
-            File[] ggufFiles = modelDir.listFiles((dir, name) -> name.endsWith(".gguf"));
+            // File[] ggufFiles = modelDir.listFiles((dir, name) -> name.endsWith(".gguf"));
+            File[] ggufFiles = null;
 
             if ((taskFiles == null || taskFiles.length == 0) && (ggufFiles == null || ggufFiles.length == 0)) {
-                android.util.Log.d("NewDownloadActivity", "No .task or .gguf files found in " + dirName);
+                android.util.Log.d("NewDownloadActivity", "No .task files found in " + dirName);
                 return null;
             }
 
@@ -617,6 +649,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                     file.displayName = taskFile.getName();
                     // Create a local file URL for downloaded files
                     file.downloadUrl = "file://" + taskFile.getAbsolutePath();
+                    file.size = taskFile.length(); // Get actual file size from disk
 
                     // Generate tags and metadata based on filename
                     org.json.JSONObject tagData = generateModelTag(taskFile.getName());
@@ -628,23 +661,23 @@ public class NewDownloadActivity extends AppCompatActivity {
                 }
             }
 
-            // Process .gguf files (GGUF models)
-            if (ggufFiles != null) {
-                for (File ggufFile : ggufFiles) {
-                    FileEntry file = new FileEntry();
-                    file.displayName = ggufFile.getName();
-                    // Create a local file URL for downloaded files
-                    file.downloadUrl = "file://" + ggufFile.getAbsolutePath();
-
-                    // Generate tags and metadata based on filename
-                    org.json.JSONObject tagData = generateGGUFModelTag(ggufFile.getName());
-                    file.tags = tagData.optString("tag", "gguf");
-                    file.context = tagData.optInt("context", 0);
-                    file.description = tagData.optString("description", "Downloaded GGUF model");
-
-                    model.files.add(file);
-                }
-            }
+            // Process .gguf files (GGUF models) - DISABLED
+            // if (ggufFiles != null) {
+            //     for (File ggufFile : ggufFiles) {
+            //         FileEntry file = new FileEntry();
+            //         file.displayName = ggufFile.getName();
+            //         // Create a local file URL for downloaded files
+            //         file.downloadUrl = "file://" + ggufFile.getAbsolutePath();
+            //
+            //         // Generate tags and metadata based on filename
+            //         org.json.JSONObject tagData = generateGGUFModelTag(ggufFile.getName());
+            //         file.tags = tagData.optString("tag", "gguf");
+            //         file.context = tagData.optInt("context", 0);
+            //         file.description = tagData.optString("description", "Downloaded GGUF model");
+            //
+            //         model.files.add(file);
+            //     }
+            // }
 
             android.util.Log.d("NewDownloadActivity", "Created model entry for " + modelName + " with " + model.files.size() + " files");
             return model;
@@ -716,8 +749,12 @@ public class NewDownloadActivity extends AppCompatActivity {
                 android.util.Log.d("NewDownloadActivity", "Remote catalog matches cached data, skipping update");
                 if (!displayedLocalData) {
                     showModelsOnUi(fetched, true);
-                } else if (loadingModelsProgression != null) {
-                    runOnUiThread(() -> loadingModelsProgression.setVisibility(View.GONE));
+                } else {
+                    // Even if catalog hasn't changed, still try to fetch missing sizes
+                    fetchMissingFileSizes(allModels.isEmpty() ? fetched : allModels);
+                    if (loadingModelsProgression != null) {
+                        runOnUiThread(() -> loadingModelsProgression.setVisibility(View.GONE));
+                    }
                 }
                 return;
             }
@@ -805,10 +842,11 @@ public class NewDownloadActivity extends AppCompatActivity {
             }
         }
 
-        List<ModelEntry> ggufModels = fetchGGUFModels(true);
-        if (ggufModels != null && !ggufModels.isEmpty()) {
-            fetched.addAll(ggufModels);
-        }
+        // GGUF model fetching disabled
+        // List<ModelEntry> ggufModels = fetchGGUFModels(true);
+        // if (ggufModels != null && !ggufModels.isEmpty()) {
+        //     fetched.addAll(ggufModels);
+        // }
 
         return fetched;
     }
@@ -853,6 +891,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                         FileEntry fe = new FileEntry();
                         fe.displayName = filename;
                         fe.downloadUrl = "https://huggingface.co/" + repoId + "/resolve/main/" + filename;
+                        fe.size = s.optLong("size", 0); // Extract file size in bytes
                         org.json.JSONObject tagData = generateModelTag(filename);
                         fe.tags = tagData.optString("tag", "unknown");
                         fe.context = tagData.optInt("context", 0);
@@ -1040,6 +1079,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                         FileEntry fe = new FileEntry();
                         fe.displayName = filename;
                         fe.downloadUrl = "https://huggingface.co/" + repoId + "/resolve/main/" + filename;
+                        fe.size = s.optLong("size", 0); // Extract file size in bytes
                         org.json.JSONObject tagData = generateGGUFModelTag(filename);
                         fe.tags = tagData.optString("tag", "gguf");
                         fe.context = tagData.optInt("context", 0);
@@ -1235,6 +1275,12 @@ public class NewDownloadActivity extends AppCompatActivity {
             holder.contextNumber.setText(conxtNo);
             holder.tagName.setText(f.tags != null ? f.tags : "unknown");
 
+            // Display file size in human-readable format
+            String sizeText = formatFileSize(f.size);
+            holder.sizeNumber.setText(sizeText);
+
+            // Note: Size fetching is handled automatically by fetchMissingFileSizes()
+            // which runs when models are loaded/refreshed. No need to fetch per-item.
 
 
             // Check if this file is currently being downloaded
@@ -1342,6 +1388,7 @@ public class NewDownloadActivity extends AppCompatActivity {
             View loadingLayout;
             View swipeActionBackground;
             ImageView swipeActionIcon;
+            TextView sizeNumber;
 
 
             public FileVH(View itemView) {
@@ -1360,6 +1407,7 @@ public class NewDownloadActivity extends AppCompatActivity {
                 this.fileLoadingText = itemView.findViewById(R.id.fileLoadingText);
                 this.swipeActionBackground = itemView.findViewById(R.id.swipeActionBackground);
                 this.swipeActionIcon = itemView.findViewById(R.id.swipeActionIcon);
+                this.sizeNumber = itemView.findViewById(R.id.sizeNumber);
             }
         }
     }
@@ -1443,6 +1491,7 @@ public class NewDownloadActivity extends AppCompatActivity {
         String displayName;
         String downloadUrl;
         String tags;
+        long size; // File size in bytes
 
     }
 
@@ -2108,5 +2157,160 @@ public class NewDownloadActivity extends AppCompatActivity {
         return obj;
     }
 
+    /**
+     * Format file size in bytes to human-readable format (GB, MB, KB, B)
+     */
+    private String formatFileSize(long sizeInBytes) {
+        if (sizeInBytes <= 0) {
+            return "N/A";
+        }
+
+        final long KB = 1024;
+        final long MB = KB * 1024;
+        final long GB = MB * 1024;
+
+        if (sizeInBytes >= GB) {
+            return String.format(java.util.Locale.US, "%.2f GB", sizeInBytes / (double) GB);
+        } else if (sizeInBytes >= MB) {
+            return String.format(java.util.Locale.US, "%.2f MB", sizeInBytes / (double) MB);
+        } else if (sizeInBytes >= KB) {
+            return String.format(java.util.Locale.US, "%.2f KB", sizeInBytes / (double) KB);
+        } else {
+            return sizeInBytes + " B";
+        }
+    }
+
+    /**
+     * Fetch file size from URL using HTTP HEAD request
+     * @param url The URL to fetch size from
+     * @return File size in bytes, or -1 if failed
+     */
+    private long fetchFileSizeFromUrl(String url) {
+        if (url == null || url.isEmpty() || url.startsWith("file://")) {
+            return -1;
+        }
+
+        HttpURLConnection connection = null;
+        try {
+            URL fileUrl = new URL(url);
+            connection = (HttpURLConnection) fileUrl.openConnection();
+            connection.setRequestMethod("HEAD");
+            connection.setConnectTimeout(10000);
+            connection.setReadTimeout(10000);
+
+            int responseCode = connection.getResponseCode();
+            if (responseCode == HttpURLConnection.HTTP_OK) {
+                String contentLength = connection.getHeaderField("Content-Length");
+                if (contentLength != null && !contentLength.isEmpty()) {
+                    try {
+                        long size = Long.parseLong(contentLength);
+                        android.util.Log.d("NewDownloadActivity", "Fetched size for " + url + ": " + size + " bytes");
+                        return size;
+                    } catch (NumberFormatException e) {
+                        android.util.Log.e("NewDownloadActivity", "Invalid Content-Length: " + contentLength, e);
+                    }
+                }
+            } else {
+                android.util.Log.w("NewDownloadActivity", "Failed to fetch size, response code: " + responseCode);
+            }
+        } catch (Exception e) {
+            android.util.Log.e("NewDownloadActivity", "Error fetching file size from URL: " + url, e);
+        } finally {
+            if (connection != null) {
+                connection.disconnect();
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Fetch file sizes for entries with missing sizes (size <= 0) in background
+     * This runs automatically when models are loaded/updated
+     */
+    private void fetchMissingFileSizes(List<ModelEntry> models) {
+        if (models == null || models.isEmpty()) {
+            return;
+        }
+
+        new Thread(() -> {
+            int totalFiles = 0;
+            int missingCount = 0;
+            int fetchedCount = 0;
+            int failedCount = 0;
+
+            // First, count how many files have missing sizes
+            for (ModelEntry model : models) {
+                if (model == null || model.files == null) continue;
+                for (FileEntry file : model.files) {
+                    if (file == null) continue;
+                    totalFiles++;
+                    if (file.size <= 0 && file.downloadUrl != null && !file.downloadUrl.startsWith("file://")) {
+                        missingCount++;
+                    }
+                }
+            }
+
+            if (missingCount > 0) {
+                android.util.Log.d("NewDownloadActivity", "Found " + missingCount + " files with N/A sizes out of " + totalFiles + " total files. Starting size fetch...");
+            } else {
+                android.util.Log.d("NewDownloadActivity", "All " + totalFiles + " files have sizes. No fetching needed.");
+                return;
+            }
+
+            boolean anyUpdates = false;
+
+            for (ModelEntry model : models) {
+                if (model == null || model.files == null) continue;
+
+                for (FileEntry file : model.files) {
+                    if (file == null || file.size > 0) continue;
+                    if (file.downloadUrl == null || file.downloadUrl.startsWith("file://")) continue;
+
+                    // Skip if already being fetched
+                    if (fetchingSizeUrls.contains(file.downloadUrl)) {
+                        continue;
+                    }
+
+                    fetchingSizeUrls.add(file.downloadUrl);
+
+                    // Fetch size from URL
+                    android.util.Log.d("NewDownloadActivity", "Fetching size for: " + file.displayName);
+                    long size = fetchFileSizeFromUrl(file.downloadUrl);
+
+                    if (size > 0) {
+                        file.size = size;
+                        anyUpdates = true;
+                        fetchedCount++;
+                        android.util.Log.d("NewDownloadActivity", "✓ Successfully fetched size for " + file.displayName + ": " + formatFileSize(size));
+                    } else {
+                        failedCount++;
+                        android.util.Log.w("NewDownloadActivity", "✗ Failed to fetch size for " + file.displayName);
+                    }
+
+                    fetchingSizeUrls.remove(file.downloadUrl);
+
+                    // Small delay to avoid overwhelming the server
+                    try {
+                        Thread.sleep(100);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                }
+            }
+
+            // Log summary
+            android.util.Log.d("NewDownloadActivity", "Size fetch complete: " + fetchedCount + " fetched, " + failedCount + " failed out of " + missingCount + " missing");
+
+            // If any sizes were updated, save to cache and refresh UI
+            if (anyUpdates) {
+                saveProcessedModelsToCache(models);
+                runOnUiThread(() -> {
+                    modelsAdapter.notifyDataSetChanged();
+                    android.util.Log.d("NewDownloadActivity", "Updated UI with fetched file sizes");
+                });
+            }
+        }).start();
+    }
 
 }
