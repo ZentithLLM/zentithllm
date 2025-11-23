@@ -153,13 +153,11 @@ public class NewDownloadActivity extends AppCompatActivity {
                         if (!hasNetwork) {
                             // Went offline - show only downloaded models
                             runOnUiThread(() -> {
-                                Toast.makeText(NewDownloadActivity.this, "Connection lost - switching to downloaded models only", Toast.LENGTH_SHORT).show();
                                 switchToDownloadedModelsOnly();
                             });
                         } else {
                             // Came online - show cached models first, then refresh
                             runOnUiThread(() -> {
-                                Toast.makeText(NewDownloadActivity.this, "Connection restored - loading cached models...", Toast.LENGTH_SHORT).show();
                                 switchToOnlineMode();
                             });
                         }
@@ -761,7 +759,6 @@ public class NewDownloadActivity extends AppCompatActivity {
 
             saveProcessedModelsToCache(fetched);
             showModelsOnUi(fetched, true);
-            runOnUiThread(() -> Toast.makeText(NewDownloadActivity.this, "Model catalog updated", Toast.LENGTH_SHORT).show());
         } catch (Exception e) {
             android.util.Log.e("NewDownloadActivity", "Error refreshing models", e);
             if (!displayedLocalData) {
