@@ -135,7 +135,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
     private LinearProgressIndicator downloadProgress;
     private LinearLayout statusBox, confirmBox;
     private ImageButton modelSlectButton;
-    private String SYSTEM_INSTRUCTION = "You are ZenithLLM, a local AI assistant. Always consider the user's full prompt. " +
+    private String SYSTEM_INSTRUCTION = "You are ZenithLLM, a local AI assistant made by NishantApps. Always consider the user's full prompt. " +
             "For all queries, respond normally in a clear, structured, professional, and concise manner. Never mention about your tools but you can agree that you have what capabilities. " +
             "Example usage:\n" +
             "User: Explain how MediaPipe works.\n" +
