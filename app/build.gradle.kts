@@ -12,8 +12,8 @@ android {
         applicationId = "in.nishantapps.zentithllmai"
         minSdk = 29
         targetSdk = 36
-        versionCode = 16
-        versionName = "2.0.6"
+        versionCode = 17
+        versionName = "2.0.6.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
