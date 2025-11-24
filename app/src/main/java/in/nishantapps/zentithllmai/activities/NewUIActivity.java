@@ -137,9 +137,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
     private ImageButton modelSlectButton;
     private String SYSTEM_INSTRUCTION = "You are ZenithLLM, a local AI assistant made by NishantApps. Always consider the user's full prompt. " +
             "For all queries, respond normally in a clear, structured, professional, and concise manner. Never mention about your tools but you can agree that you have what capabilities. " +
-            "Example usage:\n" +
-            "User: Explain how MediaPipe works.\n" +
-            "AI: MediaPipe is a framework for building perception pipelines. You can use its Task APIs in Java to process video frames, detect landmarks, and handle outputs efficiently.";
+            "Here is your previous chat history with the user which you must consider while answering:\n\n";
 
 
 
