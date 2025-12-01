@@ -227,7 +227,7 @@ public class MainActivity extends AppCompatActivity {
         Handler handler = new Handler();
         handler.postDelayed(() -> {
             Log.d(TAG, "🚀 Navigating to NewUIActivity");
-            Intent intent = new Intent(MainActivity.this, NewUIActivity.class);
+            Intent intent = new Intent(MainActivity.this, ChatActivity.class);
             startActivity(intent);
             finish();
         }, 5000);

@@ -27,14 +27,21 @@ import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.textfield.TextInputEditText;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 import in.nishantapps.zentithllmai.R;
+import in.nishantapps.zentithllmai.adapters.ChatHistoryAdapter;
+import in.nishantapps.zentithllmai.managers.ChatManager;
+import in.nishantapps.zentithllmai.models.ChatItem;
 import in.nishantapps.zentithllmai.views.AudioWaveView;
 
 public class ChatActivity extends AppCompatActivity {
@@ -87,6 +94,17 @@ public class ChatActivity extends AppCompatActivity {
     private ActivityResultLauncher<Intent> imagePickerLauncher;
     private ActivityResultLauncher<String> requestPermissionLauncher;
 
+    // Drawer and chat history
+    private View drawerLayout;  // Can be DrawerLayout or LinearLayout depending on screen size
+    private RecyclerView chatsRecyclerView;
+    private ChatHistoryAdapter chatHistoryAdapter;
+    private List<ChatItem> chatItems = new ArrayList<>();
+    private ChatManager chatManager;
+    private String currentChatId;
+    private ImageView collapseDrawerBtn;
+    private View navDrawer;
+    private boolean isDrawerCollapsed = false;
+
     // Available models
     private final String[] availableModels = {
             "Hugging Face Model",
@@ -111,6 +129,7 @@ public class ChatActivity extends AppCompatActivity {
         initializeActivityResultLaunchers();
         initViews();
         setupClickListeners();
+        setupChatHistoryDrawer();
     }
 
     private void initializeActivityResultLaunchers() {
@@ -139,6 +158,15 @@ public class ChatActivity extends AppCompatActivity {
     }
 
     private void initViews() {
+        // Initialize ChatManager
+        chatManager = new ChatManager(this);
+
+        // Drawer layout
+        drawerLayout = findViewById(R.id.drawer_layout);
+        chatsRecyclerView = findViewById(R.id.chats_recycler_view);
+        navDrawer = findViewById(R.id.nav_drawer);
+        collapseDrawerBtn = findViewById(R.id.collapse_drawer_btn);
+
         // Attachment views
         attachmentsIcon = findViewById(R.id.attachments_icon);
         divider = findViewById(R.id.divider);
@@ -197,6 +225,11 @@ public class ChatActivity extends AppCompatActivity {
         // Model selector
         modelNameText.setOnClickListener(v -> showModelSelector());
         modelDropdownIcon.setOnClickListener(v -> showModelSelector());
+
+        // Collapse drawer button (only visible on large screens)
+        if (collapseDrawerBtn != null) {
+            collapseDrawerBtn.setOnClickListener(v -> toggleDrawerCollapse());
+        }
     }
 
     private void toggleAttachments() {
@@ -535,12 +568,166 @@ public class ChatActivity extends AppCompatActivity {
         requestPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO);
     }
 
-    // Menu Handler
+    // Menu Handler - Opens the navigation drawer
     private void openMenu() {
-        Toast.makeText(this, "Opening menu...", Toast.LENGTH_SHORT).show();
-        // TODO: Implement menu functionality (navigation drawer, settings, etc.)
-        // For example, you could open SettingsActivity or show a dialog
+        // On large screens, the drawer is always visible (LinearLayout instead of DrawerLayout)
+        // So we only open it if it's actually a DrawerLayout
+        if (drawerLayout instanceof androidx.drawerlayout.widget.DrawerLayout) {
+            loadChatHistory();
+            ((androidx.drawerlayout.widget.DrawerLayout) drawerLayout).openDrawer(findViewById(R.id.nav_drawer));
+        }
+        // On large screens, menu is already visible, so just refresh the chat history
+        else {
+            loadChatHistory();
+        }
     }
+
+    /**
+     * Toggles the drawer collapse state on large screens
+     */
+    private void toggleDrawerCollapse() {
+        if (navDrawer == null || collapseDrawerBtn == null) return;
+
+        final int targetWidth = (int) (360 * getResources().getDisplayMetrics().density);
+        android.view.ViewGroup.LayoutParams params = navDrawer.getLayoutParams();
+
+        if (isDrawerCollapsed) {
+            // Expand drawer
+            params.width = targetWidth;
+            navDrawer.setLayoutParams(params);
+
+            // Rotate arrow to point left
+            collapseDrawerBtn.animate()
+                    .rotation(0f)
+                    .setDuration(300)
+                    .start();
+
+            isDrawerCollapsed = false;
+        } else {
+            // Collapse drawer
+            params.width = 0;
+            navDrawer.setLayoutParams(params);
+
+            // Rotate arrow to point right
+            collapseDrawerBtn.animate()
+                    .rotation(180f)
+                    .setDuration(300)
+                    .start();
+
+            isDrawerCollapsed = true;
+        }
+    }
+
+    /**
+     * Sets up the chat history drawer
+     */
+    private void setupChatHistoryDrawer() {
+        // Setup RecyclerView
+        chatsRecyclerView.setLayoutManager(new LinearLayoutManager(this));
+        chatHistoryAdapter = new ChatHistoryAdapter(this, chatItems);
+        chatsRecyclerView.setAdapter(chatHistoryAdapter);
+
+        // Set up adapter listeners
+        chatHistoryAdapter.setOnChatClickListener(chatItem -> {
+            // Load selected chat
+            loadChatFromFile(chatItem.getChatId());
+            // Close drawer only if it's a DrawerLayout (not on large screens)
+            if (drawerLayout instanceof androidx.drawerlayout.widget.DrawerLayout) {
+                ((androidx.drawerlayout.widget.DrawerLayout) drawerLayout).closeDrawers();
+            }
+        });
+
+        chatHistoryAdapter.setOnChatDeleteListener(chatItem -> {
+            // Show delete confirmation
+            new AlertDialog.Builder(this)
+                .setTitle("Delete Chat")
+                .setMessage("Are you sure you want to delete this chat?")
+                .setPositiveButton("Delete", (dialog, which) -> {
+                    deleteChatFile(chatItem.getChatId());
+                    // Refresh chat list
+                    loadChatHistory();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+        });
+
+        // Setup drawer action buttons
+        findViewById(R.id.new_chat_drawer_btn).setOnClickListener(v -> {
+            // Close drawer only if it's a DrawerLayout (not on large screens)
+            if (drawerLayout instanceof androidx.drawerlayout.widget.DrawerLayout) {
+                ((androidx.drawerlayout.widget.DrawerLayout) drawerLayout).closeDrawers();
+            }
+            handleNewChat();
+        });
+
+        findViewById(R.id.clear_all_chats_btn).setOnClickListener(v -> {
+            new AlertDialog.Builder(this)
+                .setTitle("Clear All Chats")
+                .setMessage("Are you sure you want to delete all saved chats? This action cannot be undone.")
+                .setPositiveButton("Delete All", (dialog, which) -> {
+                    clearAllChats();
+                    // Close drawer only if it's a DrawerLayout (not on large screens)
+                    if (drawerLayout instanceof androidx.drawerlayout.widget.DrawerLayout) {
+                        ((androidx.drawerlayout.widget.DrawerLayout) drawerLayout).closeDrawers();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+        });
+
+        // Load initial chat history
+        loadChatHistory();
+    }
+
+    /**
+     * Loads chat history from ChatManager and updates the drawer
+     */
+    private void loadChatHistory() {
+        chatItems.clear();
+        chatItems.addAll(chatManager.loadChatHistory());
+        chatHistoryAdapter.notifyDataSetChanged();
+    }
+
+    /**
+     * Loads a specific chat from file
+     */
+    private void loadChatFromFile(String chatId) {
+        // TODO: Implement chat loading functionality
+        currentChatId = chatId;
+        Toast.makeText(this, "Loading chat: " + chatId, Toast.LENGTH_SHORT).show();
+    }
+
+    /**
+     * Deletes a specific chat file
+     */
+    private void deleteChatFile(String chatId) {
+        chatManager.deleteChatFile(chatId);
+        Toast.makeText(this, "Chat deleted", Toast.LENGTH_SHORT).show();
+        loadChatHistory();
+    }
+
+    /**
+     * Clears all saved chats
+     */
+    private void clearAllChats() {
+        chatManager.clearAllChats();
+        currentChatId = null;
+        handleNewChat();
+        Toast.makeText(this, "All chats cleared", Toast.LENGTH_SHORT).show();
+    }
+
+    private void handleNewChat() {
+        // Clear the input field and any attachments
+        TextInputEditText userPrompt = findViewById(R.id.userPrompt);
+        if (userPrompt != null) {
+            userPrompt.setText("");
+        }
+        removeSelectedImage();
+        removeAudioAttachment();
+        currentChatId = null;
+        Toast.makeText(this, "New chat started", Toast.LENGTH_SHORT).show();
+    }
+
 
     // Model Selector Handler
     private void showModelSelector() {

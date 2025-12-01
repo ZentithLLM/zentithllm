@@ -72,6 +72,7 @@
     <string name="demo_progress_percentage">10%</string>
     <string name="instant_start_download_icon">⚡</string>
     <string name="menu">Menu</string>
+    <string name="collapse_menu">Collapse menu</string>
     <string name="remove_image">Remove image</string>
     <string name="recording_microphone">Recording microphone</string>
     <string name="default_recording_time">0:00</string>
