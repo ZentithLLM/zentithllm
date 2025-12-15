@@ -20,7 +20,6 @@ import java.util.List;
 
 import in.nishantapps.zentithllmai.extras.AppLogger;
 import in.nishantapps.zentithllmai.extras.AppStartupInitializer;
-import in.nishantapps.zentithllmai.extras.Llama;
 import in.nishantapps.zentithllmai.utils.ModelNameUtils;
 
 /**
@@ -29,7 +28,6 @@ import in.nishantapps.zentithllmai.utils.ModelNameUtils;
 public class ModelManager {
     private final Context context;
     private LlmInference llmInference;
-    private Llama llamaCppInstance;
     private boolean isModelReady = false;
     private boolean usingLlamaCpp = false;
     private boolean ggufExperimentEnabled = false;
@@ -53,7 +51,6 @@ public class ModelManager {
 
     public ModelManager(Context context) {
         this.context = context;
-        this.llamaCppInstance = new Llama();
 
         // Load experiment flags
         SharedPreferences prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE);
@@ -97,7 +94,6 @@ public class ModelManager {
                         throw new IllegalArgumentException("GGUF model support is disabled. Enable with: experiment:gguf:enable");
                     }
                     // Load GGUF model using llama.cpp
-                    loadGGUFModel(modelFile);
                 } else if (isTaskModel) {
                     // Load .task model using MediaPipe LLM Inference
                     loadTaskModel(modelFile);
@@ -180,51 +176,6 @@ public class ModelManager {
     /**
      * Loads a .gguf model using llama.cpp
      */
-    private void loadGGUFModel(File modelFile) throws Exception {
-        AppLogger.getInstance().log("Loading .gguf model: " + modelFile.getAbsolutePath());
-
-        // Load using llama.cpp
-        llamaCppInstance.load(modelFile.getAbsolutePath())
-                .thenRun(() -> {
-                    AppLogger.getInstance().log("GGUF model load completed, updating UI...");
-
-                    isModelReady = true;
-                    usingLlamaCpp = true; // Using LLama.cpp
-                    llmInference = null; // Clear MediaPipe instance when using llama.cpp
-
-                    // Update model name to indicate it's a GGUF model
-                    String displayName = ModelNameUtils.prettyFromFilename(modelFile.getName()) + " (GGUF)";
-                    handleLoadSuccess("GGUF", displayName);
-
-                    AppLogger.getInstance().log("GGUF model loaded successfully: " + modelFile.getName());
-                    AppLogger.getInstance().log("Model ready flag set: isModelReady=" + isModelReady + ", usingLlamaCpp=" + usingLlamaCpp);
-
-                    // Verify model state asynchronously after UI update
-                    new Thread(() -> {
-                        try {
-                            Thread.sleep(500); // Give some time for everything to settle
-                            boolean actuallyLoaded = llamaCppInstance.isModelLoaded();
-                            AppLogger.getInstance().log("Post-load verification: " + actuallyLoaded);
-
-                            if (!actuallyLoaded) {
-                                AppLogger.getInstance().log("WARNING: Model verification failed after loading");
-                            }
-                        } catch (Exception e) {
-                            AppLogger.getInstance().log("Post-load verification error: " + e.getMessage());
-                        }
-                    }).start();
-                })
-                .exceptionally(throwable -> {
-                    isModelReady = false;
-                    usingLlamaCpp = false;
-
-                    String errorMsg = "Failed to load GGUF model: " + throwable.getMessage();
-                    AppLogger.getInstance().log(errorMsg);
-                    handleLoadError(errorMsg);
-                    return null;
-                });
-    }
-
     private void handleLoadSuccess(String modelType, String displayName) {
         if (modelStatus != null) {
             modelStatus.post(() -> {
@@ -512,9 +463,6 @@ public class ModelManager {
         return llmInference;
     }
 
-    public Llama getLlamaCppInstance() {
-        return llamaCppInstance;
-    }
 
     public boolean isModelReady() {
         return isModelReady;

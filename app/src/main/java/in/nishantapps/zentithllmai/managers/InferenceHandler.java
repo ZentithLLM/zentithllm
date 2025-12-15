@@ -6,7 +6,6 @@ import android.os.Looper;
 import android.widget.ImageView;
 import android.widget.Toast;
 
-import com.google.mediapipe.tasks.genai.llminference.LlmInference;
 import com.google.mediapipe.tasks.genai.llminference.LlmInferenceSession;
 import com.google.mediapipe.tasks.genai.llminference.ProgressListener;
 
@@ -15,7 +14,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import in.nishantapps.zentithllmai.R;
 import in.nishantapps.zentithllmai.extras.AppLogger;
 import in.nishantapps.zentithllmai.extras.AppStartupInitializer;
-import in.nishantapps.zentithllmai.extras.Llama;
 import in.nishantapps.zentithllmai.models.Message;
 
 /**
@@ -80,14 +78,8 @@ public class InferenceHandler {
             if (callback != null) {
                 callback.onInferenceStart();
             }
-            
-            if (modelManager.isUsingLlamaCpp()) {
-                // Use LLama.cpp for GGUF models
-                handleLlamaCppInference(chatHistory, aiMessage, startTime);
-            } else {
-                // Use MediaPipe LLM for .task models
-                handleMediaPipeInference(chatHistory, aiMessage, startTime);
-            }
+
+            handleMediaPipeInference(chatHistory, aiMessage, startTime);
         });
     }
     
@@ -156,89 +148,6 @@ public class InferenceHandler {
     /**
      * Handles inference using LLama.cpp for .gguf models
      */
-    private void handleLlamaCppInference(String chatHistory, Message aiMessage, long startTime) {
-        final long[] firstTokenReceivedTimestamp = {0};
-        final long[] lastTokenReceivedTimestamp = {0};
-        final StringBuilder streamBuilder = new StringBuilder();
-        final int[] tokenCount = {0};
-        final boolean[] inferenceCompleted = {false};
-        
-        AppLogger.getInstance().log("=== LLama.cpp Inference Starting ===");
-        AppLogger.getInstance().log("Chat history length: " + chatHistory.length() + " characters");
-        
-        Llama llamaInstance = modelManager.getLlamaCppInstance();
-        
-        // Double-check model state
-        boolean modelStateOk = false;
-        try {
-            modelStateOk = llamaInstance.isModelLoaded();
-            AppLogger.getInstance().log("Model state verification: " + modelStateOk);
-        } catch (Exception e) {
-            AppLogger.getInstance().log("Model state check failed: " + e.getMessage());
-            modelStateOk = modelManager.isModelReady() && modelManager.isUsingLlamaCpp();
-        }
-        
-        if (!modelStateOk) {
-            AppLogger.getInstance().log("ERROR: LLama.cpp model not in loaded state");
-            if (callback != null) {
-                callback.onInferenceError("Model not properly loaded. Please try reloading the model.");
-            }
-            return;
-        }
-        
-        try {
-            llamaInstance.send(chatHistory, true, token -> {
-                long tokenReceiveTime = System.currentTimeMillis();
-                tokenCount[0]++;
-                
-                if (stopRequested.get()) {
-                    AppLogger.getInstance().log("Stop requested, aborting inference at token " + tokenCount[0]);
-                    inferenceCompleted[0] = true;
-                    return;
-                }
-                
-                // Record first token time
-                if (firstTokenReceivedTimestamp[0] == 0) {
-                    firstTokenReceivedTimestamp[0] = tokenReceiveTime;
-                    long timeToFirstToken = tokenReceiveTime - startTime;
-                    AppLogger.getInstance().log("FIRST TOKEN received after " + timeToFirstToken + "ms");
-                }
-                
-                lastTokenReceivedTimestamp[0] = tokenReceiveTime;
-                streamBuilder.append(token);
-                
-                // Calculate stats
-                long totalTime = tokenReceiveTime - startTime;
-                double tokensPerSecond = tokenCount[0] > 0 ? (tokenCount[0] * 1000.0) / totalTime : 0;
-                
-                if (callback != null) {
-                    callback.onInferenceProgress(-1, streamBuilder.toString(), totalTime, 
-                        (firstTokenReceivedTimestamp[0] - startTime) / 1000.0, 
-                        0, tokensPerSecond, 0, false);
-                }
-                
-                // Check for end tokens
-                if (token.trim().isEmpty() || token.equals("</s>") || token.equals("<|endoftext|>")) {
-                    AppLogger.getInstance().log("End token detected - inference complete");
-                    inferenceCompleted[0] = true;
-                    finishInference();
-                }
-            });
-            
-        } catch (Exception e) {
-            inferenceCompleted[0] = true;
-            AppLogger.getInstance().log("=== LLama.cpp Inference Error ===");
-            AppLogger.getInstance().log("Error message: " + e.getMessage());
-            e.printStackTrace();
-            
-            isGenerating = false;
-            if (callback != null) {
-                callback.onInferenceError("Error generating response with LLama.cpp: " + e.getMessage());
-            }
-            resetAskButton();
-        }
-    }
-    
     /**
      * Stops the current response generation
      */

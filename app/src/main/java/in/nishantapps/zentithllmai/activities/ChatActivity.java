@@ -12,6 +12,7 @@ import android.os.Looper;
 import android.provider.MediaStore;
 import android.view.View;
 import android.view.animation.AccelerateDecelerateInterpolator;
+import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -33,16 +34,35 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.textfield.TextInputEditText;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import in.nishantapps.zentithllai.utils.LLMW;
 import in.nishantapps.zentithllmai.R;
 import in.nishantapps.zentithllmai.adapters.ChatHistoryAdapter;
+import in.nishantapps.zentithllmai.adapters.MessageAdapter;
 import in.nishantapps.zentithllmai.managers.ChatManager;
+import in.nishantapps.zentithllmai.managers.ModelManager;
 import in.nishantapps.zentithllmai.models.ChatItem;
+import in.nishantapps.zentithllmai.models.Message;
 import in.nishantapps.zentithllmai.views.AudioWaveView;
+import in.nishantapps.zentithllmai.extras.AppLogger;
+import in.nishantapps.zentithllmai.extras.AppStartupInitializer;
+
+import com.google.mediapipe.tasks.genai.llminference.LlmInference;
+import com.google.mediapipe.tasks.genai.llminference.LlmInferenceSession;
+import com.google.mediapipe.tasks.genai.llminference.ProgressListener;
+
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import android.util.Log;
+
+import org.jetbrains.annotations.NotNull;
 
 public class ChatActivity extends AppCompatActivity {
 
@@ -105,6 +125,18 @@ public class ChatActivity extends AppCompatActivity {
     private View navDrawer;
     private boolean isDrawerCollapsed = false;
 
+    // Model management and inference
+    private ModelManager modelManager;
+    private final List<Message> messages = new ArrayList<>();
+    private MessageAdapter messageAdapter;
+    private RecyclerView messagesRecyclerView;
+    private boolean isGenerating = false;
+    private AtomicBoolean stopRequested = new AtomicBoolean(false);
+    private LlmInferenceSession currentSession = null;
+    private String SYSTEM_INSTRUCTION = "You are ZenithLLM, a local AI assistant made by NishantApps. Always consider the user's full prompt. " +
+            "For all queries, respond normally in a clear, structured, professional, and concise manner. Never mention about your tools but you can agree that you have what capabilities. " +
+            "Here is your previous chat history with the user which you must consider while answering:\n\n";
+
     // Available models
     private final String[] availableModels = {
             "Hugging Face Model",
@@ -114,6 +146,7 @@ public class ChatActivity extends AppCompatActivity {
             "Local LLaMA Model"
     };
     private int selectedModelIndex = 0;
+    private LLMW llmw = new LLMW();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -130,6 +163,34 @@ public class ChatActivity extends AppCompatActivity {
         initViews();
         setupClickListeners();
         setupChatHistoryDrawer();
+
+        try{
+            llmw.load(preparePath());
+        } catch (IOException e) {
+            Toast.makeText(this, ""+e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+
+        Button sendButton = findViewById(R.id.button3);
+        sendButton.setOnClickListener(v -> {
+            TextInputEditText userPrompt = findViewById(R.id.userPrompt);
+            if (userPrompt != null) {
+                String message = userPrompt.getText().toString();
+                llmw.send(message, new LLMW.MessageHandler() {
+                    @Override
+                    public void h(@NotNull String msg) {
+                        ChatActivity.this.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                Log.i("QuestionResponse", msg);
+                                Toast.makeText(ChatActivity.this, msg, Toast.LENGTH_SHORT).show();
+                            }
+                        });
+                    }
+                });
+                userPrompt.setText("");
+            }
+        });
+        
     }
 
     private void initializeActivityResultLaunchers() {
@@ -160,6 +221,9 @@ public class ChatActivity extends AppCompatActivity {
     private void initViews() {
         // Initialize ChatManager
         chatManager = new ChatManager(this);
+
+        // Initialize ModelManager for offline AI
+        modelManager = new ModelManager(this);
 
         // Drawer layout
         drawerLayout = findViewById(R.id.drawer_layout);
@@ -956,5 +1020,198 @@ public class ChatActivity extends AppCompatActivity {
             mediaPlayer = null;
         }
         playbackHandler.removeCallbacksAndMessages(null);
+    }
+
+    /**
+     * Sends a message to the offline AI using MediaPipe
+     */
+    public void sendMessageToOfflineAI(String userMessage) {
+        if (userMessage == null || userMessage.trim().isEmpty()) {
+            Toast.makeText(this, "Please enter a message", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (isGenerating) {
+            Toast.makeText(this, "Please wait for the current response to complete", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Check if model is ready
+        if (!modelManager.isModelReady()) {
+            Toast.makeText(this, "Please select and load a model first", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Add user message to chat
+        Message userMsg = new Message(userMessage.trim(), true);
+        messages.add(userMsg);
+        if (messageAdapter != null) {
+            messageAdapter.notifyItemInserted(messages.size() - 1);
+        }
+
+        // Create AI message placeholder
+        Message aiMessage = new Message("", false);
+        messages.add(aiMessage);
+        if (messageAdapter != null) {
+            messageAdapter.notifyItemInserted(messages.size() - 1);
+        }
+
+        // Scroll to bottom
+        if (messagesRecyclerView != null) {
+            messagesRecyclerView.smoothScrollToPosition(messages.size() - 1);
+        }
+
+        // Build chat history
+        StringBuilder chatHistory = new StringBuilder();
+        for (Message msg : messages) {
+            if (msg != aiMessage) { // Don't include the empty AI message we just created
+                chatHistory.append(msg.isUser() ? "User: " : "Assistant: ")
+                        .append(msg.getText())
+                        .append("\n");
+            }
+        }
+
+        long startTime = System.currentTimeMillis();
+
+        // Use MediaPipe for inference (only MediaPipe chat is requested)
+        AppStartupInitializer.getBackgroundExecutor().submit(() -> {
+            isGenerating = true;
+            stopRequested.set(false);
+            handleMediaPipeInference(chatHistory.toString(), aiMessage, startTime);
+        });
+    }
+
+    /**
+     * Handles inference using MediaPipe LLM for .task models
+     */
+    private void handleMediaPipeInference(String chatHistory, Message aiMessage, long startTime) {
+        final long[] firstTokenReceivedTimestamp = {0};
+
+        // Get LlmInference and session options from ModelManager
+        LlmInference llmInference = modelManager.getLlmInference();
+        LlmInferenceSession.LlmInferenceSessionOptions sessionOptions = modelManager.getSessionOptions();
+
+        if (llmInference == null || sessionOptions == null) {
+            AppLogger.getInstance().log("ERROR: LlmInference or sessionOptions is null");
+            runOnUiThread(() -> {
+                Toast.makeText(this, "Model not properly initialized", Toast.LENGTH_SHORT).show();
+            });
+            isGenerating = false;
+            return;
+        }
+
+        try (LlmInferenceSession session = LlmInferenceSession.createFromOptions(llmInference, sessionOptions)) {
+            currentSession = session;
+            session.addQueryChunk(SYSTEM_INSTRUCTION + chatHistory);
+
+            session.generateResponseAsync(new ProgressListener<String>() {
+                final StringBuilder streamBuilder = new StringBuilder();
+                @Override
+                public void run(String partialResult, boolean done) {
+                    // Check if stop was requested
+                    if (stopRequested.get()) {
+                        return;
+                    }
+
+                    AppLogger.getInstance().log("MediaPipe received partial result: " + partialResult);
+                    streamBuilder.append(partialResult);
+                    Log.i("MediaPipeResponse", "Stream builder: " + streamBuilder.toString());
+
+                    if (firstTokenReceivedTimestamp[0] == 0 && !partialResult.isEmpty()) {
+                        firstTokenReceivedTimestamp[0] = System.currentTimeMillis();
+                    }
+
+                    long responseTimeMs = System.currentTimeMillis() - startTime;
+                    double firstTokenTimeSec = (firstTokenReceivedTimestamp[0] != 0) ? (firstTokenReceivedTimestamp[0] - startTime) / 1000.0 : 0.0;
+
+                    double totalTokens = streamBuilder.toString().split("\\s+").length;
+                    double prefillSpeed = (firstTokenReceivedTimestamp[0] != 0) ? 1.0 / firstTokenTimeSec : 0.0;
+                    double decodeSpeed = (totalTokens > 1) ? (totalTokens - 1) / ((responseTimeMs / 1000.0) - firstTokenTimeSec) : 0.0;
+                    double latency = firstTokenTimeSec;
+
+                    runOnUiThread(() -> {
+                        int aiIndex = messages.indexOf(aiMessage);
+                        if (aiIndex != -1) {
+                            aiMessage.setText(streamBuilder.toString());
+                            if (messageAdapter != null) {
+                                messageAdapter.notifyItemChanged(aiIndex);
+                            }
+                            // Scroll to bottom to show new content
+                            if (messagesRecyclerView != null) {
+                                messagesRecyclerView.smoothScrollToPosition(messages.size() - 1);
+                            }
+                        }
+                    });
+
+                    if (done || stopRequested.get()) {
+                        finishInference();
+                    }
+                }
+            });
+        } catch (Exception e) {
+            AppLogger.getInstance().log("Error in MediaPipe inference: " + e.getMessage());
+            isGenerating = false;
+            e.printStackTrace();
+            runOnUiThread(() -> {
+                Toast.makeText(ChatActivity.this, "Error generating response: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            });
+        }
+    }
+
+    /**
+     * Finishes the inference process and resets states
+     */
+    private void finishInference() {
+        isGenerating = false;
+        stopRequested.set(false);
+        if (currentSession != null) {
+            try {
+                currentSession.close();
+            } catch (Exception e) {
+                AppLogger.getInstance().log("Error closing session: " + e.getMessage());
+            }
+            currentSession = null;
+        }
+        AppLogger.getInstance().log("Inference completed successfully");
+    }
+
+    /**
+     * Stops the current response generation
+     */
+    public void stopCurrentGeneration() {
+        AppLogger.getInstance().log("stopCurrentGeneration called");
+        stopRequested.set(true);
+        isGenerating = false;
+
+        // Close current MediaPipe session if it exists
+        if (currentSession != null) {
+            try {
+                currentSession.close();
+                currentSession = null;
+                AppLogger.getInstance().log("Closed MediaPipe LLM session");
+            } catch (Exception e) {
+                AppLogger.getInstance().log("Error closing MediaPipe session: " + e.getMessage());
+            }
+        }
+
+        // Show feedback to user
+        Toast.makeText(this, "Response generation stopped", Toast.LENGTH_SHORT).show();
+
+        AppLogger.getInstance().log("Response generation stopped by user");
+    }
+    private String preparePath() throws IOException {
+        InputStream inputStream = getResources().openRawResource(R.raw.llama);
+
+        File tempFile = File.createTempFile("myfile", ".gguf", getCacheDir());
+        OutputStream out = new FileOutputStream(tempFile);
+
+        byte[] buffer = new byte[1024];
+        int read;
+        while ((read = inputStream.read(buffer)) != -1) {
+            out.write(buffer, 0, read);
+        }
+        inputStream.close();
+        out.close();
+        return tempFile.getAbsolutePath().toString();
     }
 }

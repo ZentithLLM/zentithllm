@@ -10,93 +10,93 @@
     tools:context=".activities.ChatActivity">
 
 <!-- Navigation Menu - Always Visible on Large Screens -->
-<androidx.constraintlayout.widget.ConstraintLayout
-    android:id="@+id/nav_drawer"
-    android:layout_width="360dp"
-    android:layout_height="match_parent"
-    android:background="@color/textarea_bg"
-    android:fitsSystemWindows="true">
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/nav_drawer"
+        android:layout_width="360dp"
+        android:layout_height="match_parent"
+        android:background="@color/textarea_bg"
+        android:fitsSystemWindows="true">
 
-    <LinearLayout
-        android:id="@+id/drawer_header"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:padding="20dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
-
-        <TextView
-            android:id="@+id/drawer_title"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:id="@+id/drawer_header"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Chat History"
-            android:textColor="@color/text_color"
-            android:textSize="24sp"
-            android:textStyle="bold" />
+            android:orientation="horizontal"
+            android:padding="20dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
 
-        <ImageView
-            android:id="@+id/collapse_drawer_btn"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_gravity="center_vertical"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/collapse_menu"
-            android:padding="4dp"
-            app:srcCompat="@drawable/baseline_keyboard_arrow_left_24"
-            app:tint="@color/text_color" />
+            <TextView
+                android:id="@+id/drawer_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Chat History"
+                android:textColor="@color/text_color"
+                android:textSize="24sp"
+                android:textStyle="bold" />
 
-    </LinearLayout>
+            <ImageView
+                android:id="@+id/collapse_drawer_btn"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center_vertical"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/collapse_menu"
+                android:padding="4dp"
+                app:srcCompat="@drawable/baseline_keyboard_arrow_left_24"
+                app:tint="@color/text_color" />
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/chats_recycler_view"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:padding="12dp"
-        app:layout_constraintBottom_toTopOf="@+id/drawer_actions"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/drawer_header" />
+        </LinearLayout>
 
-    <LinearLayout
-        android:id="@+id/drawer_actions"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:padding="20dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent">
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/chats_recycler_view"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:padding="12dp"
+            app:layout_constraintBottom_toTopOf="@+id/drawer_actions"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/drawer_header" />
 
-        <Button
-            android:id="@+id/new_chat_drawer_btn"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:id="@+id/drawer_actions"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="12dp"
-            android:layout_weight="1"
-            android:text="New Chat"
-            android:textColor="@color/text_color"
-            android:textSize="16sp"
-            android:padding="14dp" />
+            android:orientation="horizontal"
+            android:padding="20dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent">
 
-        <Button
-            android:id="@+id/clear_all_chats_btn"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_weight="1"
-            android:text="Clear All"
-            android:textColor="@android:color/holo_red_light"
-            android:textSize="16sp"
-            android:padding="14dp" />
+            <Button
+                android:id="@+id/new_chat_drawer_btn"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="12dp"
+                android:layout_weight="1"
+                android:padding="14dp"
+                android:text="New Chat"
+                android:textColor="@color/text_color"
+                android:textSize="16sp" />
 
-    </LinearLayout>
+            <Button
+                android:id="@+id/clear_all_chats_btn"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:padding="14dp"
+                android:text="Clear All"
+                android:textColor="@android:color/holo_red_light"
+                android:textSize="16sp" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        </LinearLayout>
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
 <!-- Chat Screen - Takes Remaining Space -->
 <androidx.constraintlayout.widget.ConstraintLayout

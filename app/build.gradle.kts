@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.google.gms.google.services)
     alias(libs.plugins.google.firebase.firebase.perf)
+    alias(libs.plugins.kotlin.android)
 }
 
 android {
@@ -93,7 +94,6 @@ android {
                 }
                 jniLibs {
                     useLegacyPackaging = false
-                    // Ensure 16KB alignment for all native libraries
                     pickFirsts += listOf(
                         "**/lib/**/*.so",
                         "**/libllama*.so",
@@ -133,12 +133,13 @@ android {
         maxProcessCount = 8
         javaMaxHeapSize = "4g"
     }
-//    dynamicFeatures += setOf(":offlinetranslation")
+    kotlinOptions {
+        jvmTarget = "11"
+    }
 }
 
 dependencies {
     // Llama module
-    implementation(project(":llama"))
 
     // Core libraries
     implementation(libs.appcompat)
@@ -150,7 +151,9 @@ dependencies {
     implementation(libs.firebase.messaging)
     implementation(libs.recyclerview)
     implementation(libs.play.services.tflite.java)
-    
+    implementation(libs.core.ktx)
+    implementation(project(":llama"))
+
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation("com.google.j2objc:j2objc-annotations:3.1")
 
@@ -167,34 +170,16 @@ dependencies {
     implementation(libs.firebase.database) {
         exclude(group = "com.google.protobuf", module = "protobuf-javalite")
     }
-
-    // Navigation
     implementation(libs.navigation.fragment)
     implementation(libs.navigation.ui)
-
-    // Testing
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
-
-    // MediaPipe for LLM inference
     implementation("com.google.mediapipe:tasks-genai:0.10.29")
-
-    // Force protobuf-java (no javalite)
-
-    // Image loading
     implementation("com.squareup.picasso:picasso:2.71828")
-
-    // GIF support
     implementation("pl.droidsonroids.gif:android-gif-drawable:1.2.29")
-
-    // JSON parsing
     implementation("com.google.code.gson:gson:2.13.2")
-
-    // Networking
     implementation("com.squareup.okhttp3:okhttp:5.2.0")
-
-    // Markdown rendering with enhanced plugins
     implementation("io.noties.markwon:core:4.6.2")
     implementation("io.noties.markwon:ext-tables:4.6.2")
     implementation("io.noties.markwon:syntax-highlight:4.6.2")
@@ -202,35 +187,21 @@ dependencies {
     implementation("io.noties.markwon:linkify:4.6.2")
     implementation("io.noties:prism4j:2.0.0")
     annotationProcessor("io.noties:prism4j-bundler:2.0.0")
-
-    // App updates
     implementation("com.google.android.play:app-update:2.1.0")
-
-    // Material Design
     implementation("com.google.android.material:material:1.13.0")
-
-    // Startup optimization
     implementation("androidx.startup:startup-runtime:1.2.0")
     implementation("androidx.tracing:tracing:1.3.0")
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
-
-    // Futures
     implementation("androidx.concurrent:concurrent-futures:1.3.0")
-
-    // Lifecycle
     implementation("androidx.lifecycle:lifecycle-viewmodel:2.9.4")
     implementation("androidx.lifecycle:lifecycle-livedata:2.9.4")
-
     implementation(files("libs/glyph_sdk.jar"))
-
     implementation("com.google.android.gms:play-services-tflite-java:16.4.0")
     implementation("com.google.android.gms:play-services-tflite-support:16.4.0")
     implementation("com.github.pemistahl:lingua:1.2.2")
     implementation("com.google.android.play:feature-delivery:2.1.0")
     implementation("com.android.billingclient:billing:8.0.0")
     implementation("org.jsoup:jsoup:1.16.1")
-    
-
 }
 
 configurations.all {

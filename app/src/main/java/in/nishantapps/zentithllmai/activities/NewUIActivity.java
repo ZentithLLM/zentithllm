@@ -86,14 +86,12 @@ import android.speech.tts.TextToSpeech;
 import in.nishantapps.zentithllmai.R;
 import in.nishantapps.zentithllmai.adapters.MessageAdapter;
 import in.nishantapps.zentithllmai.adapters.ChatHistoryAdapter;
-import in.nishantapps.zentithllmai.theme.Theme;
 import in.nishantapps.zentithllmai.theme.ThemeManager;
 import in.nishantapps.zentithllmai.extras.AppLogger;
 import in.nishantapps.zentithllmai.extras.AppStartupInitializer;
 import in.nishantapps.zentithllmai.extras.DownloadService;
 import in.nishantapps.zentithllmai.extras.TTSBottomSheet;
 import in.nishantapps.zentithllmai.extras.urlParser;
-import in.nishantapps.zentithllmai.extras.Llama;
 import in.nishantapps.zentithllmai.models.Message;
 import in.nishantapps.zentithllmai.models.YouTubeVideo;
 import in.nishantapps.zentithllmai.models.ChatItem;
@@ -124,7 +122,6 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
     private TextInputEditText prompt;
     private RecyclerView recyclerView;
     private LlmInference llmInference;
-    private Llama llamaCppInstance; // Add llama.cpp instance
     private boolean usingLlamaCpp = false; // Track which engine is being used
     private CardView modelStatus, promptBox;
     private GlyphManager glyphManager;
@@ -590,9 +587,6 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
 
         AppLogger.getInstance().init(NewUIActivity.this);
         
-        // Initialize llama.cpp instance
-        llamaCppInstance = new Llama();
-        
         // 📦 Initialize Play Core update manager
         appUpdateManager = AppUpdateManagerFactory.create(this);
         AppLogger.getInstance().log("Checking for app updates...");
@@ -1035,49 +1029,6 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             String input = prompt.getText().toString().trim();
             prompt.setText("");
             if (input.isEmpty() && pendingImageUri == null) return;
-
-            // --- LLAMA.CPP INTEGRATION ---
-            if (input.toLowerCase().startsWith("llama ")) {
-                // Remove "llama " prefix and process with llama.cpp
-                String llamaInput = input.substring(6).trim();
-                if (!llamaInput.isEmpty()) {
-                    handleLlamaCppChat(llamaInput);
-                    return;
-                }
-            }
-            
-            // Check for llama.cpp file loading command
-            if (input.toLowerCase().startsWith("llama:load ")) {
-                if (!ggufExperimentEnabled) {
-                    messages.add(new Message("[System] GGUF model support is disabled. Enable with: experiment:gguf:enable", false));
-                    adapter.notifyItemInserted(messages.size() - 1);
-                    recyclerView.scrollToPosition(messages.size() - 1);
-                    return;
-                }
-                String modelPath = input.substring(11).trim();
-                handleLlamaCppModelLoad(modelPath);
-                return;
-            }
-            
-            // Check for llama.cpp file picker command
-            if (input.equalsIgnoreCase("llama:pick")) {
-                showLlamaCppFilePicker();
-                return;
-            }
-            
-            // Check for llama.cpp download command
-            if (input.toLowerCase().startsWith("llama:download ")) {
-                if (!ggufExperimentEnabled) {
-                    messages.add(new Message("[System] GGUF model support is disabled. Enable with: experiment:gguf:enable", false));
-                    adapter.notifyItemInserted(messages.size() - 1);
-                    recyclerView.scrollToPosition(messages.size() - 1);
-                    return;
-                }
-                String url = input.substring(15).trim();
-                handleLlamaCppDownload(url);
-                return;
-            }
-            
             // Check for commands using CommandHandler
             if (commandHandler.processCommand(input)) {
                 return; // Command was handled
@@ -1210,14 +1161,7 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
             AppStartupInitializer.getBackgroundExecutor().submit(() -> {
                 isGenerating = true;
                 stopRequested.set(false);
-                
-                if (modelManager.isUsingLlamaCpp()) {
-                    // Use LLama.cpp for GGUF models
-                    handleLlamaCppInference(chatHistory.toString(), aiMessage, startTime);
-                } else {
-                    // Use MediaPipe LLM for .task models
-                    handleMediaPipeInference(input, aiMessage, startTime);
-                }
+                handleMediaPipeInference(input, aiMessage, startTime);
             });
         });
     }
@@ -1339,205 +1283,6 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
     /**
      * Handles inference using LLama.cpp for .gguf models
      */
-    private void handleLlamaCppInference(String chatHistory, Message aiMessage, long startTime) {
-        final long[] firstTokenReceivedTimestamp = {0};
-        final long[] lastTokenReceivedTimestamp = {0};
-        final StringBuilder streamBuilder = new StringBuilder();
-        final int[] tokenCount = {0};
-        final boolean[] inferenceCompleted = {false};
-        
-        // Get Llama instance from ModelManager
-        Llama llamaCppInstance = modelManager.getLlamaCppInstance();
-        
-        AppLogger.getInstance().log("=== LLama.cpp Inference Starting ===");
-        AppLogger.getInstance().log("Chat history length: " + chatHistory.length() + " characters");
-        AppLogger.getInstance().log("Start time: " + startTime);
-        AppLogger.getInstance().log("Model ready flags: isModelReady=" + modelManager.isModelReady() + ", usingLlamaCpp=" + modelManager.isUsingLlamaCpp());
-        
-        if (llamaCppInstance == null) {
-            AppLogger.getInstance().log("ERROR: LlamaCpp instance is null");
-            runOnUiThread(() -> {
-                Toast.makeText(this, "LLama.cpp not properly initialized", Toast.LENGTH_SHORT).show();
-                final ImageView askButton = findViewById(R.id.ask);
-                askButton.setImageResource(android.R.drawable.ic_menu_send);
-            });
-            isGenerating = false;
-            return;
-        }
-        
-        // Double-check model state before proceeding (with error handling for timeout)
-        boolean modelStateOk = false;
-        try {
-            modelStateOk = llamaCppInstance.isModelLoaded();
-            AppLogger.getInstance().log("Model state verification: " + modelStateOk);
-        } catch (Exception e) {
-            AppLogger.getInstance().log("Model state check failed (will proceed anyway): " + e.getMessage());
-            // If state check fails due to threading issues, we'll trust the isModelReady flag
-            modelStateOk = modelManager.isModelReady() && modelManager.isUsingLlamaCpp();
-        }
-        
-        if (!modelStateOk) {
-            AppLogger.getInstance().log("ERROR: LLama.cpp model not in loaded state, aborting inference");
-            runOnUiThread(() -> {
-                aiMessage.setText("Error: Model not properly loaded. Please try reloading the model.");
-                adapter.notifyItemChanged(messages.indexOf(aiMessage));
-                Toast.makeText(NewUIActivity.this, "Model not properly loaded. Please reload the model.", Toast.LENGTH_LONG).show();
-            });
-            return;
-        }
-        
-        AppLogger.getInstance().log("Model state verification passed, proceeding with inference");
-        
-        // Show initial status in UI
-        runOnUiThread(() -> {
-            aiMessage.setText("[Processing with LLama.cpp...]");
-            adapter.notifyItemChanged(messages.indexOf(aiMessage));
-        });
-        
-        // Add a timeout mechanism to detect if inference is hanging
-        Handler timeoutHandler = new Handler(getMainLooper());
-        Runnable timeoutRunnable = new Runnable() {
-            int timeoutCount = 0;
-            
-            @Override
-            public void run() {
-                timeoutCount++;
-                long currentTime = System.currentTimeMillis();
-                long elapsed = currentTime - startTime;
-                
-                if (!inferenceCompleted[0]) {
-                    String statusMessage;
-                    if (firstTokenReceivedTimestamp[0] == 0) {
-                        // Still waiting for first token
-                        statusMessage = "[Processing with LLama.cpp... " + (elapsed / 1000) + "s - Waiting for first token]";
-                        AppLogger.getInstance().log("Timeout check #" + timeoutCount + ": Still waiting for first token after " + elapsed + "ms");
-                    } else {
-                        // Tokens are being received
-                        long timeSinceLastToken = currentTime - lastTokenReceivedTimestamp[0];
-                        statusMessage = "[Processing with LLama.cpp... " + tokenCount[0] + " tokens, last token " + (timeSinceLastToken / 1000) + "s ago]";
-                        AppLogger.getInstance().log("Timeout check #" + timeoutCount + ": " + tokenCount[0] + " tokens received, " + timeSinceLastToken + "ms since last token");
-                    }
-                    
-                    // Update UI with progress
-                    runOnUiThread(() -> {
-                        if (messages.indexOf(aiMessage) != -1 && aiMessage.getText().startsWith("[Processing with LLama.cpp")) {
-                            aiMessage.setText(statusMessage);
-                            adapter.notifyItemChanged(messages.indexOf(aiMessage));
-                        }
-                    });
-                    
-                    // Check for timeout (30 seconds for first token, 10 seconds between tokens)
-                    if ((firstTokenReceivedTimestamp[0] == 0 && elapsed > 30000) || 
-                        (firstTokenReceivedTimestamp[0] > 0 && (currentTime - lastTokenReceivedTimestamp[0]) > 10000)) {
-                        
-                        AppLogger.getInstance().log("TIMEOUT DETECTED - Inference appears to be hanging");
-                        runOnUiThread(() -> {
-                            aiMessage.setText("[Timeout: LLama.cpp is not responding. Try stopping and retrying.]");
-                            adapter.notifyItemChanged(messages.indexOf(aiMessage));
-                            Toast.makeText(NewUIActivity.this, "LLama.cpp timeout - inference may be hanging", Toast.LENGTH_LONG).show();
-                        });
-                        return; // Stop timeout checks
-                    }
-                    
-                    // Schedule next check
-                    timeoutHandler.postDelayed(this, 2000); // Check every 2 seconds
-                }
-            }
-        };
-        
-        // Start timeout monitoring
-        timeoutHandler.postDelayed(timeoutRunnable, 2000);
-        
-        try {
-            long sendStartTime = System.currentTimeMillis();
-            AppLogger.getInstance().log("Calling llamaCppInstance.send() at: " + sendStartTime);
-            
-            // Use the send method with streaming callback instead of chat
-            llamaCppInstance.send(chatHistory, true, token -> {
-                long tokenReceiveTime = System.currentTimeMillis();
-                tokenCount[0]++;
-                
-                if (stopRequested.get()) {
-                    AppLogger.getInstance().log("Stop requested, aborting inference at token " + tokenCount[0]);
-                    inferenceCompleted[0] = true;
-                    return;
-                }
-                
-                // Record first token time if this is the first token
-                if (firstTokenReceivedTimestamp[0] == 0) {
-                    firstTokenReceivedTimestamp[0] = tokenReceiveTime;
-                    long timeToFirstToken = tokenReceiveTime - startTime;
-                    AppLogger.getInstance().log("FIRST TOKEN received after " + timeToFirstToken + "ms: '" + token + "'");
-                } else {
-                    long timeSinceLastToken = tokenReceiveTime - lastTokenReceivedTimestamp[0];
-                    AppLogger.getInstance().log("Token #" + tokenCount[0] + " (+" + timeSinceLastToken + "ms): '" + token + "'");
-                }
-                
-                lastTokenReceivedTimestamp[0] = tokenReceiveTime;
-                streamBuilder.append(token);
-                
-                // Update UI with the new token
-                runOnUiThread(() -> {
-                    int aiIndex = messages.indexOf(aiMessage);
-                    if (aiIndex != -1) {
-                        String currentText = aiMessage.getText();
-                        // Remove the processing message if this is the first real token
-                        if (currentText.startsWith("[Processing with LLama.cpp")) {
-                            currentText = "";
-                        }
-                        String newText = currentText + token;
-                        aiMessage.setText(newText);
-                        adapter.notifyItemChanged(aiIndex);
-                        
-                        // Auto scroll to bottom only if user hasn't scrolled up
-                        if (!userScrolledUp) {
-                            recyclerView.smoothScrollToPosition(messages.size() - 1);
-                        }
-                    }
-                });
-                
-                // Check if this looks like the end of generation (common end tokens)
-                if (token.trim().isEmpty() || token.equals("</s>") || token.equals("<|endoftext|>")) {
-                    AppLogger.getInstance().log("End token detected: '" + token + "' - inference may be complete");
-                    inferenceCompleted[0] = true;
-                    
-                    // Calculate final stats
-                    long totalTime = tokenReceiveTime - startTime;
-                    double tokensPerSecond = tokenCount[0] > 0 ? (tokenCount[0] * 1000.0) / totalTime : 0;
-                    AppLogger.getInstance().log("=== Inference Complete ===");
-                    AppLogger.getInstance().log("Total tokens: " + tokenCount[0]);
-                    AppLogger.getInstance().log("Total time: " + totalTime + "ms");
-                    AppLogger.getInstance().log("Tokens/second: " + String.format("%.2f", tokensPerSecond));
-                }
-            });
-            
-            long sendCallTime = System.currentTimeMillis() - sendStartTime;
-            AppLogger.getInstance().log("llamaCppInstance.send() call completed in " + sendCallTime + "ms");
-            AppLogger.getInstance().log("Now waiting for tokens... (this is asynchronous)");
-            
-        } catch (Exception e) {
-            inferenceCompleted[0] = true;
-            long errorTime = System.currentTimeMillis();
-            AppLogger.getInstance().log("=== LLama.cpp Inference Error ===");
-            AppLogger.getInstance().log("Error occurred at: " + errorTime);
-            AppLogger.getInstance().log("Time elapsed: " + (errorTime - startTime) + "ms");
-            AppLogger.getInstance().log("Tokens received before error: " + tokenCount[0]);
-            AppLogger.getInstance().log("Error message: " + e.getMessage());
-            e.printStackTrace();
-            
-            isGenerating = false;
-            runOnUiThread(() -> {
-                // Clear the processing message and show error
-                aiMessage.setText("[Error: " + e.getMessage() + "]");
-                adapter.notifyItemChanged(messages.indexOf(aiMessage));
-                
-                Toast.makeText(NewUIActivity.this, "Error generating response with LLama.cpp: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                final ImageView askButton = findViewById(R.id.ask);
-                askButton.setImageResource(android.R.drawable.ic_menu_send);
-            });
-        }
-    }
-
     /**
      * Common method to finish inference for both model types
      */
@@ -1887,7 +1632,6 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
                         throw new IllegalArgumentException("GGUF model support is disabled. Enable with: experiment:gguf:enable");
                     }
                     // Load GGUF model using llama.cpp
-                    loadGGUFModel(modelFile);
                 } else if (isTaskModel) {
                     // Load .task model using MediaPipe LLM Inference
                     loadTaskModel(modelFile);
@@ -1981,60 +1725,6 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
     /**
      * Loads a .gguf model using llama.cpp
      */
-    private void loadGGUFModel(File modelFile) throws Exception {
-        AppLogger.getInstance().log("Loading .gguf model: " + modelFile.getAbsolutePath());
-        
-        // Load using llama.cpp
-        llamaCppInstance.load(modelFile.getAbsolutePath())
-            .thenRun(() -> {
-                runOnUiThread(() -> {
-                    isModelReady = true;
-                    usingLlamaCpp = true; // Using LLama.cpp
-                    llmInference = null; // Clear MediaPipe instance when using llama.cpp
-                    modelStatus.setCardBackgroundColor(getResources().getColor(android.R.color.holo_green_light));
-                    stopPulseAnimation(bgImg);
-                    
-                    // Update model name to indicate it's a GGUF model
-                    String displayName = modelFile.getName().replace(".gguf", "") + " (GGUF)";
-                    modelName.setText(displayName);
-                    
-                    AppLogger.getInstance().log("GGUF model loaded successfully: " + modelFile.getName());
-                    AppLogger.getInstance().log("Model ready flag set: isModelReady=" + isModelReady + ", usingLlamaCpp=" + usingLlamaCpp);
-                    
-                    // Verify model state asynchronously after UI update
-                    new Thread(() -> {
-                        try {
-                            Thread.sleep(500); // Give some time for everything to settle
-                            boolean actuallyLoaded = llamaCppInstance.isModelLoaded();
-                            AppLogger.getInstance().log("Post-load verification: " + actuallyLoaded);
-                            
-                            if (!actuallyLoaded) {
-                                runOnUiThread(() -> {
-                                    AppLogger.getInstance().log("WARNING: Model verification failed after loading");
-                                    Toast.makeText(NewUIActivity.this, "Model loaded but verification check failed. Try reloading if inference doesn't work.", Toast.LENGTH_LONG).show();
-                                });
-                            }
-                        } catch (Exception e) {
-                            AppLogger.getInstance().log("Post-load verification error: " + e.getMessage());
-                        }
-                    }).start();
-                });
-            })
-            .exceptionally(throwable -> {
-                runOnUiThread(() -> {
-                    isModelReady = false;
-                    usingLlamaCpp = false;
-                    modelStatus.setCardBackgroundColor(getResources().getColor(android.R.color.holo_red_light));
-                    stopPulseAnimation(bgImg);
-                    
-                    String errorMsg = "Failed to load GGUF model: " + throwable.getMessage();
-                    AppLogger.getInstance().log(errorMsg);
-                    Toast.makeText(NewUIActivity.this, errorMsg, Toast.LENGTH_LONG).show();
-                });
-                return null;
-            });
-    }
-
     @Override
     protected void onResume() {
         super.onResume();
@@ -2992,267 +2682,6 @@ public class NewUIActivity extends AppCompatActivity implements TextToSpeech.OnI
         }
         return null;
     }
-
-    // ===== LLAMA.CPP INTEGRATION METHODS =====
-    
-    /**
-     * Handles chat using llama.cpp when input starts with "llama "
-     */
-    private void handleLlamaCppChat(String input) {
-        if (input.isEmpty()) return;
-        
-        // Add user message to chat
-        messages.add(new Message("[LLama.cpp] " + input, true));
-        adapter.notifyItemInserted(messages.size() - 1);
-        recyclerView.scrollToPosition(messages.size() - 1);
-
-        // Add empty AI message for response
-        Message aiMessage = new Message("", false);
-        messages.add(aiMessage);
-        adapter.notifyItemInserted(messages.size() - 1);
-        recyclerView.scrollToPosition(messages.size() - 1);
-
-        // Update UI state
-        final ImageView askButton = findViewById(R.id.ask);
-        runOnUiThread(() -> {
-            askButton.setImageResource(R.drawable.baseline_stop_circle_24);
-            modelName.setText("LLama.cpp Model");
-            modelStatus.setCardBackgroundColor(getResources().getColor(android.R.color.holo_blue_light));
-        });
-
-        // Set flags
-        isGenerating = true;
-        usingLlamaCpp = true;
-        
-        // Send message to llama.cpp
-        AppStartupInitializer.getBackgroundExecutor().submit(() -> {
-            try {
-                llamaCppInstance.send(input, false, token -> {
-                    runOnUiThread(() -> {
-                        int aiIndex = messages.indexOf(aiMessage);
-                        if (aiIndex != -1) {
-                            String currentText = aiMessage.getText();
-                            String newText = currentText + token;
-                            aiMessage.setText(newText);
-                            adapter.notifyItemChanged(aiIndex);
-                            
-                            // Auto scroll to bottom only if user hasn't scrolled up
-                            if (!userScrolledUp) {
-                                recyclerView.smoothScrollToPosition(messages.size() - 1);
-                            }
-                        }
-                    });
-                });
-                
-                // Response completed
-                runOnUiThread(() -> {
-                    isGenerating = false;
-                    usingLlamaCpp = false;
-                    askButton.setImageResource(android.R.drawable.ic_menu_send);
-                    AppLogger.getInstance().log("LLama.cpp response completed");
-                });
-                
-            } catch (Exception e) {
-                runOnUiThread(() -> {
-                    isGenerating = false;
-                    usingLlamaCpp = false;
-                    askButton.setImageResource(android.R.drawable.ic_menu_send);
-                    Toast.makeText(NewUIActivity.this, "LLama.cpp error: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                    AppLogger.getInstance().log("LLama.cpp error: " + e.getMessage());
-                });
-            }
-        });
-    }
-    
-    /**
-     * Handles loading a model file for llama.cpp
-     */
-    private void handleLlamaCppModelLoad(String modelPath) {
-        messages.add(new Message("[System] Loading LLama.cpp model: " + modelPath, false));
-        adapter.notifyItemInserted(messages.size() - 1);
-        recyclerView.scrollToPosition(messages.size() - 1);
-        
-        // Update UI to show loading state
-        runOnUiThread(() -> {
-            modelName.setText("Loading LLama.cpp Model...");
-            modelStatus.setCardBackgroundColor(getResources().getColor(android.R.color.holo_orange_light));
-            startPulseAnimation(bgImg);
-        });
-        
-        AppStartupInitializer.getBackgroundExecutor().submit(() -> {
-            try {
-                llamaCppInstance.load(modelPath)
-                    .thenRun(() -> {
-                        runOnUiThread(() -> {
-                            isModelReady = true;
-                            usingLlamaCpp = true; // Using LLama.cpp
-                            llmInference = null; // Clear MediaPipe instance when using llama.cpp
-                            
-                            modelStatus.setCardBackgroundColor(getResources().getColor(android.R.color.holo_green_light));
-                            stopPulseAnimation(bgImg);
-                            modelName.setText("LLama.cpp Model Loaded");
-                            
-                            String successMsg = "LLama.cpp model loaded successfully: " + modelPath;
-                            messages.add(new Message("[System] " + successMsg, false));
-                            adapter.notifyItemInserted(messages.size() - 1);
-                            recyclerView.scrollToPosition(messages.size() - 1);
-                            
-                            AppLogger.getInstance().log(successMsg);
-                        });
-                    })
-                    .exceptionally(throwable -> {
-                        runOnUiThread(() -> {
-                            isModelReady = false;
-                            usingLlamaCpp = false;
-                            
-                            modelStatus.setCardBackgroundColor(getResources().getColor(android.R.color.holo_red_light));
-                            stopPulseAnimation(bgImg);
-                            
-                            String errorMsg = "Failed to load LLama.cpp model: " + throwable.getMessage();
-                            messages.add(new Message("[System Error] " + errorMsg, false));
-                            adapter.notifyItemInserted(messages.size() - 1);
-                            recyclerView.scrollToPosition(messages.size() - 1);
-                            
-                            Toast.makeText(NewUIActivity.this, errorMsg, Toast.LENGTH_LONG).show();
-                            AppLogger.getInstance().log(errorMsg);
-                        });
-                        return null;
-                    });
-            } catch (Exception e) {
-                runOnUiThread(() -> {
-                    isModelReady = false;
-                    usingLlamaCpp = false;
-                    
-                    modelStatus.setCardBackgroundColor(getResources().getColor(android.R.color.holo_red_light));
-                    stopPulseAnimation(bgImg);
-                    
-                    String errorMsg = "Error loading LLama.cpp model: " + e.getMessage();
-                    messages.add(new Message("[System Error] " + errorMsg, false));
-                    adapter.notifyItemInserted(messages.size() - 1);
-                    recyclerView.scrollToPosition(messages.size() - 1);
-                    
-                    Toast.makeText(NewUIActivity.this, errorMsg, Toast.LENGTH_LONG).show();
-                    AppLogger.getInstance().log(errorMsg);
-                });
-            }
-        });
-    }
-    
-    /**
-     * Shows a file picker to select a llama.cpp model file from Downloads folder
-     */
-    private void showLlamaCppFilePicker() {
-        // Check if GGUF experiment is enabled
-        if (!ggufExperimentEnabled) {
-            MaterialAlertDialogBuilder dialogBuilder = new MaterialAlertDialogBuilder(this);
-            dialogBuilder.setTitle("GGUF Models Not Available");
-            dialogBuilder.setMessage("GGUF model support is currently disabled.\n\n" +
-                    "To enable GGUF models, type:\n" +
-                    "experiment:gguf:enable\n\n" +
-                    "This is an experimental feature for advanced users.");
-            dialogBuilder.setPositiveButton("OK", null);
-            dialogBuilder.show();
-            return;
-        }
-        
-        // Create file picker dialog
-        MaterialAlertDialogBuilder dialogBuilder = new MaterialAlertDialogBuilder(this);
-        dialogBuilder.setTitle("Select LLama.cpp Model File (.gguf)");
-        
-        // Look for .gguf files, prioritizing Downloads folder
-        List<File> modelFiles = findLlamaCppModelFiles();
-        
-        if (modelFiles.isEmpty()) {
-            String downloadsPath = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).getAbsolutePath();
-            dialogBuilder.setMessage("No .gguf model files found. Please download your LLama.cpp model files to:\n\n" +
-                    "• " + downloadsPath + " (Downloads folder - recommended)\n" +
-                    "• " + getFilesDir() + "/llms/gguf/\n" +
-                    "• Documents folder\n\n" +
-                    "Only .gguf format files are supported.\n\n" +
-                    "You can download GGUF models from Hugging Face or other sources.");
-            dialogBuilder.setPositiveButton("OK", null);
-        } else {
-            String[] fileNames = new String[modelFiles.size()];
-            for (int i = 0; i < modelFiles.size(); i++) {
-                File file = modelFiles.get(i);
-                String parentDir = file.getParentFile() != null ? file.getParentFile().getName() : "Unknown";
-                fileNames[i] = file.getName() + " (" + formatFileSize(file.length()) + ") - " + parentDir;
-            }
-            
-            dialogBuilder.setItems(fileNames, (dialog, which) -> {
-                File selectedFile = modelFiles.get(which);
-                String modelPath = selectedFile.getAbsolutePath();
-                
-                // Add system message about selection
-                messages.add(new Message("[System] Selected model: " + selectedFile.getName(), false));
-                adapter.notifyItemInserted(messages.size() - 1);
-                recyclerView.scrollToPosition(messages.size() - 1);
-                
-                // Load the selected model
-                handleLlamaCppModelLoad(modelPath);
-            });
-            
-            dialogBuilder.setNegativeButton("Cancel", null);
-        }
-        
-        dialogBuilder.show();
-    }
-    
-    /**
-     * Handles downloading a GGUF model from a URL to the app's internal GGUF directory
-     */
-    private void handleLlamaCppDownload(String url) {
-        if (url == null || url.trim().isEmpty()) {
-            messages.add(new Message("[System Error] URL cannot be empty. Usage: llama:download <url>", false));
-            adapter.notifyItemInserted(messages.size() - 1);
-            recyclerView.scrollToPosition(messages.size() - 1);
-            return;
-        }
-        
-        // Validate URL format
-        if (!url.toLowerCase().startsWith("http://") && !url.toLowerCase().startsWith("https://")) {
-            messages.add(new Message("[System Error] Invalid URL. Must start with http:// or https://", false));
-            adapter.notifyItemInserted(messages.size() - 1);
-            recyclerView.scrollToPosition(messages.size() - 1);
-            return;
-        }
-        
-        // Generate random code for file name
-        String randomCode = generateRandomCode();
-        String fileName = "model_" + randomCode + ".gguf";
-        
-        // Create target directory
-        File targetDir = new File(getFilesDir(), "llms/gguf");
-        if (!targetDir.exists()) {
-            boolean created = targetDir.mkdirs();
-            if (!created) {
-                messages.add(new Message("[System Error] Failed to create directory: " + targetDir.getAbsolutePath(), false));
-                adapter.notifyItemInserted(messages.size() - 1);
-                recyclerView.scrollToPosition(messages.size() - 1);
-                return;
-            }
-        }
-        
-        File targetFile = new File(targetDir, fileName);
-        
-        // Show download start message
-        messages.add(new Message("[System] Starting download from: " + url, false));
-        adapter.notifyItemInserted(messages.size() - 1);
-        recyclerView.scrollToPosition(messages.size() - 1);
-        
-        messages.add(new Message("[System] Saving to: " + targetFile.getAbsolutePath(), false));
-        adapter.notifyItemInserted(messages.size() - 1);
-        recyclerView.scrollToPosition(messages.size() - 1);
-        
-        // Start download in background
-        AppStartupInitializer.getBackgroundExecutor().submit(() -> {
-            downloadGGUFModel(url, targetFile);
-        });
-    }
-    
-    /**
-     * Generates a random code for file naming
-     */
     private String generateRandomCode() {
         String chars = "abcdefghijklmnopqrstuvwxyz0123456789";
         StringBuilder result = new StringBuilder();
