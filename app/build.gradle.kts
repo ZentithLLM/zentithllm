@@ -227,7 +227,7 @@ dependencies {
     implementation("com.google.android.gms:play-services-tflite-support:16.4.0")
     implementation("com.github.pemistahl:lingua:1.2.2")
     implementation("com.google.android.play:feature-delivery:2.1.0")
-    implementation("com.android.billingclient:billing:8.0.0")
+    implementation("com.android.billingclient:billing:8.2.1")
     implementation("org.jsoup:jsoup:1.16.1")
 }
 
