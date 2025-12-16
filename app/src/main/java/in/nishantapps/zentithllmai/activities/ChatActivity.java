@@ -147,7 +147,7 @@ public class ChatActivity extends AppCompatActivity {
     };
     private int selectedModelIndex = 0;
     private LLMW llmw = new LLMW();
-
+    private Boolean isFileLoaded = false;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -164,14 +164,19 @@ public class ChatActivity extends AppCompatActivity {
         setupClickListeners();
         setupChatHistoryDrawer();
 
-        try{
-            llmw.load(preparePath());
-        } catch (IOException e) {
-            Toast.makeText(this, ""+e.getMessage(), Toast.LENGTH_SHORT).show();
-        }
-
+        
         Button sendButton = findViewById(R.id.button3);
         sendButton.setOnClickListener(v -> {
+            if(!isFileLoaded){
+                try{
+                    llmw.load(preparePath());
+                    Toast.makeText(this, "Model loaded", Toast.LENGTH_SHORT).show();
+                } catch (IOException e) {
+                    Toast.makeText(this, ""+e.getMessage(), Toast.LENGTH_SHORT).show();
+                }
+                isFileLoaded = true;
+                return;
+            }
             TextInputEditText userPrompt = findViewById(R.id.userPrompt);
             if (userPrompt != null) {
                 String message = userPrompt.getText().toString();
