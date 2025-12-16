@@ -1,5 +1,6 @@
 package in.nishantapps.zentithllmai.activities;
 
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 
@@ -89,6 +90,8 @@ public class OnBoardingActivity extends AppCompatActivity implements OnboardingA
     }
 
     private void navigateToMain() {
+        Intent intent = new Intent(this, ChatActivity.class);
+        startActivity(intent);
         finish();
     }
 

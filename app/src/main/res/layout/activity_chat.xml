@@ -114,6 +114,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="match_parent"
                                 android:scaleType="centerCrop"
+                                android:visibility="visible"
                                 app:layout_constraintBottom_toBottomOf="parent"
                                 app:layout_constraintEnd_toEndOf="parent"
                                 app:layout_constraintStart_toStartOf="parent"
@@ -126,10 +127,10 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
                                 android:layout_marginEnd="8dp"
-                                app:tint="@android:color/holo_red_dark"
                                 app:layout_constraintEnd_toEndOf="parent"
                                 app:layout_constraintTop_toTopOf="parent"
-                                app:srcCompat="@drawable/baseline_cancel_24" />
+                                app:srcCompat="@drawable/baseline_cancel_24"
+                                app:tint="@android:color/holo_red_dark" />
 
                         </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -155,11 +156,11 @@
                                 android:id="@+id/playPauseAudioIcon"
                                 android:layout_width="40dp"
                                 android:layout_height="40dp"
-                                app:tint="@color/text_color"
                                 app:layout_constraintBottom_toBottomOf="parent"
                                 app:layout_constraintStart_toStartOf="parent"
                                 app:layout_constraintTop_toTopOf="parent"
-                                app:srcCompat="@drawable/baseline_play_arrow_24" />
+                                app:srcCompat="@drawable/baseline_play_arrow_24"
+                                app:tint="@color/text_color" />
 
                             <TextView
                                 android:id="@+id/audioPlaybackTimeText"
@@ -167,10 +168,10 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="10dp"
                                 android:layout_marginEnd="10dp"
+                                android:gravity="center"
                                 android:text="0:00 / 0:00"
                                 android:textColor="@color/text_color"
                                 android:textSize="14sp"
-                                android:gravity="center"
                                 app:layout_constraintBottom_toBottomOf="parent"
                                 app:layout_constraintEnd_toStartOf="@+id/removeAudioIcon"
                                 app:layout_constraintStart_toEndOf="@+id/playPauseAudioIcon"
@@ -181,11 +182,11 @@
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
                                 android:padding="4dp"
-                                app:tint="@android:color/holo_red_dark"
                                 app:layout_constraintBottom_toBottomOf="parent"
                                 app:layout_constraintEnd_toEndOf="parent"
                                 app:layout_constraintTop_toTopOf="parent"
-                                app:srcCompat="@drawable/baseline_cancel_24" />
+                                app:srcCompat="@drawable/baseline_cancel_24"
+                                app:tint="@android:color/holo_red_dark" />
 
                         </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -197,16 +198,16 @@
                     android:id="@+id/audioRecordingContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:padding="10dp"
-                    android:gravity="center_vertical"
                     android:visibility="gone">
 
                     <androidx.cardview.widget.CardView
                         android:layout_width="0dp"
                         android:layout_height="80dp"
-                        android:layout_weight="1"
                         android:layout_margin="5dp"
+                        android:layout_weight="1"
                         app:cardBackgroundColor="@color/bg_new"
                         app:cardCornerRadius="10dp"
                         app:cardElevation="2dp">
@@ -214,9 +215,9 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
+                            android:gravity="center_vertical"
                             android:orientation="horizontal"
-                            android:padding="10dp"
-                            android:gravity="center_vertical">
+                            android:padding="10dp">
 
                             <ImageView
                                 android:layout_width="24dp"
@@ -283,7 +284,7 @@
                         android:layout_height="match_parent">
 
                         <androidx.cardview.widget.CardView
-                            android:id="@+id/cardView3"
+                            android:id="@+id/fileAttachmentCardView"
                             android:layout_width="wrap_content"
                             android:layout_height="match_parent"
                             app:cardBackgroundColor="@color/bg_new"
@@ -305,8 +306,8 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
-                                    app:tint="@color/text_color"
-                                    app:srcCompat="@drawable/baseline_add_24" />
+                                    app:srcCompat="@drawable/baseline_add_24"
+                                    app:tint="@color/text_color" />
 
                                 <View
                                     android:id="@+id/divider"
@@ -323,9 +324,9 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginStart="10dp"
                                     android:layout_weight="1"
-                                    app:tint="@color/text_color"
                                     android:visibility="gone"
-                                    app:srcCompat="@drawable/baseline_image_24" />
+                                    app:srcCompat="@drawable/baseline_image_24"
+                                    app:tint="@color/text_color" />
 
                                 <ImageView
                                     android:id="@+id/record_attachment_audio"
@@ -333,13 +334,14 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginStart="10dp"
                                     android:layout_weight="1"
-                                    app:tint="@color/text_color"
                                     android:visibility="gone"
-                                    app:srcCompat="@drawable/baseline_mic_24" />
+                                    app:srcCompat="@drawable/baseline_mic_24"
+                                    app:tint="@color/text_color" />
                             </LinearLayout>
                         </androidx.cardview.widget.CardView>
 
                         <androidx.cardview.widget.CardView
+                            android:id="@+id/messageSendCardView"
                             android:layout_width="40dp"
                             android:layout_height="match_parent"
                             android:visibility="gone"
@@ -348,7 +350,7 @@
                             app:cardElevation="0dp"
                             app:cardMaxElevation="0dp"
                             app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintEnd_toStartOf="@+id/cardView6"
+                            app:layout_constraintEnd_toStartOf="@+id/modelChooseCardView"
                             app:layout_constraintTop_toTopOf="parent">
 
                             <LinearLayout
@@ -368,7 +370,7 @@
                         </androidx.cardview.widget.CardView>
 
                         <androidx.cardview.widget.CardView
-                            android:id="@+id/cardView6"
+                            android:id="@+id/modelChooseCardView"
                             android:layout_width="wrap_content"
                             android:layout_height="match_parent"
                             android:layout_gravity="right"
