@@ -1,4 +1,7 @@
 package in.nishantapps.zentithllmai.engine;
 
-public class LLMCallback {
+public interface LLMCallback {
+    void onToken(String token);
+    void onComplete();
+    void onError(Throwable t);
 }

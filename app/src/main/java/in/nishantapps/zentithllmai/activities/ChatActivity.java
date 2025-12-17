@@ -12,7 +12,9 @@ import android.os.Looper;
 import android.provider.MediaStore;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.util.Log;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.widget.Button;
 import android.widget.ImageView;
@@ -44,9 +46,14 @@ import java.util.Locale;
 
 import in.nishantapps.zentithllmai.R;
 import in.nishantapps.zentithllmai.adapters.ChatHistoryAdapter;
+import in.nishantapps.zentithllmai.adapters.ChatAdapter;
+import in.nishantapps.zentithllmai.core.EngineManager;
+import in.nishantapps.zentithllmai.engine.LLMCallback;
 import in.nishantapps.zentithllmai.extra.views.AudioWaveView;
 import in.nishantapps.zentithllmai.managers.ChatManager;
+import in.nishantapps.zentithllmai.models.ChatMessage;
 import in.nishantapps.zentithllmai.models.ChatItem;
+import in.nishantapps.zentithllmai.models.ModelSpec;
 
 public class ChatActivity extends AppCompatActivity {
 
@@ -109,6 +116,13 @@ public class ChatActivity extends AppCompatActivity {
     private ChatManager chatManager;
     private String currentChatId;
     private ImageView menuIcon;
+    private EngineManager engineManager;
+    private TextView chatOutput;
+
+    // Chat messages RecyclerView
+    private RecyclerView chatRecycleView;
+    private ChatAdapter chatAdapter;
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -126,6 +140,47 @@ public class ChatActivity extends AppCompatActivity {
         setupClickListeners();
         setupTextWatcher();
         setupChatHistoryDrawer();
+        initChatList();
+
+        // Just an example of AI response
+
+        engineManager = new EngineManager();
+
+// Fake model for now
+        ModelSpec model = new ModelSpec();
+        model.displayName = "Fake Model";
+
+        engineManager.start(model);
+
+        messageSendCardView.setOnClickListener(v -> {
+            String prompt = userPrompt.getText() != null ? userPrompt.getText().toString().trim() : "";
+            if (!prompt.isEmpty()) {
+                // Add message with timestamp
+                chatRecycleView.setVisibility(View.VISIBLE);
+                ChatMessage msg = new ChatMessage(ChatMessage.Role.USER, prompt, System.currentTimeMillis());
+                chatAdapter.addMessage(msg);
+                chatRecycleView.smoothScrollToPosition(chatAdapter.getItemCount() - 1);
+                userPrompt.setText("");
+                updateCardViewBottomGap();
+            }
+
+            engineManager.generate(prompt, new LLMCallback() {
+                @Override
+                public void onToken(String token) {
+                    Log.d("LLM", token);
+                }
+
+                @Override
+                public void onComplete() {
+                    Log.i("LLM", "Generation complete");
+                }
+
+                @Override
+                public void onError(Throwable t) {
+                    Log.e("LLM", "Error: ", t);
+                }
+            });
+        });
     }
 
     private void initializeActivityResultLaunchers() {
@@ -191,6 +246,9 @@ public class ChatActivity extends AppCompatActivity {
         audioWaveView = findViewById(R.id.audioWaveView);
         recordingTimeText = findViewById(R.id.recordingTimeText);
         stopRecordingIcon = findViewById(R.id.stopRecordingIcon);
+
+        // Chat messages RecyclerView
+        chatRecycleView = findViewById(R.id.chatRecycleView);
     }
 
     private void setupClickListeners() {
@@ -874,6 +932,21 @@ public class ChatActivity extends AppCompatActivity {
         Toast.makeText(this, "New chat started", Toast.LENGTH_SHORT).show();
     }
 
+    private void initChatList() {
+        chatRecycleView.setLayoutManager(new LinearLayoutManager(this));
+        chatAdapter = new ChatAdapter(this);
+        chatRecycleView.setAdapter(chatAdapter);
+    }
+
+    private void updateCardViewBottomGap() {
+        CardView inputCard = findViewById(R.id.cardView4);
+        if (inputCard != null) {
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) inputCard.getLayoutParams();
+            lp.bottomMargin = (int) getResources().getDimension(R.dimen.input_bottom_gap);
+            inputCard.setLayoutParams(lp);
+        }
+    }
+
     // ==================== Lifecycle Methods ====================
 
     @Override
@@ -921,4 +994,3 @@ public class ChatActivity extends AppCompatActivity {
         playbackHandler.removeCallbacksAndMessages(null);
     }
 }
-
