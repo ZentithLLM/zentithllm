@@ -355,7 +355,7 @@
                             android:id="@+id/messageSendCardView"
                             android:layout_width="40dp"
                             android:layout_height="match_parent"
-                            android:visibility="visible"
+                            android:visibility="gone"
                             app:cardBackgroundColor="@color/bg_new"
                             app:cardCornerRadius="50dp"
                             app:cardElevation="0dp"

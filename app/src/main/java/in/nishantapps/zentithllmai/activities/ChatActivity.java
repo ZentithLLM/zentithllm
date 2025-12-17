@@ -123,6 +123,12 @@ public class ChatActivity extends AppCompatActivity {
     private RecyclerView chatRecycleView;
     private ChatAdapter chatAdapter;
 
+    // Views to hide on first message
+    private ImageView imageView16;
+    private TextView textView18;
+    private TextView textView21;
+    private CardView cardView4;
+    private boolean isFirstMessageSent = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -162,6 +168,12 @@ public class ChatActivity extends AppCompatActivity {
                 chatRecycleView.smoothScrollToPosition(chatAdapter.getItemCount() - 1);
                 userPrompt.setText("");
                 updateCardViewBottomGap();
+
+                // Hide views and reposition on first message
+                if (!isFirstMessageSent) {
+                    hideFirstMessageViews();
+                    isFirstMessageSent = true;
+                }
             }
 
             engineManager.generate(prompt, new LLMCallback() {
@@ -249,6 +261,12 @@ public class ChatActivity extends AppCompatActivity {
 
         // Chat messages RecyclerView
         chatRecycleView = findViewById(R.id.chatRecycleView);
+
+        // Views to hide on first message
+        imageView16 = findViewById(R.id.imageView16);
+        textView18 = findViewById(R.id.textView18);
+        textView21 = findViewById(R.id.textView21);
+        cardView4 = findViewById(R.id.cardView4);
     }
 
     private void setupClickListeners() {
@@ -944,6 +962,54 @@ public class ChatActivity extends AppCompatActivity {
             ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) inputCard.getLayoutParams();
             lp.bottomMargin = (int) getResources().getDimension(R.dimen.input_bottom_gap);
             inputCard.setLayoutParams(lp);
+        }
+    }
+
+    /**
+     * Hides welcome screen views and repositions input card to bottom on first message
+     */
+    private void hideFirstMessageViews() {
+        // Hide the views with animation
+        if (imageView16 != null) {
+            imageView16.animate()
+                    .alpha(0f)
+                    .setDuration(300)
+                    .withEndAction(() -> imageView16.setVisibility(View.GONE))
+                    .start();
+        }
+
+        if (textView18 != null) {
+            textView18.animate()
+                    .alpha(0f)
+                    .setDuration(300)
+                    .withEndAction(() -> textView18.setVisibility(View.GONE))
+                    .start();
+        }
+
+        if (textView21 != null) {
+            textView21.animate()
+                    .alpha(0f)
+                    .setDuration(300)
+                    .withEndAction(() -> textView21.setVisibility(View.GONE))
+                    .start();
+        }
+
+        // Reposition cardView4 to bottom by removing top constraint and setting it to parent bottom
+        if (cardView4 != null) {
+            cardView4.animate()
+                    .setDuration(300)
+                    .withEndAction(() -> {
+                        // Update layout parameters to remove top constraint
+                        ViewGroup.LayoutParams params = cardView4.getLayoutParams();
+                        if (params instanceof androidx.constraintlayout.widget.ConstraintLayout.LayoutParams) {
+                            androidx.constraintlayout.widget.ConstraintLayout.LayoutParams clp =
+                                    (androidx.constraintlayout.widget.ConstraintLayout.LayoutParams) params;
+                            clp.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET;
+                            clp.bottomToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID;
+                            cardView4.setLayoutParams(clp);
+                        }
+                    })
+                    .start();
         }
     }
 
