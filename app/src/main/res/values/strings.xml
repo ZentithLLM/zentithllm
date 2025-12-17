@@ -11,6 +11,10 @@
     <string name="onboarding_desc_2">Your conversations stay on your device. No cloud processing, no data collection, complete privacy guaranteed.</string>
     <string name="onboarding_title_3">Offline &amp; Fast</string>
     <string name="onboarding_desc_3">Works without internet connection. Lightning-fast responses powered by optimized on-device inference.</string>
+
+    <!-- Downloaded models -->
+    <string name="title_downloaded_models">Downloaded Models</string>
+    <string name="label_downloaded_models_hint">Models available on this device.</string>
 </resources>
 
 

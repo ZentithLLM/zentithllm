@@ -27,7 +27,7 @@ public class PromptNormalizer {
                 default:
                     continue;
             }
-            sb.append(msg.content).append("\n\n");
+            sb.append(msg.getText()).append("\n\n");
         }
 
         sb.append("Assistant:\n");

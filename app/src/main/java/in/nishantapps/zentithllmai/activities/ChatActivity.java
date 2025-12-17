@@ -130,6 +130,10 @@ public class ChatActivity extends AppCompatActivity {
     private CardView cardView4;
     private boolean isFirstMessageSent = false;
 
+    // AI response tracking
+    private StringBuilder aiResponseBuilder = new StringBuilder();
+    private int currentAiMessageIndex = -1;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -180,16 +184,50 @@ public class ChatActivity extends AppCompatActivity {
                 @Override
                 public void onToken(String token) {
                     Log.d("LLM", token);
+                    
+                    // Add token to response builder
+                    aiResponseBuilder.append(token);
+                    
+                    // Add initial AI message if not already added
+                    if (currentAiMessageIndex == -1) {
+                        ChatMessage aiMsg = new ChatMessage(ChatMessage.Role.ASSISTANT, "", System.currentTimeMillis());
+                        chatAdapter.addMessage(aiMsg);
+                        currentAiMessageIndex = chatAdapter.getItemCount() - 1;
+                    }
+                    
+                    // Update the AI message with accumulated response
+                    runOnUiThread(() -> {
+                        ChatMessage currentMsg = chatAdapter.getMessage(currentAiMessageIndex);
+                        if (currentMsg != null) {
+                            currentMsg.setText(aiResponseBuilder.toString());
+                            chatAdapter.updateMessage(currentAiMessageIndex, currentMsg);
+                            chatRecycleView.smoothScrollToPosition(currentAiMessageIndex);
+                        }
+                    });
                 }
 
                 @Override
                 public void onComplete() {
                     Log.i("LLM", "Generation complete");
+                    
+                    // Mark the message as complete
+                    aiResponseBuilder.setLength(0);
+                    currentAiMessageIndex = -1;
                 }
 
                 @Override
                 public void onError(Throwable t) {
                     Log.e("LLM", "Error: ", t);
+                    
+                    // Add error message to chat
+                    runOnUiThread(() -> {
+                        ChatMessage errorMsg = new ChatMessage(ChatMessage.Role.ASSISTANT, 
+                                "Error: " + t.getMessage(), System.currentTimeMillis());
+                        chatAdapter.addMessage(errorMsg);
+                        chatRecycleView.smoothScrollToPosition(chatAdapter.getItemCount() - 1);
+                        aiResponseBuilder.setLength(0);
+                        currentAiMessageIndex = -1;
+                    });
                 }
             });
         });
@@ -272,6 +310,12 @@ public class ChatActivity extends AppCompatActivity {
     private void setupClickListeners() {
         // Menu icon to open drawer
         menuIcon.setOnClickListener(v -> openMenu());
+
+        // Open downloaded models list
+        modelChooseCardView.setOnClickListener(v -> {
+            Intent intent = new Intent(this, DownloadedModelsActivity.class);
+            startActivity(intent);
+        });
 
         // Attachment expansion toggle
         attachmentsIcon.setOnClickListener(v -> toggleAttachments());

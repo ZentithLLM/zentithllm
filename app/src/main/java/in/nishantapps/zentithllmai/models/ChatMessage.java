@@ -8,9 +8,8 @@ public class ChatMessage {
         ASSISTANT
     }
 
-    // Keep fields public for existing direct access while making them final for immutability
     public final Role role;
-    public final String content;
+    private String content;
     public final long timestamp;
 
     // Primary constructor
@@ -28,6 +27,10 @@ public class ChatMessage {
     // Accessors for adapter and other code
     public String getText() {
         return content;
+    }
+
+    public void setText(String text) {
+        this.content = text;
     }
 
     public long getTimestamp() {

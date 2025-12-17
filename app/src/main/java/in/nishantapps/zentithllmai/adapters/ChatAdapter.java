@@ -51,6 +51,20 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.MessageViewHol
         notifyItemInserted(messages.size() - 1);
     }
 
+    public void updateMessage(int position, ChatMessage message) {
+        if (position >= 0 && position < messages.size()) {
+            messages.set(position, message);
+            notifyItemChanged(position);
+        }
+    }
+
+    public ChatMessage getMessage(int position) {
+        if (position >= 0 && position < messages.size()) {
+            return messages.get(position);
+        }
+        return null;
+    }
+
     private String formatTimestamp(long timestamp) {
         SimpleDateFormat sdf = new SimpleDateFormat("HH:mm", Locale.getDefault());
         return sdf.format(new Date(timestamp));
