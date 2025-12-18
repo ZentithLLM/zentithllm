@@ -9,6 +9,8 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.provider.MediaStore;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -133,6 +135,9 @@ public class ChatActivity extends AppCompatActivity {
     // AI response tracking
     private StringBuilder aiResponseBuilder = new StringBuilder();
     private int currentAiMessageIndex = -1;
+    
+    // Haptic feedback
+    private Vibrator vibrator;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -187,6 +192,11 @@ public class ChatActivity extends AppCompatActivity {
                     
                     // Add token to response builder
                     aiResponseBuilder.append(token);
+                    
+                    // Trigger haptic feedback based on the token/word letters
+                    if (token.trim().length() > 0) {
+                        performWordHaptic(token.trim());
+                    }
                     
                     // Add initial AI message if not already added
                     if (currentAiMessageIndex == -1) {
@@ -261,6 +271,9 @@ public class ChatActivity extends AppCompatActivity {
     private void initViews() {
         // Initialize ChatManager
         chatManager = new ChatManager(this);
+        
+        // Initialize vibrator for haptic feedback
+        vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
 
         // Navigation drawer
         drawerLayout = findViewById(R.id.drawer_layout);
@@ -1025,20 +1038,133 @@ public class ChatActivity extends AppCompatActivity {
 
         // Reposition cardView4 to bottom by removing top constraint and setting it to parent bottom
         if (cardView4 != null) {
-            cardView4.animate()
-                    .setDuration(300)
-                    .withEndAction(() -> {
-                        // Update layout parameters to remove top constraint
-                        ViewGroup.LayoutParams params = cardView4.getLayoutParams();
-                        if (params instanceof androidx.constraintlayout.widget.ConstraintLayout.LayoutParams) {
-                            androidx.constraintlayout.widget.ConstraintLayout.LayoutParams clp =
-                                    (androidx.constraintlayout.widget.ConstraintLayout.LayoutParams) params;
-                            clp.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET;
-                            clp.bottomToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID;
-                            cardView4.setLayoutParams(clp);
+            // Animate removal of margins
+            ViewGroup.LayoutParams params = cardView4.getLayoutParams();
+            if (params instanceof androidx.constraintlayout.widget.ConstraintLayout.LayoutParams) {
+                androidx.constraintlayout.widget.ConstraintLayout.LayoutParams clp =
+                        (androidx.constraintlayout.widget.ConstraintLayout.LayoutParams) params;
+                
+                // Animate margin reduction to 0
+                final int initialMargin = clp.bottomMargin;
+                final int initialLeftRightMargin = clp.leftMargin;
+                android.animation.ValueAnimator marginAnimator = android.animation.ValueAnimator.ofInt(initialMargin, 0);
+                marginAnimator.setDuration(300);
+                marginAnimator.addUpdateListener(animation -> {
+                    int animatedValue = (int) animation.getAnimatedValue();
+                    clp.bottomMargin = animatedValue;
+                    clp.topMargin = 0;
+                    clp.leftMargin = (int) (initialLeftRightMargin * (animatedValue / (float) initialMargin));
+                    clp.rightMargin = (int) (initialLeftRightMargin * (animatedValue / (float) initialMargin));
+                    cardView4.setLayoutParams(clp);
+                });
+                
+                // Animate corner radius to only top corners
+                android.animation.ValueAnimator radiusAnimator = android.animation.ValueAnimator.ofFloat(cardView4.getRadius(), 0f);
+                radiusAnimator.setDuration(300);
+                radiusAnimator.addUpdateListener(animation -> {
+                    float animatedRadius = (float) animation.getAnimatedValue();
+                    cardView4.setRadius(animatedRadius);
+                });
+                radiusAnimator.addListener(new android.animation.AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(android.animation.Animator animation) {
+                        // Set only top corners rounded (10dp = original corner radius)
+                        cardView4.setRadius(0);
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+                            float topRadius = 10 * getResources().getDisplayMetrics().density; // 10dp in pixels
+                            cardView4.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                                @Override
+                                public void getOutline(android.view.View view, android.graphics.Outline outline) {
+                                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight() + (int) topRadius, topRadius);
+                                }
+                            });
+                            cardView4.setClipToOutline(true);
                         }
-                    })
-                    .start();
+                    }
+                });
+                
+                // Remove top constraint
+                clp.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET;
+                clp.bottomToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID;
+                
+                // Start animations
+                marginAnimator.start();
+                radiusAnimator.start();
+            }
+        }
+    }
+
+    // ==================== Lifecycle Methods ====================
+
+    /**
+     * Performs haptic feedback with unique patterns based on the letters in the word
+     */
+    private void performWordHaptic(String word) {
+        if (vibrator == null || !vibrator.hasVibrator() || word.isEmpty()) {
+            return;
+        }
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            // Generate vibration pattern based on word letters
+            // Convert word to lowercase for consistency
+            String lowerWord = word.toLowerCase();
+            
+            // Calculate base characteristics from all letters
+            int totalValue = 0;
+            for (char c : lowerWord.toCharArray()) {
+                if (Character.isLetter(c)) {
+                    totalValue += (c - 'a' + 1); // a=1, b=2, ... z=26
+                }
+            }
+            
+            // Calculate duration (3-8ms - softer and shorter)
+            int duration = 3 + (totalValue % 6);
+            
+            // Calculate amplitude (20-60 - much softer)
+            int amplitude = 20 + ((totalValue * 2) % 41);
+            
+            // For words longer than 3 characters, create a pattern based on each letter
+            if (lowerWord.length() > 3) {
+                // Create waveform pattern
+                int patternLength = Math.min(lowerWord.length(), 6); // Max 6 pulses
+                long[] timings = new long[patternLength * 2];
+                int[] amplitudes = new int[patternLength * 2];
+                
+                for (int i = 0; i < patternLength; i++) {
+                    char c = lowerWord.charAt(i);
+                    int charValue = Character.isLetter(c) ? (c - 'a' + 1) : 13;
+                    
+                    // Pause duration based on character
+                    timings[i * 2] = (i == 0) ? 0 : (1 + (charValue % 3));
+                    // Vibration duration based on character (2-6ms - very soft)
+                    timings[i * 2 + 1] = 2 + (charValue % 5);
+                    
+                    // Pause amplitude (always 0)
+                    amplitudes[i * 2] = 0;
+                    // Vibration amplitude based on character (20-60 - soft)
+                    amplitudes[i * 2 + 1] = 20 + ((charValue * 2) % 41);
+                }
+                
+                VibrationEffect effect = VibrationEffect.createWaveform(timings, amplitudes, -1);
+                vibrator.vibrate(effect);
+            } else {
+                // For short words, single pulse with calculated characteristics
+                VibrationEffect effect = VibrationEffect.createOneShot(duration, amplitude);
+                vibrator.vibrate(effect);
+            }
+        } else {
+            // Fallback for older devices
+            String lowerWord = word.toLowerCase();
+            int totalValue = 0;
+            for (char c : lowerWord.toCharArray()) {
+                if (Character.isLetter(c)) {
+                    totalValue += (c - 'a' + 1);
+                }
+            }
+            
+            // Duration between 3-8ms (softer)
+            long duration = 3 + (totalValue % 6);
+            vibrator.vibrate(duration);
         }
     }
 
