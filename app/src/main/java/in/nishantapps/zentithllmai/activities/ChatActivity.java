@@ -308,31 +308,16 @@ public class ChatActivity extends AppCompatActivity {
     }
 
     private void setupClickListeners() {
-        // Menu icon to open drawer
         menuIcon.setOnClickListener(v -> openMenu());
-
-        // Open downloaded models list
         modelChooseCardView.setOnClickListener(v -> {
             Intent intent = new Intent(this, DownloadedModelsActivity.class);
             startActivity(intent);
         });
-
-        // Attachment expansion toggle
         attachmentsIcon.setOnClickListener(v -> toggleAttachments());
-
-        // Choose image from gallery
         chooseAttachmentImage.setOnClickListener(v -> openImagePicker());
-
-        // Record audio
         recordAttachmentAudio.setOnClickListener(v -> startAudioRecording());
-
-        // Stop recording
         stopRecordingIcon.setOnClickListener(v -> stopAudioRecording());
-
-        // Remove selected image
         removeImageIcon.setOnClickListener(v -> removeSelectedImage());
-
-        // Audio playback controls
         playPauseAudioIcon.setOnClickListener(v -> toggleAudioPlayback());
         removeAudioIcon.setOnClickListener(v -> removeAudioAttachment());
     }
