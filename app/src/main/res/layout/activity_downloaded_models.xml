@@ -2,6 +2,7 @@
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_new">
@@ -46,34 +47,37 @@
         android:layout_height="wrap_content"
         android:layout_margin="16dp"
         android:src="@android:drawable/ic_menu_add"
+        app:backgroundTint="@color/textarea_bg"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:tint="@android:color/white" />
+        app:tint="@color/text_color" />
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fab_download"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginEnd="16dp"
-        android:layout_marginBottom="8dp"
-        android:src="@android:drawable/stat_sys_download"
-        android:visibility="gone"
+        android:layout_marginBottom="4dp"
+        android:foregroundTint="@android:color/transparent"
+        android:src="@drawable/hf_logo"
+        android:tint="@android:color/transparent"
+        android:tintMode="multiply"
+        android:visibility="visible"
         app:fabSize="mini"
         app:layout_constraintBottom_toTopOf="@id/fab_main"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:tint="@android:color/white" />
+        app:layout_constraintEnd_toEndOf="parent" />
 
     <TextView
         android:id="@+id/fab_download_label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginEnd="8dp"
-        android:background="@android:color/darker_gray"
         android:elevation="4dp"
         android:padding="8dp"
-        android:text="Download Model"
-        android:textColor="@android:color/white"
-        android:visibility="gone"
+        android:text="Add from huggingface"
+        android:textColor="@color/text_color"
+        android:textStyle="bold"
+        android:visibility="visible"
         app:layout_constraintBottom_toBottomOf="@id/fab_download"
         app:layout_constraintEnd_toStartOf="@id/fab_download"
         app:layout_constraintTop_toTopOf="@id/fab_download" />
@@ -83,25 +87,26 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginEnd="16dp"
-        android:layout_marginBottom="8dp"
+        android:layout_marginBottom="4dp"
         android:src="@android:drawable/ic_popup_sync"
-        android:visibility="gone"
+        android:visibility="visible"
+        app:backgroundTint="@color/textarea_bg"
         app:fabSize="mini"
         app:layout_constraintBottom_toTopOf="@id/fab_download"
         app:layout_constraintEnd_toEndOf="parent"
-        app:tint="@android:color/white" />
+        app:tint="@color/text_color" />
 
     <TextView
         android:id="@+id/fab_refresh_label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginEnd="8dp"
-        android:background="@android:color/darker_gray"
         android:elevation="4dp"
         android:padding="8dp"
         android:text="Refresh List"
-        android:textColor="@android:color/white"
-        android:visibility="gone"
+        android:textColor="@color/text_color"
+        android:textStyle="bold"
+        android:visibility="visible"
         app:layout_constraintBottom_toBottomOf="@id/fab_refresh"
         app:layout_constraintEnd_toStartOf="@id/fab_refresh"
         app:layout_constraintTop_toTopOf="@id/fab_refresh" />

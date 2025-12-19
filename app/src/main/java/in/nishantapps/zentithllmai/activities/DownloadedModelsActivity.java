@@ -1,5 +1,8 @@
 package in.nishantapps.zentithllmai.activities;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ObjectAnimator;
 import android.os.Bundle;
 import android.view.View;
 import android.view.animation.Animation;
@@ -12,7 +15,16 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import androidx.activity.EdgeToEdge;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
+
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.RotateDrawable;
+import androidx.appcompat.content.res.AppCompatResources;
 
 import java.util.List;
 
@@ -28,11 +40,19 @@ public class DownloadedModelsActivity extends AppCompatActivity {
     private View fabOverlay;
     private boolean isFabMenuOpen = false;
     private DownloadedModelsAdapter adapter;
+    private Drawable originalFabIcon;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_downloaded_models);
+
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            return insets;
+        });
 
         RecyclerView recyclerView = findViewById(R.id.downloaded_models_recycler);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
@@ -54,6 +74,8 @@ public class DownloadedModelsActivity extends AppCompatActivity {
         fabDownloadLabel = findViewById(R.id.fab_download_label);
         fabRefreshLabel = findViewById(R.id.fab_refresh_label);
         fabOverlay = findViewById(R.id.fab_overlay);
+
+        originalFabIcon = fabMain.getDrawable();
 
         fabMain.setOnClickListener(v -> toggleFabMenu());
         fabOverlay.setOnClickListener(v -> closeFabMenu());
@@ -86,7 +108,7 @@ public class DownloadedModelsActivity extends AppCompatActivity {
         fabRefresh.setVisibility(View.VISIBLE);
         fabRefreshLabel.setVisibility(View.VISIBLE);
 
-        fabMain.animate().rotation(45f).setDuration(200).start();
+        rotateFabIconForward();
         fabDownload.animate().translationY(-getResources().getDimension(R.dimen.fab_margin_1)).alpha(1f).setDuration(200).start();
         fabDownloadLabel.animate().translationY(-getResources().getDimension(R.dimen.fab_margin_1)).alpha(1f).setDuration(200).start();
         fabRefresh.animate().translationY(-getResources().getDimension(R.dimen.fab_margin_2)).alpha(1f).setDuration(200).start();
@@ -95,7 +117,7 @@ public class DownloadedModelsActivity extends AppCompatActivity {
 
     private void closeFabMenu() {
         isFabMenuOpen = false;
-        fabMain.animate().rotation(0f).setDuration(200).start();
+        rotateFabIconBack();
 
         fabDownload.animate().translationY(0f).alpha(0f).setDuration(200).withEndAction(() -> 
             fabDownload.setVisibility(View.GONE)
@@ -111,6 +133,36 @@ public class DownloadedModelsActivity extends AppCompatActivity {
         ).start();
 
         fabOverlay.setVisibility(View.GONE);
+    }
+
+    private void rotateFabIconForward() {
+        Drawable rotateDrawable = AppCompatResources.getDrawable(this, R.drawable.fab_main_rotate);
+        if (rotateDrawable == null) return;
+        fabMain.setImageDrawable(rotateDrawable);
+        ObjectAnimator animator = ObjectAnimator.ofInt(rotateDrawable, "level", 0, 10000);
+        animator.setDuration(200);
+        animator.start();
+    }
+
+    private void rotateFabIconBack() {
+        Drawable current = fabMain.getDrawable();
+        if (current instanceof RotateDrawable) {
+            ObjectAnimator animator = ObjectAnimator.ofInt(current, "level", 10000, 0);
+            animator.setDuration(200);
+            animator.addListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(Animator animation) {
+                    if (originalFabIcon != null) {
+                        fabMain.setImageDrawable(originalFabIcon);
+                    }
+                }
+            });
+            animator.start();
+        } else {
+            if (originalFabIcon != null) {
+                fabMain.setImageDrawable(originalFabIcon);
+            }
+        }
     }
 
     private void refreshModelList() {
