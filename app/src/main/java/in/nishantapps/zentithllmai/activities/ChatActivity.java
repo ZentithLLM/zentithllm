@@ -18,6 +18,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
@@ -27,7 +28,10 @@ import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.GravityCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
 
+import com.google.android.material.navigation.NavigationView;
 import com.google.android.material.textfield.TextInputEditText;
 
 import java.io.File;
@@ -38,6 +42,10 @@ import in.nishantapps.zentithllmai.R;
 import in.nishantapps.zentithllmai.views.AudioWaveView;
 
 public class ChatActivity extends AppCompatActivity {
+
+    // Navigation Drawer
+    private DrawerLayout drawerLayout;
+    private NavigationView navigationView;
 
     // Attachment expansion views
     private ImageView attachmentsIcon;
@@ -111,6 +119,22 @@ public class ChatActivity extends AppCompatActivity {
         initializeActivityResultLaunchers();
         initViews();
         setupClickListeners();
+        setupNavigationDrawer();
+        setupBackPressedHandler();
+    }
+
+    private void setupBackPressedHandler() {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (drawerLayout != null && drawerLayout.isDrawerOpen(GravityCompat.START)) {
+                    drawerLayout.closeDrawer(GravityCompat.START);
+                } else {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                }
+            }
+        });
     }
 
     private void initializeActivityResultLaunchers() {
@@ -147,6 +171,10 @@ public class ChatActivity extends AppCompatActivity {
 
         // Menu icon
         menuIcon = findViewById(R.id.imageView14);
+
+        // Navigation Drawer
+        drawerLayout = findViewById(R.id.drawer_layout);
+        navigationView = findViewById(R.id.nav_view);
 
         // Preview container and cards
         attachmentsPreviewContainer = findViewById(R.id.attachmentsPreviewContainer);
@@ -537,9 +565,40 @@ public class ChatActivity extends AppCompatActivity {
 
     // Menu Handler
     private void openMenu() {
-        Toast.makeText(this, "Opening menu...", Toast.LENGTH_SHORT).show();
-        // TODO: Implement menu functionality (navigation drawer, settings, etc.)
-        // For example, you could open SettingsActivity or show a dialog
+        if (drawerLayout != null) {
+            drawerLayout.openDrawer(GravityCompat.START);
+        }
+    }
+
+    private void setupNavigationDrawer() {
+        if (navigationView != null) {
+            navigationView.setNavigationItemSelectedListener(item -> {
+                int id = item.getItemId();
+
+                if (id == R.id.nav_new_chat) {
+                    // Start new chat (reload activity for now)
+                    Intent intent = new Intent(this, ChatActivity.class);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(intent);
+                    finish();
+                } else if (id == R.id.nav_settings) {
+                    startActivity(new Intent(this, SettingsActivity.class));
+                } else if (id == R.id.nav_logs) {
+                    startActivity(new Intent(this, LogsActivity.class));
+                } else if (id == R.id.nav_theme) {
+                    startActivity(new Intent(this, ThemeActivity.class));
+                } else if (id == R.id.nav_language) {
+                    startActivity(new Intent(this, LanguageSelectionActivity.class));
+                } else if (id == R.id.nav_fonts) {
+                    startActivity(new Intent(this, FontSelectionActivity.class));
+                }
+
+                if (drawerLayout != null) {
+                    drawerLayout.closeDrawer(GravityCompat.START);
+                }
+                return true;
+            });
+        }
     }
 
     // Model Selector Handler
