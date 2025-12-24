@@ -137,8 +137,9 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:layout_gravity="center"
-                    android:contentDescription="@string/go_to_settings"
+                        android:contentDescription="@string/open_chat_history"
                     android:padding="10dp"
+                        android:tooltipText="@string/open_chat_history"
                     app:srcCompat="@drawable/baseline_menu_24"
                     app:tint="@color/text_color" />
             </LinearLayout>
@@ -407,9 +408,10 @@
                         android:layout_marginEnd="10dp"
                         android:background="?android:attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
+                        android:contentDescription="@string/model_settings"
                         android:focusable="true"
                         android:foregroundGravity="right"
-                        android:importantForAccessibility="no"
+                        android:tooltipText="@string/model_settings"
                         app:srcCompat="@drawable/outline_tune_24" />
 
                     <ImageView
@@ -419,8 +421,9 @@
                         android:layout_marginEnd="10dp"
                         android:background="?android:attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
+                        android:contentDescription="@string/new_chat"
                         android:focusable="true"
-                        android:importantForAccessibility="no"
+                        android:tooltipText="@string/new_chat"
                         app:srcCompat="@drawable/baseline_maps_ugc_24" />
 
                     <androidx.cardview.widget.CardView
@@ -441,8 +444,9 @@
                                 android:id="@+id/ask"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:importantForAccessibility="no"
+                                android:contentDescription="@string/send_message"
                                 android:padding="0dp"
+                                android:tooltipText="@string/send_message"
                                 app:srcCompat="@drawable/baseline_send_24"
                                 app:tint="@color/text_color" />
                         </LinearLayout>

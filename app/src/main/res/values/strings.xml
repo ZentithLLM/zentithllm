@@ -82,4 +82,8 @@
     <string name="play_pause_audio">Play/Pause audio</string>
     <string name="remove_audio">Remove audio</string>
     <string name="default_playback_time">0:00 / 0:00</string>
+    <string name="send_message">Send message</string>
+    <string name="new_chat">New chat</string>
+    <string name="model_settings">Model settings</string>
+    <string name="open_chat_history">Open chat history</string>
 </resources>
