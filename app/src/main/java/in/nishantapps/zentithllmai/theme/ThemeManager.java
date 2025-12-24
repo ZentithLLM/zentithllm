@@ -686,25 +686,24 @@ public class ThemeManager {
             return true;
         }
         
-        // TODO: Integrate with actual premium status check
-        // For now, return true for all themes
         return getUserPremiumStatus();
     }
     
     /**
-     * Get user premium status (placeholder implementation)
+     * Get user premium status
      */
     boolean getUserPremiumStatus() {
-        SharedPreferences prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        return prefs.getBoolean("user_is_premium", false); // Default to false
+        // Use the same SharedPreferences and key as BillingManager
+        SharedPreferences prefs = appContext.getSharedPreferences("billing_prefs", Context.MODE_PRIVATE);
+        return prefs.getBoolean("premium_fonts_unlocked", false);
     }
     
     /**
      * Set user premium status (for testing/demo purposes)
      */
     public void setUserPremiumStatus(boolean isPremium) {
-        SharedPreferences prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        prefs.edit().putBoolean("user_is_premium", isPremium).apply();
+        SharedPreferences prefs = appContext.getSharedPreferences("billing_prefs", Context.MODE_PRIVATE);
+        prefs.edit().putBoolean("premium_fonts_unlocked", isPremium).apply();
     }
     
     /**
