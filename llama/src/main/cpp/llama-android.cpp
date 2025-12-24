@@ -257,7 +257,17 @@ llama_model_desc(model, model_desc, sizeof(model_desc));
 const auto model_size     = double(llama_model_size(model)) / 1024.0 / 1024.0 / 1024.0;
 const auto model_n_params = double(llama_model_n_params(model)) / 1e9;
 
-const auto backend    = "(Android)"; // TODO: What should this be?
+#if defined(__aarch64__)
+    const auto backend = "CPU (ARM64)";
+#elif defined(__arm__)
+    const auto backend = "CPU (ARM)";
+#elif defined(__x86_64__)
+    const auto backend = "CPU (x86_64)";
+#elif defined(__i386__)
+    const auto backend = "CPU (x86)";
+#else
+    const auto backend = "CPU";
+#endif
 
 std::stringstream result;
 result << std::setprecision(2);
