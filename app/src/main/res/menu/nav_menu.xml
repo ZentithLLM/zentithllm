@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_new_chat"
+        android:icon="@drawable/baseline_add_24"
+        android:title="New Chat" />
+
+    <item
+        android:id="@+id/nav_settings"
+        android:icon="@drawable/baseline_settings_24"
+        android:title="Settings" />
+
+    <item
+        android:id="@+id/nav_logs"
+        android:icon="@drawable/baseline_maps_ugc_24"
+        android:title="Logs" />
+
+    <item
+        android:id="@+id/nav_theme"
+        android:icon="@drawable/baseline_image_24"
+        android:title="Theme" />
+
+    <item
+        android:id="@+id/nav_language"
+        android:icon="@drawable/baseline_translate_24"
+        android:title="Language" />
+
+    <item
+        android:id="@+id/nav_fonts"
+        android:icon="@drawable/outline_text_select_start_24"
+        android:title="Fonts" />
+
+</menu>
