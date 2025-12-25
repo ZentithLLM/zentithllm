@@ -1,0 +1,3 @@
+## 2024-05-22 - [Accessibility: ImportantForAccessibility="no" Pattern]
+**Learning:** Found a pattern where `android:importantForAccessibility="no"` was used on interactive `ImageView` buttons (Settings, Send, New Chat), effectively hiding them from screen reader users. This likely happened because developers wanted to hide "decorative" icons but applied it to interactive controls by mistake.
+**Action:** When auditing Android XML layouts, specifically grep for `importantForAccessibility="no"` on elements that have `clickable="true"` or are obviously interactive buttons. Always replace with a meaningful `@string` content description.
