@@ -409,7 +409,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:foregroundGravity="right"
-                        android:importantForAccessibility="no"
+                        android:contentDescription="@string/adjust_model_settings"
                         app:srcCompat="@drawable/outline_tune_24" />
 
                     <ImageView
@@ -420,7 +420,7 @@
                         android:background="?android:attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
                         android:focusable="true"
-                        android:importantForAccessibility="no"
+                        android:contentDescription="@string/start_new_chat"
                         app:srcCompat="@drawable/baseline_maps_ugc_24" />
 
                     <androidx.cardview.widget.CardView
@@ -441,7 +441,7 @@
                                 android:id="@+id/ask"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:importantForAccessibility="no"
+                                android:contentDescription="@string/send_message"
                                 android:padding="0dp"
                                 app:srcCompat="@drawable/baseline_send_24"
                                 app:tint="@color/text_color" />
