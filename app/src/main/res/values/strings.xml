@@ -15,6 +15,26 @@
     <!-- Downloaded models -->
     <string name="title_downloaded_models">Downloaded Models</string>
     <string name="label_downloaded_models_hint">Models available on this device.</string>
-</resources>
+    
+    <!-- Model Download Activity -->
+    <string name="title_download_models">Download Models</string>
+    <string name="label_download_models_hint">Download models from HuggingFace (.gguf and .task files)</string>
+    <string name="hint_huggingface_repo">Repository (e.g., TheBloke/Llama-2-7B-GGUF)</string>
+    <string name="hint_model_filename">File name (e.g., model.Q4_K_M.gguf)</string>
+    <string name="btn_browse_files">Browse Models</string>
+    <string name="btn_download">Download</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="label_active_downloads">Active Downloads</string>
+    <string name="label_no_active_downloads">No active downloads</string>
+    
+    <!-- Model Browser Activity -->
+    <string name="title_browse_models">Browse HuggingFace Models</string>
+    <string name="hint_search_models">Search models...</string>
+    <string name="label_no_models_found">No models found</string>
+    <string name="label_select_file">Select a file</string>
+    <string name="filter_all_models">All Models</string>
+    <string name="filter_vision_models">Vision Models</string>
+    <string name="filter_text_models">Text Models</string>
 
+</resources>
 

@@ -43,10 +43,6 @@ public class DownloadedModelsAdapter extends RecyclerView.Adapter<DownloadedMode
         if (model.quantization != null && !model.quantization.isEmpty()) {
             subtitle += subtitle.isEmpty() ? model.quantization : " | " + model.quantization;
         }
-        holder.subtitle.setText(subtitle.isEmpty() ? parentSafe(model.modelId) : subtitle);
-
-        String meta = buildMeta(model);
-        holder.meta.setText(meta);
 
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) {
@@ -92,14 +88,9 @@ public class DownloadedModelsAdapter extends RecyclerView.Adapter<DownloadedMode
 
     static class ModelViewHolder extends RecyclerView.ViewHolder {
         final TextView title;
-        final TextView subtitle;
-        final TextView meta;
-
         ModelViewHolder(@NonNull View itemView) {
             super(itemView);
             title = itemView.findViewById(R.id.model_title);
-            subtitle = itemView.findViewById(R.id.model_subtitle);
-            meta = itemView.findViewById(R.id.model_meta);
         }
     }
 }

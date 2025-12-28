@@ -3,6 +3,7 @@ package in.nishantapps.zentithllmai.activities;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.view.animation.Animation;
@@ -81,9 +82,10 @@ public class DownloadedModelsActivity extends AppCompatActivity {
         fabOverlay.setOnClickListener(v -> closeFabMenu());
 
         fabDownload.setOnClickListener(v -> {
-            Toast.makeText(this, "Download Model", Toast.LENGTH_SHORT).show();
             closeFabMenu();
-            // TODO: Navigate to model download screen
+            // Navigate to model download screen
+            Intent intent = new Intent(this, ModelDownloadActivity.class);
+            startActivity(intent);
         });
 
         fabRefresh.setOnClickListener(v -> {

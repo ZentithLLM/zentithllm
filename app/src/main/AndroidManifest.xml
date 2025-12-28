@@ -35,6 +35,14 @@
             android:name=".activities.ChatActivity"
             android:exported="false" />
         <activity
+            android:name=".activities.ModelBrowserActivity"
+            android:exported="false"
+            android:label="@string/title_browse_models" />
+        <activity
+            android:name=".activities.ModelDownloadActivity"
+            android:exported="false"
+            android:label="@string/title_download_models" />
+        <activity
             android:name=".activities.DownloadedModelsActivity"
             android:exported="true"
             android:label="@string/title_downloaded_models" />
@@ -47,6 +55,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".activities.ModelBrowserActivity"
+            android:exported="false"
+            android:label="@string/title_browse_models" />
     </application>
 
 </manifest>

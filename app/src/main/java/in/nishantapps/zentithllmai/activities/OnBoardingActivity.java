@@ -27,6 +27,13 @@ public class OnBoardingActivity extends AppCompatActivity implements OnboardingA
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        
+        // Check if onboarding has already been completed
+        if (isOnboardingCompleted()) {
+            navigateToMain();
+            return;
+        }
+        
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_on_boarding);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
