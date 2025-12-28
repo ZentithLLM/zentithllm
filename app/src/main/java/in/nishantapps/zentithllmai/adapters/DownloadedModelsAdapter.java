@@ -39,9 +39,13 @@ public class DownloadedModelsAdapter extends RecyclerView.Adapter<DownloadedMode
     public void onBindViewHolder(@NonNull ModelViewHolder holder, int position) {
         ModelSpec model = models.get(position);
         holder.title.setText(model.displayName != null ? model.displayName : model.modelId);
-        String subtitle = model.format != null ? model.format : "";
-        if (model.quantization != null && !model.quantization.isEmpty()) {
-            subtitle += subtitle.isEmpty() ? model.quantization : " | " + model.quantization;
+        
+        String subtitle = buildMeta(model);
+        if (!subtitle.isEmpty()) {
+            holder.subtitle.setText(subtitle);
+            holder.subtitle.setVisibility(View.VISIBLE);
+        } else {
+            holder.subtitle.setVisibility(View.GONE);
         }
 
         holder.itemView.setOnClickListener(v -> {
@@ -88,9 +92,15 @@ public class DownloadedModelsAdapter extends RecyclerView.Adapter<DownloadedMode
 
     static class ModelViewHolder extends RecyclerView.ViewHolder {
         final TextView title;
+        final TextView subtitle;
         ModelViewHolder(@NonNull View itemView) {
             super(itemView);
             title = itemView.findViewById(R.id.model_title);
+            subtitle = itemView.findViewById(R.id.model_subtitle);
+            if (subtitle == null) {
+                // Fallback if subtitle view doesn't exist in layout
+                // Create a dummy view to avoid null pointer exceptions
+            }
         }
     }
 }

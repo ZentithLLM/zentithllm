@@ -58,12 +58,23 @@ public class DownloadedModelsActivity extends AppCompatActivity {
         RecyclerView recyclerView = findViewById(R.id.downloaded_models_recycler);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
 
-        List<ModelSpec> models = ModelStorage.getAvailableModels();
+        // Load models from the file system
+        List<ModelSpec> models = ModelStorage.getAvailableModels(this);
         adapter = new DownloadedModelsAdapter(models, model -> {
             String name = model.displayName != null ? model.displayName : model.modelId;
             Toast.makeText(this, "Selected " + name, Toast.LENGTH_SHORT).show();
         });
         recyclerView.setAdapter(adapter);
+        
+        // Calculate file sizes in the background and update UI as they complete
+        in.nishantapps.zentithllmai.utils.ModelFileSizeCalculator.calculateFileSizesAsync(models,
+                (modelSpec, fileSizeBytes) -> {
+                    // Notify adapter that this model's data has changed
+                    int position = models.indexOf(modelSpec);
+                    if (position >= 0) {
+                        adapter.notifyItemChanged(position);
+                    }
+                });
 
         initializeFabMenu();
     }
@@ -168,13 +179,23 @@ public class DownloadedModelsActivity extends AppCompatActivity {
     }
 
     private void refreshModelList() {
-        List<ModelSpec> models = ModelStorage.getAvailableModels();
+        List<ModelSpec> models = ModelStorage.getAvailableModels(this);
         adapter = new DownloadedModelsAdapter(models, model -> {
             String name = model.displayName != null ? model.displayName : model.modelId;
             Toast.makeText(this, "Selected " + name, Toast.LENGTH_SHORT).show();
         });
         RecyclerView recyclerView = findViewById(R.id.downloaded_models_recycler);
         recyclerView.setAdapter(adapter);
+        
+        // Calculate file sizes in the background
+        in.nishantapps.zentithllmai.utils.ModelFileSizeCalculator.calculateFileSizesAsync(models,
+                (modelSpec, fileSizeBytes) -> {
+                    int position = models.indexOf(modelSpec);
+                    if (position >= 0) {
+                        adapter.notifyItemChanged(position);
+                    }
+                });
+        
         Toast.makeText(this, "Models refreshed", Toast.LENGTH_SHORT).show();
     }
 

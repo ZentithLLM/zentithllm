@@ -59,6 +59,10 @@
             android:name=".activities.ModelBrowserActivity"
             android:exported="false"
             android:label="@string/title_browse_models" />
+        <activity
+            android:name=".activities.LoggingActivity"
+            android:exported="false"
+            android:label="Debug Logs" />
     </application>
 
 </manifest>

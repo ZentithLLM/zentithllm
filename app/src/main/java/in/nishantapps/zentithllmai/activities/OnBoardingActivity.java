@@ -23,6 +23,8 @@ public class OnBoardingActivity extends AppCompatActivity implements OnboardingA
     private ViewPager2 viewPager;
     private OnboardingAdapter adapter;
     private List<OnboardingItem> onboardingItems;
+    private int debugTapCount = 0;
+    private long lastDebugTapTime = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,9 +43,33 @@ public class OnBoardingActivity extends AppCompatActivity implements OnboardingA
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+        
+        // Add debug menu trigger - tap logo 7 times
+        android.view.View logoView = findViewById(R.id.viewPager);
+        logoView.setOnClickListener(v -> handleDebugTap());
+        
         viewPager = findViewById(R.id.viewPager);
         setupOnboardingItems();
         setupViewPager();
+    }
+    
+    private void handleDebugTap() {
+        long currentTime = System.currentTimeMillis();
+        if (currentTime - lastDebugTapTime > 500) {
+            debugTapCount = 0;
+        }
+        lastDebugTapTime = currentTime;
+        debugTapCount++;
+        
+        if (debugTapCount == 7) {
+            openDebugLogsActivity();
+            debugTapCount = 0;
+        }
+    }
+    
+    private void openDebugLogsActivity() {
+        Intent intent = new Intent(this, LoggingActivity.class);
+        startActivity(intent);
     }
 
     private void setupOnboardingItems() {

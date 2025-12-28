@@ -243,6 +243,21 @@ public class ChatActivity extends AppCompatActivity {
         });
     }
 
+    @Override
+    public boolean onCreateOptionsMenu(android.view.Menu menu) {
+        getMenuInflater().inflate(R.menu.menu_debug, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(android.view.MenuItem item) {
+        if (item.getItemId() == R.id.menu_debug_logs) {
+            in.nishantapps.zentithllmai.utils.DebugUtils.openDebugLogs(this);
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
     private void initializeActivityResultLaunchers() {
         // Image picker launcher
         imagePickerLauncher = registerForActivityResult(
