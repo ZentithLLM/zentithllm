@@ -137,7 +137,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:layout_gravity="center"
-                    android:contentDescription="@string/go_to_settings"
+                    android:contentDescription="@string/chat_history"
                     android:padding="10dp"
                     app:srcCompat="@drawable/baseline_menu_24"
                     app:tint="@color/text_color" />
@@ -470,7 +470,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:padding="16dp"
-        android:text="Chat History"
+        android:text="@string/chat_history"
         android:textColor="@color/text_color"
         android:textSize="18sp"
         android:textStyle="bold"
