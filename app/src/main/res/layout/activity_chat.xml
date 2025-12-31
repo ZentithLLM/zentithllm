@@ -158,6 +158,7 @@
                             android:layout_width="40dp"
                             android:layout_height="40dp"
                             android:tint="@color/text_color"
+                            android:contentDescription="@string/play_pause_audio"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintTop_toTopOf="parent"
@@ -183,6 +184,7 @@
                             android:layout_width="32dp"
                             android:layout_height="32dp"
                             android:padding="4dp"
+                            android:contentDescription="@string/remove_audio"
                             android:tint="@android:color/holo_red_dark"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintEnd_toEndOf="parent"
@@ -379,6 +381,7 @@
                                 android:layout_gravity="center"
                                 android:layout_marginLeft="10dp"
                                 android:layout_weight="1"
+                                android:contentDescription="@string/model_selector"
                                 android:foregroundGravity="center"
                                 android:rotation="90"
                                 app:srcCompat="@drawable/baseline_keyboard_arrow_right_24" />
