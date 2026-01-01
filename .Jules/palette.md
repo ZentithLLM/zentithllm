@@ -1,3 +1,3 @@
-## 2024-05-23 - Accessibility Fixes for Chat Interface
-**Learning:** Found critical action buttons (Send, New Chat, Settings) explicitly hidden from accessibility services (`importantForAccessibility="no"`). This completely blocks screen reader users from using core features.
-**Action:** Always check `importantForAccessibility` on interactive elements, especially custom button implementations using `ImageView`. Ensure all interactive elements have valid `contentDescription`.
+## 2024-05-23 - [Accessibility Labels for Icon Buttons]
+**Learning:** Found several interactive `ImageView` elements (model selector, audio controls, image preview) missing `contentDescription`, making them inaccessible to screen readers.
+**Action:** Always check `ImageView`s used as buttons for `contentDescription`. Reused existing strings where possible (e.g., `remove_audio`, `model_selector`) and added `preview_image` for clarity.
