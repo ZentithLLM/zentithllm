@@ -47,6 +47,7 @@
         android:id="@+id/imageView16"
         android:layout_width="100dp"
         android:layout_height="100dp"
+        android:contentDescription="@string/logo"
         app:layout_constraintBottom_toTopOf="@+id/cardView4"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -115,6 +116,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:scaleType="centerCrop"
+                            android:contentDescription="@string/preview_image"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintEnd_toEndOf="parent"
                             app:layout_constraintStart_toStartOf="parent"
@@ -158,6 +160,7 @@
                             android:layout_width="40dp"
                             android:layout_height="40dp"
                             android:tint="@color/text_color"
+                            android:contentDescription="@string/play_pause_audio"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintTop_toTopOf="parent"
@@ -184,6 +187,7 @@
                             android:layout_height="32dp"
                             android:padding="4dp"
                             android:tint="@android:color/holo_red_dark"
+                            android:contentDescription="@string/remove_audio"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintEnd_toEndOf="parent"
                             app:layout_constraintTop_toTopOf="parent"
@@ -381,6 +385,7 @@
                                 android:layout_weight="1"
                                 android:foregroundGravity="center"
                                 android:rotation="90"
+                                android:contentDescription="@string/model_selector"
                                 app:srcCompat="@drawable/baseline_keyboard_arrow_right_24" />
 
                         </LinearLayout>
