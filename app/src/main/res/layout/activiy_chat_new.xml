@@ -397,6 +397,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginRight="10dp"
                         app:tint="@color/text_color"
+                        android:contentDescription="@string/choose_image"
                         android:visibility="invisible"
                         app:srcCompat="@drawable/baseline_image_24" />
 
