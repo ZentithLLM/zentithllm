@@ -137,7 +137,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:layout_gravity="center"
-                    android:contentDescription="@string/go_to_settings"
+                    android:contentDescription="@string/menu"
                     android:padding="10dp"
                     app:srcCompat="@drawable/baseline_menu_24"
                     app:tint="@color/text_color" />
@@ -398,6 +398,7 @@
                         android:layout_marginRight="10dp"
                         app:tint="@color/text_color"
                         android:visibility="invisible"
+                        android:contentDescription="@string/choose_image"
                         app:srcCompat="@drawable/baseline_image_24" />
 
                     <ImageView
