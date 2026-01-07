@@ -387,7 +387,10 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="10dp"
-                        android:importantForAccessibility="no"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:contentDescription="@string/settings"
+                        android:focusable="true"
                         android:visibility="gone"
                         app:srcCompat="@drawable/baseline_settings_24" />
 
@@ -396,9 +399,13 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginRight="10dp"
-                        app:tint="@color/text_color"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:contentDescription="@string/choose_image"
+                        android:focusable="true"
                         android:visibility="invisible"
-                        app:srcCompat="@drawable/baseline_image_24" />
+                        app:srcCompat="@drawable/baseline_image_24"
+                        app:tint="@color/text_color" />
 
                     <ImageView
                         android:id="@+id/modelAdjust"
@@ -441,7 +448,10 @@
                                 android:id="@+id/ask"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:background="?android:attr/selectableItemBackgroundBorderless"
+                                android:clickable="true"
                                 android:contentDescription="@string/send_message"
+                                android:focusable="true"
                                 android:padding="0dp"
                                 app:srcCompat="@drawable/baseline_send_24"
                                 app:tint="@color/text_color" />
