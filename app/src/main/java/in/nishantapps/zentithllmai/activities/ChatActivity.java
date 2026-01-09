@@ -692,6 +692,7 @@ public class ChatActivity extends AppCompatActivity {
                 mediaPlayer.setOnCompletionListener(mp -> {
                     isPlaying = false;
                     playPauseAudioIcon.setImageResource(R.drawable.baseline_play_arrow_24);
+                    playPauseAudioIcon.setContentDescription(getString(R.string.play_audio));
                     playbackHandler.removeCallbacksAndMessages(null);
                     updatePlaybackTime();
                 });
@@ -700,6 +701,7 @@ public class ChatActivity extends AppCompatActivity {
             mediaPlayer.start();
             isPlaying = true;
             playPauseAudioIcon.setImageResource(R.drawable.baseline_pause_24);
+            playPauseAudioIcon.setContentDescription(getString(R.string.pause_audio));
             updatePlaybackTime();
 
         } catch (Exception e) {
@@ -713,6 +715,7 @@ public class ChatActivity extends AppCompatActivity {
             mediaPlayer.pause();
             isPlaying = false;
             playPauseAudioIcon.setImageResource(R.drawable.baseline_play_arrow_24);
+            playPauseAudioIcon.setContentDescription(getString(R.string.play_audio));
             playbackHandler.removeCallbacksAndMessages(null);
         }
     }
@@ -775,6 +778,7 @@ public class ChatActivity extends AppCompatActivity {
 
                     // Reset UI
                     playPauseAudioIcon.setImageResource(R.drawable.baseline_play_arrow_24);
+                    playPauseAudioIcon.setContentDescription(getString(R.string.play_audio));
                     audioPlaybackTimeText.setText("0:00 / 0:00");
 
                     // Hide container if no attachments are visible
