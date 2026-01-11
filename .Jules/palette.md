@@ -5,3 +5,7 @@
 ## 2024-05-23 - Interactive Element Accessibility
 **Learning:** Interactive `ImageView`s often miss standard touch feedback and focus states, making them difficult to use for keyboard/switch users and providing poor tactile feedback.
 **Action:** Standardize all icon-only buttons to use `android:background="?android:attr/selectableItemBackgroundBorderless"`, `android:focusable="true"`, and `android:clickable="true"` alongside `android:contentDescription`.
+
+## 2024-05-24 - Navigation Accessibility
+**Learning:** Navigation buttons (Back/Up) in custom toolbars are prone to being overlooked for accessibility.
+**Action:** Systematically check all custom headers for accessible navigation controls, ensuring they have explicit content descriptions (e.g., "Back") and proper touch targets.

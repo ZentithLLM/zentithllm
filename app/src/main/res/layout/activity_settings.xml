@@ -26,7 +26,10 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:foregroundGravity="center"
-            android:importantForAccessibility="no"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:focusable="true"
+            android:clickable="true"
+            android:contentDescription="@string/back"
             app:srcCompat="@drawable/outline_arrow_back_ios_24"
             app:tint="@color/text_color" />
 
@@ -38,7 +41,7 @@
             android:layout_marginStart="10dp"
             android:foregroundGravity="center"
             android:gravity="center"
-            android:text="Settngs"
+            android:text="@string/settings"
             android:textColor="@color/text_color"
             android:textSize="24sp"
             android:textStyle="bold" />
