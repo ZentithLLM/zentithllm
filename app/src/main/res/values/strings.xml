@@ -14,6 +14,7 @@
     <string name="second_fragment_label">Second Fragment</string>
     <string name="next">Next</string>
     <string name="previous">Previous</string>
+    <string name="back">Back</string>
     <string name="appbar_scrolling_view_behavior">com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior</string>
     <string name="nothing_api_key">1897db6d0bfd45318a321a207e3bdbcd</string>
     <string name="lorem_ipsum">
