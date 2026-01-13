@@ -23,9 +23,10 @@
             android:id="@+id/model_name"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@android:color/white"
+            android:textColor="@color/text_color"
             android:textSize="18sp"
             android:textStyle="bold"
             app:layout_constraintEnd_toStartOf="@+id/model_icon"
@@ -58,11 +59,12 @@
             app:cardElevation="0dp"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/model_name"
+            app:strokeWidth="0dp"
             tools:visibility="visible">
 
             <TextView
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:paddingStart="8dp"
                 android:paddingTop="2dp"
                 android:paddingEnd="8dp"
@@ -81,7 +83,6 @@
             android:layout_marginTop="8dp"
             android:ellipsize="end"
             android:maxLines="2"
-            android:textColor="@android:color/darker_gray"
             android:textSize="13sp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -111,14 +112,14 @@
                     android:layout_width="16dp"
                     android:layout_height="16dp"
                     android:src="@drawable/ic_storage"
-                    android:tint="@android:color/darker_gray" />
+                    android:tint="@color/text_color" />
 
                 <TextView
                     android:id="@+id/model_size"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
-                    android:textColor="@android:color/darker_gray"
+                    android:textColor="@color/text_color"
                     android:textSize="12sp"
                     tools:text="4.7 GB" />
             </LinearLayout>
@@ -135,14 +136,14 @@
                     android:layout_width="16dp"
                     android:layout_height="16dp"
                     android:src="@drawable/ic_memory"
-                    android:tint="@android:color/darker_gray" />
+                    android:tint="@color/text_color" />
 
                 <TextView
                     android:id="@+id/model_ram"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
-                    android:textColor="@android:color/darker_gray"
+                    android:textColor="@color/text_color"
                     android:textSize="12sp"
                     tools:text="8GB RAM" />
             </LinearLayout>
@@ -158,14 +159,14 @@
                     android:layout_width="16dp"
                     android:layout_height="16dp"
                     android:src="@drawable/ic_settings"
-                    android:tint="@android:color/darker_gray" />
+                    android:tint="@color/text_color" />
 
                 <TextView
                     android:id="@+id/model_quant"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
-                    android:textColor="@android:color/darker_gray"
+                    android:textColor="@color/text_color"
                     android:textSize="12sp"
                     tools:text="Q4_K_M" />
             </LinearLayout>

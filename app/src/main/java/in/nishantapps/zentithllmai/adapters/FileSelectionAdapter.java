@@ -113,7 +113,7 @@ public class FileSelectionAdapter extends RecyclerView.Adapter<FileSelectionAdap
                 itemView.setAlpha(1.0f);
             } else {
                 recommendedBadge.setVisibility(View.GONE);
-                cardView.setCardBackgroundColor(itemView.getContext().getColor(android.R.color.white));
+                cardView.setCardBackgroundColor(itemView.getContext().getColor(R.color.bg_new));
                 itemView.setAlpha(0.7f);
             }
 
