@@ -7,8 +7,11 @@
     android:layout_margin="8dp"
     android:clickable="true"
     android:focusable="true"
+    app:cardBackgroundColor="@color/bg_new"
     app:cardCornerRadius="12dp"
-    app:cardElevation="2dp">
+    app:cardElevation="0dp"
+    app:cardMaxElevation="0dp"
+    app:strokeWidth="0dp">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
@@ -21,6 +24,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
+            android:textColor="@color/text_color"
             android:textSize="16sp"
             android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"
@@ -42,10 +46,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:drawablePadding="4dp"
-                android:textColor="@android:color/darker_gray"
+                android:gravity="center"
+                android:textColor="@color/text_color"
                 android:textSize="12sp"
                 app:drawableStartCompat="@android:drawable/stat_sys_download"
-                app:drawableTint="@android:color/darker_gray"
+                app:drawableTint="@color/text_color"
                 tools:text="1.2M" />
 
             <TextView
@@ -54,10 +59,11 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="16dp"
                 android:drawablePadding="4dp"
-                android:textColor="@android:color/darker_gray"
+                android:gravity="center"
+                android:textColor="@color/text_color"
                 android:textSize="12sp"
                 app:drawableStartCompat="@android:drawable/btn_star"
-                app:drawableTint="@android:color/darker_gray"
+                app:drawableTint="@color/text_color"
                 tools:text="543" />
 
             <TextView
@@ -65,7 +71,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="16dp"
-                android:textColor="@android:color/darker_gray"
+                android:textColor="@color/text_color"
                 android:textSize="12sp"
                 tools:text="12 files" />
 
