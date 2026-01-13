@@ -62,7 +62,7 @@
             android:layout_height="wrap_content"
             android:text=""
             android:textSize="11sp"
-            android:textFamily="monospace"
+            android:typeface="monospace"
             android:padding="8dp"
             android:background="@android:color/black"
             android:textColor="@android:color/holo_green_light" />

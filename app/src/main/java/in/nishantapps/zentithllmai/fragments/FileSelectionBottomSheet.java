@@ -1,5 +1,7 @@
 package in.nishantapps.zentithllmai.fragments;
 
+import android.app.ActivityManager;
+import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -117,8 +119,79 @@ public class FileSelectionBottomSheet extends BottomSheetDialogFragment implemen
                     }
                 }
                 
+                // Mark recommended files based on device capability
+                markRecommendedFiles(fileInfos);
+                
                 adapter.setFiles(fileInfos);
             }
+        }
+    }
+    
+    /**
+     * Mark recommended files based on device RAM and quantization quality
+     */
+    private void markRecommendedFiles(List<FileSelectionAdapter.FileInfo> fileInfos) {
+        long deviceRamMB = getDeviceRamMB();
+        
+        // Determine best quantization based on device RAM
+        String[] recommendedQuants;
+        if (deviceRamMB >= 8192) {
+            // 8GB+ RAM: Q6_K, Q5_K_M, Q8_0
+            recommendedQuants = new String[]{"Q6_K", "Q5_K_M", "Q8_0"};
+        } else if (deviceRamMB >= 6144) {
+            // 6-8GB RAM: Q5_K_M, Q4_K_M
+            recommendedQuants = new String[]{"Q5_K_M", "Q4_K_M"};
+        } else if (deviceRamMB >= 4096) {
+            // 4-6GB RAM: Q4_K_M, Q5_K_M
+            recommendedQuants = new String[]{"Q4_K_M", "Q5_K_M"};
+        } else {
+            // <4GB RAM: Q4_0, Q3_K_M
+            recommendedQuants = new String[]{"Q4_0", "Q3_K_M", "Q4_K_M"};
+        }
+        
+        // Mark files that match recommended quantizations
+        for (FileSelectionAdapter.FileInfo file : fileInfos) {
+            for (String quant : recommendedQuants) {
+                if (file.quantization.equals(quant)) {
+                    file.isRecommended = true;
+                    break;
+                }
+            }
+        }
+        
+        // Sort: recommended first, then by quantization quality
+        fileInfos.sort((f1, f2) -> {
+            if (f1.isRecommended != f2.isRecommended) {
+                return f1.isRecommended ? -1 : 1;
+            }
+            return getQuantizationScore(f2.quantization) - getQuantizationScore(f1.quantization);
+        });
+    }
+    
+    /**
+     * Get device RAM in MB
+     */
+    private long getDeviceRamMB() {
+        ActivityManager activityManager = (ActivityManager) requireContext().getSystemService(Context.ACTIVITY_SERVICE);
+        ActivityManager.MemoryInfo memoryInfo = new ActivityManager.MemoryInfo();
+        activityManager.getMemoryInfo(memoryInfo);
+        return memoryInfo.totalMem / (1024 * 1024);
+    }
+    
+    /**
+     * Score quantization quality (higher = better quality)
+     */
+    private int getQuantizationScore(String quant) {
+        switch (quant) {
+            case "F32": return 100;
+            case "F16": return 90;
+            case "Q8_0": return 80;
+            case "Q6_K": return 70;
+            case "Q5_K_M": return 60;
+            case "Q4_K_M": return 50;
+            case "Q4_0": return 40;
+            case "Q3_K_M": return 30;
+            default: return 0;
         }
     }
 

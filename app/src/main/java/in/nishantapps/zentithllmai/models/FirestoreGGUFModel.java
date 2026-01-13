@@ -43,15 +43,9 @@ public class FirestoreGGUFModel {
         
         model.modelType = this.pipeline_tag;
         
-        // Calculate total file size in bytes
-        if (this.files != null && !this.files.isEmpty()) {
-            long totalSize = 0;
-            for (GGUFModelFile file : this.files) {
-                totalSize += file.size_bytes;
-            }
-            model.totalFileSize = totalSize;
-        } else if (this.total_size_gb > 0) {
-            // Fallback to total_size_gb if files list is empty
+        // Use total_size_gb as estimate only
+        // Actual file sizes will be fetched from HuggingFace API with blobs=true
+        if (this.total_size_gb > 0) {
             model.totalFileSize = (long) (this.total_size_gb * 1024 * 1024 * 1024);
         }
         

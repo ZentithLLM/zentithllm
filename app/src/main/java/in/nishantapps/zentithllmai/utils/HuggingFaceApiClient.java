@@ -29,6 +29,8 @@ public class HuggingFaceApiClient {
                 .connectTimeout(30, TimeUnit.SECONDS)
                 .readTimeout(30, TimeUnit.SECONDS)
                 .writeTimeout(30, TimeUnit.SECONDS)
+                .followRedirects(true)
+                .followSslRedirects(true)
                 .build();
     }
 
@@ -116,7 +118,7 @@ public class HuggingFaceApiClient {
         List<HFFileInfo> files = new ArrayList<>();
         
         try {
-            String url = "https://huggingface.co/api/models/" + repo;
+            String url = "https://huggingface.co/api/models/" + repo + "?blobs=true"; // blobs=true returns LFS metadata and sizes
             
             Request request = new Request.Builder()
                     .url(url)
@@ -133,25 +135,43 @@ public class HuggingFaceApiClient {
                     JsonArray siblings = obj.getAsJsonArray("siblings");
                     for (int i = 0; i < siblings.size(); i++) {
                         JsonObject file = siblings.get(i).getAsJsonObject();
-                        if (file.has("rfilename")) {
-                            String filename = file.get("rfilename").getAsString();
-                            // Filter for GGUF and task files
-                            if (filename.endsWith(".gguf") || filename.endsWith(".task")) {
-                                HFFileInfo fileInfo = new HFFileInfo();
-                                fileInfo.filename = filename;
-                                
-                                // Get file size if available
-                                if (file.has("size")) {
-                                    fileInfo.size = file.get("size").getAsLong();
-                                }
-                                
-                                // Get OID (Git LFS object ID)
-                                if (file.has("oid")) {
-                                    fileInfo.oid = file.get("oid").getAsString();
-                                }
-                                
-                                files.add(fileInfo);
+                        if (!file.has("rfilename")) {
+                            continue;
+                        }
+
+                        String filename = file.get("rfilename").getAsString();
+                        // Filter for GGUF and task files only
+                        if (!(filename.endsWith(".gguf") || filename.endsWith(".task"))) {
+                            continue;
+                        }
+
+                        HFFileInfo fileInfo = new HFFileInfo();
+                        fileInfo.filename = filename;
+
+                        // Prefer explicit size; else lfs.size if present; else HEAD
+                        if (file.has("size")) {
+                            fileInfo.size = file.get("size").getAsLong();
+                        } else if (file.has("lfs") && file.get("lfs").isJsonObject()) {
+                            JsonObject lfsObj = file.getAsJsonObject("lfs");
+                            if (lfsObj.has("size")) {
+                                fileInfo.size = lfsObj.get("size").getAsLong();
                             }
+                        }
+
+                        // Capture blobId / oid if present
+                        if (file.has("blobId")) {
+                            fileInfo.oid = file.get("blobId").getAsString();
+                        } else if (file.has("oid")) {
+                            fileInfo.oid = file.get("oid").getAsString();
+                        }
+
+                        if (fileInfo.size <= 0) {
+                            long sizeFromHead = fetchFileSizeHead(repo, filename);
+                            fileInfo.size = sizeFromHead;
+                        }
+
+                        if (fileInfo.size > 0) {
+                            files.add(fileInfo);
                         }
                     }
                 }
@@ -234,5 +254,39 @@ public class HuggingFaceApiClient {
             Log.e(TAG, "Error parsing model", e);
             return null;
         }
+    }
+
+    /**
+     * Fetch file size via HEAD request to Hugging Face. Returns -1 if unavailable.
+     */
+    private long fetchFileSizeHead(String repo, String filename) {
+        String url = String.format("https://huggingface.co/%s/resolve/main/%s", repo, filename);
+        try {
+            Request request = new Request.Builder()
+                    .url(url)
+                    .head()
+                    .addHeader("User-Agent", "Mozilla/5.0")
+                    .build();
+
+            Response response = client.newCall(request).execute();
+            if (response != null) {
+                if (response.isSuccessful()) {
+                    String length = response.header("Content-Length");
+                    if (length != null && !length.isEmpty()) {
+                        try {
+                            long size = Long.parseLong(length);
+                            response.close();
+                            return size;
+                        } catch (NumberFormatException ignored) {
+                            // fall through to return -1
+                        }
+                    }
+                }
+                response.close();
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "HEAD size fetch failed for " + repo + "/" + filename, e);
+        }
+        return -1;
     }
 }

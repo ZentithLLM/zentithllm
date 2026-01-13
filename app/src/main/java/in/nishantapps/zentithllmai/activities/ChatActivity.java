@@ -243,21 +243,6 @@ public class ChatActivity extends AppCompatActivity {
         });
     }
 
-    @Override
-    public boolean onCreateOptionsMenu(android.view.Menu menu) {
-        getMenuInflater().inflate(R.menu.menu_debug, menu);
-        return true;
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(android.view.MenuItem item) {
-        if (item.getItemId() == R.id.menu_debug_logs) {
-            in.nishantapps.zentithllmai.utils.DebugUtils.openDebugLogs(this);
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
-    }
-
     private void initializeActivityResultLaunchers() {
         // Image picker launcher
         imagePickerLauncher = registerForActivityResult(
@@ -359,6 +344,13 @@ public class ChatActivity extends AppCompatActivity {
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
                 updateCardViewVisibility();
+                
+                // Check for debug command
+                String text = s.toString().trim();
+                if (text.equalsIgnoreCase("debug:log") || text.equalsIgnoreCase("debug:logs")) {
+                    userPrompt.setText("");
+                    in.nishantapps.zentithllmai.utils.DebugUtils.openDebugLogs(ChatActivity.this);
+                }
             }
 
             @Override
