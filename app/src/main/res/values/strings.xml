@@ -7,6 +7,7 @@
     <string name="active">✓ Active</string>
     <string name="buy_now">Buy Now</string>
     <string name="current">Current</string>
+    <string name="back">Back</string>
     <string name="apply">Apply</string>
     <string name="upgrade">Upgrade</string>
     <string name="app_name">ZentithLLM</string>
