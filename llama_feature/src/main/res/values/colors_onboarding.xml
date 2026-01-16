@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Onboarding gradient colors -->
+    <color name="onboarding_gradient_1_start">#6366F1</color>
+    <color name="onboarding_gradient_1_center">#8B5CF6</color>
+    <color name="onboarding_gradient_1_end">#EC4899</color>
+
+    <color name="onboarding_gradient_2_start">#06B6D4</color>
+    <color name="onboarding_gradient_2_center">#3B82F6</color>
+    <color name="onboarding_gradient_2_end">#8B5CF6</color>
+
+    <color name="onboarding_gradient_3_start">#10B981</color>
+    <color name="onboarding_gradient_3_center">#06B6D4</color>
+    <color name="onboarding_gradient_3_end">#3B82F6</color>
+</resources>
+
