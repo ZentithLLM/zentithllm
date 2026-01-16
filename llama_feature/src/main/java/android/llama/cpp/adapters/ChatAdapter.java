@@ -30,7 +30,7 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.MessageViewHol
     @NonNull
     @Override
     public MessageViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View v = inflater.inflate(R.layout.item_chat_message, parent, false);
+        View v = inflater.inflate(R.layout.item_chat_msg, parent, false);
         return new MessageViewHolder(v);
     }
 

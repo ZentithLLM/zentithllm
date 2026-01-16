@@ -29,6 +29,11 @@ public class ModelStorage {
                 File[] flatFiles = modelsDir.listFiles((dir, name) -> name.endsWith(".gguf") || name.endsWith(".task"));
                 if (flatFiles != null) {
                     for (File f : flatFiles) {
+                        // Only include files that exist and have content (size > 0)
+                        if (!f.exists() || !f.isFile() || f.length() == 0) {
+                            continue;
+                        }
+                        
                         ModelSpec model = new ModelSpec();
                         model.modelId = f.getName();
                         String base = f.getName();
@@ -60,6 +65,11 @@ public class ModelStorage {
                         
                         if (taskFiles != null) {
                             for (File taskFile : taskFiles) {
+                                // Only include files that exist and have content (size > 0)
+                                if (!taskFile.exists() || !taskFile.isFile() || taskFile.length() == 0) {
+                                    continue;
+                                }
+                                
                                 ModelSpec model = new ModelSpec();
                                 model.modelId = modelDir.getName() + "/" + taskFile.getName();
                                 model.displayName = modelDir.getName() + " (MediaPipe)";
@@ -71,6 +81,11 @@ public class ModelStorage {
                         
                         if (ggufFiles != null) {
                             for (File ggufFile : ggufFiles) {
+                                // Only include files that exist and have content (size > 0)
+                                if (!ggufFile.exists() || !ggufFile.isFile() || ggufFile.length() == 0) {
+                                    continue;
+                                }
+                                
                                 ModelSpec model = new ModelSpec();
                                 model.modelId = modelDir.getName() + "/" + ggufFile.getName();
                                 model.displayName = modelDir.getName() + " (GGUF)";

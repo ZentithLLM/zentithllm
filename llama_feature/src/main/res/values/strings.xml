@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ZentithLLM</string>
+
     <!-- Onboarding Screen Strings -->
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_next">Next</string>
@@ -35,7 +36,5 @@
     <string name="filter_all_models">All Models</string>
     <string name="filter_vision_models">Vision Models</string>
     <string name="filter_text_models">Text Models</string>
-    <string name="title_llama_feature">Offline AI Interceptor (GGUF)</string>
-
 </resources>
 

@@ -237,7 +237,7 @@
                                 app:srcCompat="@drawable/baseline_mic_24"
                                 app:tint="@android:color/holo_red_dark" />
 
-                            <in.nishantapps.zentithllmai.extra.views.AudioWaveView
+                            <android.llama.cpp.extra.views.AudioWaveView
                                 android:id="@+id/audioWaveView"
                                 android:layout_width="0dp"
                                 android:layout_height="match_parent"

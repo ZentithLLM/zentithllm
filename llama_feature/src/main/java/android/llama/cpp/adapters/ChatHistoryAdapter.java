@@ -49,7 +49,7 @@ public class ChatHistoryAdapter extends RecyclerView.Adapter<ChatHistoryAdapter.
     @NonNull
     @Override
     public ChatViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(context).inflate(R.layout.chat_item, parent, false);
+        View view = LayoutInflater.from(context).inflate(R.layout.chat_msg_item, parent, false);
         return new ChatViewHolder(view);
     }
 
