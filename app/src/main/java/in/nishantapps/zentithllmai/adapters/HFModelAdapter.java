@@ -1,5 +1,6 @@
 package in.nishantapps.zentithllmai.adapters;
 
+import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -28,6 +29,7 @@ public class HFModelAdapter extends RecyclerView.Adapter<HFModelAdapter.ModelVie
     private List<HFModel> models;
     private List<HFModel> filteredModels;
     private Map<String, DownloadItem> downloadStates;
+    private java.util.Set<String> downloadedRepos = new java.util.HashSet<>();
     private OnModelSelectListener listener;
 
     public interface OnModelSelectListener {
@@ -64,23 +66,43 @@ public class HFModelAdapter extends RecyclerView.Adapter<HFModelAdapter.ModelVie
     public void setModels(List<HFModel> newModels) {
         this.models = new ArrayList<>(newModels);
         this.filteredModels = new ArrayList<>(newModels);
+        sortModels();
         notifyDataSetChanged();
+    }
+
+    public void setDownloadedRepos(java.util.Set<String> repos) {
+        this.downloadedRepos = (repos != null) ? new java.util.HashSet<>(repos) : new java.util.HashSet<>();
+        sortModels();
+        notifyDataSetChanged();
+    }
+    
+    private void sortModels() {
+        // Sort so downloaded models first, then downloading, then others
+        filteredModels.sort((m1, m2) -> {
+            boolean m1Downloaded = downloadedRepos.contains(m1.id);
+            boolean m2Downloaded = downloadedRepos.contains(m2.id);
+            if (m1Downloaded && !m2Downloaded) return -1;
+            if (!m1Downloaded && m2Downloaded) return 1;
+
+            boolean m1Downloading = downloadStates.containsKey(m1.id) && downloadStates.get(m1.id).progress < 100;
+            boolean m2Downloading = downloadStates.containsKey(m2.id) && downloadStates.get(m2.id).progress < 100;
+            
+            if (m1Downloading && !m2Downloading) return -1;
+            if (!m1Downloading && m2Downloading) return 1;
+            return 0;
+        });
     }
 
     public void updateDownloadState(String repoId, DownloadItem item) {
         downloadStates.put(repoId, item);
-        int position = findPositionByRepo(repoId);
-        if (position >= 0) {
-            notifyItemChanged(position);
-        }
+        sortModels();
+        notifyDataSetChanged();
     }
 
     public void clearDownloadState(String repoId) {
         downloadStates.remove(repoId);
-        int position = findPositionByRepo(repoId);
-        if (position >= 0) {
-            notifyItemChanged(position);
-        }
+        sortModels();
+        notifyDataSetChanged();
     }
 
     public void filter(String query) {
@@ -98,6 +120,7 @@ public class HFModelAdapter extends RecyclerView.Adapter<HFModelAdapter.ModelVie
             }
         }
         
+        sortModels();
         notifyDataSetChanged();
     }
 
@@ -139,6 +162,7 @@ public class HFModelAdapter extends RecyclerView.Adapter<HFModelAdapter.ModelVie
             }
         }
         
+        sortModels();
         notifyDataSetChanged();
     }
     
@@ -151,6 +175,7 @@ public class HFModelAdapter extends RecyclerView.Adapter<HFModelAdapter.ModelVie
             }
         }
         
+        sortModels();
         notifyDataSetChanged();
     }
 
@@ -240,11 +265,15 @@ public class HFModelAdapter extends RecyclerView.Adapter<HFModelAdapter.ModelVie
 
             // Handle download/progress state
             DownloadItem state = downloadStates.get(model.id);
-            if (state != null) {
+            boolean isAlreadyDownloaded = downloadedRepos.contains(model.id);
+            if (isAlreadyDownloaded) {
+                progressLayout.setVisibility(View.GONE);
+                 // Hide download button when already installed
+            } else if (state != null) {
                 if (state.progress >= 100 || "Completed".equals(state.status)) {
                     badgeInstalled.setVisibility(View.VISIBLE);
-                    downloadButton.setVisibility(View.GONE);
                     progressLayout.setVisibility(View.GONE);
+                    downloadButton.setVisibility(View.GONE);  // Hide download button when completed
                 } else {
                     badgeInstalled.setVisibility(View.GONE);
                     downloadButton.setVisibility(View.GONE);
@@ -266,6 +295,9 @@ public class HFModelAdapter extends RecyclerView.Adapter<HFModelAdapter.ModelVie
                 badgeInstalled.setVisibility(View.GONE);
                 progressLayout.setVisibility(View.GONE);
                 downloadButton.setVisibility(View.VISIBLE);
+                downloadButton.setEnabled(true);
+                downloadButton.setClickable(true);
+                downloadButton.setIconResource(0);
                 pauseButton.setOnClickListener(null);
                 downloadProgress.setProgress(0);
                 progressText.setText("");

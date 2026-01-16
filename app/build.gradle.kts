@@ -136,12 +136,10 @@ android {
     kotlinOptions {
         jvmTarget = "11"
     }
+    dynamicFeatures += setOf(":llama_feature")
 }
 
 dependencies {
-    // Llama module
-
-    // Core libraries
     implementation(libs.appcompat)
     implementation(libs.material)
     implementation(libs.activity)
@@ -154,8 +152,6 @@ dependencies {
     implementation(libs.core.ktx)
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation("com.google.j2objc:j2objc-annotations:3.1")
-
-    // Firebase
     implementation(libs.firebase.analytics) {
         exclude(group = "com.google.protobuf", module = "protobuf-javalite")
     }

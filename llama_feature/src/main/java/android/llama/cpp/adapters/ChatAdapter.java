@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.adapters;
+package android.llama.cpp.adapters;
 
 import android.content.Context;
 import android.view.LayoutInflater;
@@ -15,8 +15,8 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-import in.nishantapps.zentithllmai.R;
-import in.nishantapps.zentithllmai.models.ChatMessage;
+import android.llama.cpp.R;
+import android.llama.cpp.models.ChatMessage;
 
 public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.MessageViewHolder> {
 

@@ -39,9 +39,12 @@ import in.nishantapps.zentithllmai.fragments.FileSelectionBottomSheet;
 import in.nishantapps.zentithllmai.models.HFModel;
 import in.nishantapps.zentithllmai.models.HFFileInfo;
 import in.nishantapps.zentithllmai.models.FirestoreGGUFModel;
+import in.nishantapps.zentithllmai.models.ModelSpec;
 import in.nishantapps.zentithllmai.utils.HuggingFaceApiClient;
 import in.nishantapps.zentithllmai.utils.HuggingFaceDownloader;
+import in.nishantapps.zentithllmai.utils.DownloadRegistry;
 import in.nishantapps.zentithllmai.models.DownloadItem;
+import in.nishantapps.zentithllmai.storage.ModelListCache;
 
 public class ModelBrowserActivity extends AppCompatActivity implements HFModelAdapter.OnModelSelectListener {
 
@@ -62,11 +65,13 @@ public class ModelBrowserActivity extends AppCompatActivity implements HFModelAd
     private HFModelAdapter adapter;
     private HuggingFaceApiClient apiClient;
     private HuggingFaceDownloader downloader;
+    private DownloadRegistry downloadRegistry;
     private FirebaseFirestore firestore;
     private List<FirestoreGGUFModel> firestoreModels;
     private Map<String, Long> downloadIdsByRepo;
     private Map<String, List<HFFileInfo>> fileInfoCache; // Cache file info from HuggingFace API
     private SharedPreferences cache;
+    private ModelListCache modelListCache;
     private Gson gson;
     private boolean inlineDownloadMode = true;
     
@@ -90,11 +95,13 @@ public class ModelBrowserActivity extends AppCompatActivity implements HFModelAd
         
         apiClient = new HuggingFaceApiClient();
         downloader = new HuggingFaceDownloader(this);
+        downloadRegistry = downloader.getRegistry();
         firestore = FirebaseFirestore.getInstance();
         firestoreModels = new ArrayList<>();
         downloadIdsByRepo = new HashMap<>();
         fileInfoCache = new HashMap<>();
         cache = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        modelListCache = new ModelListCache(this);
         gson = new Gson();
         
         // Try loading from cache first, otherwise fetch from Firestore
@@ -218,27 +225,35 @@ public class ModelBrowserActivity extends AppCompatActivity implements HFModelAd
         long lastUpdate = cache.getLong(KEY_LAST_UPDATE, 0);
         long currentTime = System.currentTimeMillis();
         
-        if (currentTime - lastUpdate < CACHE_VALIDITY_MS) {
+        Log.d("ModelBrowser", "Cache check: lastUpdate=" + lastUpdate + ", currentTime=" + currentTime + ", diff=" + (currentTime - lastUpdate));
+        
+        if (currentTime - lastUpdate < CACHE_VALIDITY_MS && lastUpdate > 0) {
             // Load from cache
             String cachedJson = cache.getString(KEY_MODELS, null);
+            Log.d("ModelBrowser", "Cache found: " + (cachedJson != null ? "yes" : "no"));
+            
             if (cachedJson != null) {
                 try {
                     Type listType = new TypeToken<List<FirestoreGGUFModel>>(){}.getType();
                     firestoreModels = gson.fromJson(cachedJson, listType);
                     
                     if (firestoreModels != null && !firestoreModels.isEmpty()) {
-                        displayModels(firestoreModels);
-                        loadingProgress.setVisibility(View.GONE);
+                        Log.d("ModelBrowser", "Loaded " + firestoreModels.size() + " models from cache");
+                        enrichModelsWithFileInfo(firestoreModels, () -> {
+                            displayModels(firestoreModels);
+                            loadingProgress.setVisibility(View.GONE);
+                        });
                         return;
                     }
                 } catch (Exception e) {
-                    e.printStackTrace();
+                    Log.e("ModelBrowser", "Cache error: ", e);
                     // If cache is corrupted, fetch from Firestore
                 }
             }
         }
         
         // Cache is invalid or doesn't exist, fetch from Firestore
+        Log.d("ModelBrowser", "Fetching from Firestore...");
         loadModelsFromFirestore();
     }
 
@@ -370,6 +385,9 @@ public class ModelBrowserActivity extends AppCompatActivity implements HFModelAd
                         
                         // Enrich new models with file info from HuggingFace API
                         enrichModelsWithFileInfo(newModels, () -> {
+                            // Save updated cache after enrichment
+                            saveToCache(firestoreModels);
+                            
                             // Update display with new models
                             displayModels(firestoreModels);
                             
@@ -395,13 +413,34 @@ public class ModelBrowserActivity extends AppCompatActivity implements HFModelAd
      */
     private void saveToCache(List<FirestoreGGUFModel> models) {
         try {
+            // Save to SharedPreferences
             String json = gson.toJson(models);
             cache.edit()
                     .putString(KEY_MODELS, json)
                     .putLong(KEY_LAST_UPDATE, System.currentTimeMillis())
                     .apply();
+            Log.d("ModelBrowser", "Cache saved to SharedPreferences: " + models.size() + " models, json size: " + json.length() + " bytes");
+            
+            // Also save to model_list.json file
+            List<ModelSpec> specs = new ArrayList<>();
+            for (FirestoreGGUFModel model : models) {
+                ModelSpec spec = new ModelSpec();
+                spec.modelId = model.repo_id;
+                spec.displayName = model.repo_id; // Use repo_id as display name
+                // Use first file name if available, otherwise use repo_id
+                if (model.files != null && !model.files.isEmpty()) {
+                    spec.fileName = model.files.get(0).name;
+                } else {
+                    spec.fileName = model.repo_id;
+                }
+                spec.fileSizeBytes = (long)(model.total_size_gb * 1024 * 1024 * 1024);
+                spec.source = "huggingface";
+                specs.add(spec);
+            }
+            modelListCache.saveToCache(specs);
+            Log.d("ModelBrowser", "Models also saved to model_list.json: " + specs.size() + " models");
         } catch (Exception e) {
-            e.printStackTrace();
+            Log.e("ModelBrowser", "Cache save error: ", e);
         }
     }
 
@@ -424,6 +463,15 @@ public class ModelBrowserActivity extends AppCompatActivity implements HFModelAd
             emptyState.setVisibility(View.VISIBLE);
         } else {
             adapter.setModels(ggufModels);
+            // Provide downloaded repos so adapter can sort + render tick
+            java.util.Set<String> downloadedRepos = new java.util.HashSet<>();
+            java.util.Map<String, DownloadRegistry.DownloadRecord> all = downloadRegistry.getAllRecords();
+            for (java.util.Map.Entry<String, DownloadRegistry.DownloadRecord> e : all.entrySet()) {
+                if (e.getValue() != null && e.getValue().repo != null) {
+                    downloadedRepos.add(e.getValue().repo);
+                }
+            }
+            adapter.setDownloadedRepos(downloadedRepos);
             updateEmptyState();
         }
     }
@@ -445,6 +493,7 @@ public class ModelBrowserActivity extends AppCompatActivity implements HFModelAd
             } else {
                 FileSelectionBottomSheet bottomSheet = FileSelectionBottomSheet.newInstanceWithInfo(
                     cachedFiles,
+                    model.id,
                     fileName -> returnSelectedModel(model, fileName)
                 );
                 bottomSheet.show(getSupportFragmentManager(), "file_selection");
@@ -473,6 +522,7 @@ public class ModelBrowserActivity extends AppCompatActivity implements HFModelAd
                     } else {
                         FileSelectionBottomSheet bottomSheet = FileSelectionBottomSheet.newInstanceWithInfo(
                             fileInfos,
+                            model.id,
                             fileName -> returnSelectedModel(model, fileName)
                         );
                         bottomSheet.show(getSupportFragmentManager(), "file_selection");
@@ -501,6 +551,7 @@ public class ModelBrowserActivity extends AppCompatActivity implements HFModelAd
 
     /**
      * Enrich models with file information from HuggingFace API
+     * If model_list.json exists, load from it instead of calling API
      */
     private void enrichModelsWithFileInfo(List<FirestoreGGUFModel> models, Runnable onComplete) {
         if (models.isEmpty()) {
@@ -511,37 +562,126 @@ public class ModelBrowserActivity extends AppCompatActivity implements HFModelAd
         }
         
         new Thread(() -> {
-            int enrichedCount = 0;
-            for (FirestoreGGUFModel model : models) {
-                if (model.repo_id == null || model.repo_id.isEmpty()) {
-                    continue;
+            // Try to load from cached model_list.json first
+            List<ModelSpec> cachedModelList = modelListCache.loadFromCache();
+            
+            if (cachedModelList != null && !cachedModelList.isEmpty()) {
+                Log.d("ModelBrowser", "Found model_list.json with " + cachedModelList.size() + " models, loading from cache");
+                
+                // Create a map of cached models by ID for quick lookup
+                Map<String, ModelSpec> cachedMap = new HashMap<>();
+                for (ModelSpec spec : cachedModelList) {
+                    if (spec.modelId != null) {
+                        cachedMap.put(spec.modelId, spec);
+                    }
                 }
                 
-                try {
-                    // Fetch file info from HuggingFace with blobs=true
-                    List<HFFileInfo> fileInfos = apiClient.getModelFilesWithInfo(model.repo_id);
-                    
-                    if (!fileInfos.isEmpty()) {
-                        // Cache the file info
-                        fileInfoCache.put(model.repo_id, fileInfos);
-                        enrichedCount++;
+                // Update firestoreModels with cached sizes
+                for (FirestoreGGUFModel model : models) {
+                    ModelSpec cached = cachedMap.get(model.repo_id);
+                    if (cached != null && cached.fileSizeBytes > 0) {
+                        model.total_size_gb = cached.fileSizeBytes / (1024.0 * 1024.0 * 1024.0);
+                        Log.d("ModelBrowser", "Updated " + model.repo_id + " with cached size: " + model.total_size_gb + " GB");
                     }
-                } catch (Exception e) {
-                    // Log but continue with other models
-                    Log.e("ModelBrowser", "Failed to fetch files for " + model.repo_id, e);
                 }
+                
+                // Display models with cached data
+                runOnUiThread(() -> {
+                    Log.d("ModelBrowser", "Loaded models from cached model_list.json");
+                    
+                    // Re-convert to HFModel with updated sizes for accurate filtering
+                    List<HFModel> ggufModels = new ArrayList<>();
+                    for (FirestoreGGUFModel firestoreModel : models) {
+                        HFModel hfModel = firestoreModel.toHFModel();
+                        ggufModels.add(hfModel);
+                    }
+                    
+                    // Set the updated models in adapter
+                    adapter.setModels(ggufModels);
+                    
+                    // Provide downloaded repos
+                    java.util.Set<String> downloadedRepos = new java.util.HashSet<>();
+                    java.util.Map<String, DownloadRegistry.DownloadRecord> all = downloadRegistry.getAllRecords();
+                    for (java.util.Map.Entry<String, DownloadRegistry.DownloadRecord> e : all.entrySet()) {
+                        if (e.getValue() != null && e.getValue().repo != null) {
+                            downloadedRepos.add(e.getValue().repo);
+                        }
+                    }
+                    adapter.setDownloadedRepos(downloadedRepos);
+                    
+                    if (onComplete != null) {
+                        onComplete.run();
+                    }
+                });
+            } else {
+                // Cache miss or empty, fetch from API
+                Log.d("ModelBrowser", "Cache miss or empty, fetching from HuggingFace API");
+                
+                int enrichedCount = 0;
+                for (FirestoreGGUFModel model : models) {
+                    if (model.repo_id == null || model.repo_id.isEmpty()) {
+                        continue;
+                    }
+                    
+                    try {
+                        // Fetch file info from HuggingFace with blobs=true
+                        List<HFFileInfo> fileInfos = apiClient.getModelFilesWithInfo(model.repo_id);
+
+                        if (!fileInfos.isEmpty()) {
+                            // Cache the file info
+                            fileInfoCache.put(model.repo_id, fileInfos);
+
+                            // Derive total size from files for accurate filtering
+                            long totalBytes = 0L;
+                            for (HFFileInfo info : fileInfos) {
+                                if (info != null && info.size > 0) {
+                                    totalBytes += info.size;
+                                }
+                            }
+                            if (totalBytes > 0) {
+                                model.total_size_gb = totalBytes / (1024.0 * 1024.0 * 1024.0);
+                            }
+
+                            enrichedCount++;
+                        }
+                    } catch (Exception e) {
+                        // Log but continue with other models
+                        Log.e("ModelBrowser", "Failed to fetch files for " + model.repo_id, e);
+                    }
+                }
+                
+                final int finalCount = enrichedCount;
+                runOnUiThread(() -> {
+                    Log.d("ModelBrowser", "Enriched " + finalCount + "/" + models.size() + " models with file info");
+                    
+                    // Re-convert to HFModel with updated sizes for accurate filtering
+                    List<HFModel> ggufModels = new ArrayList<>();
+                    for (FirestoreGGUFModel firestoreModel : models) {
+                        HFModel hfModel = firestoreModel.toHFModel();
+                        ggufModels.add(hfModel);
+                    }
+                    
+                    // Set the updated models in adapter
+                    adapter.setModels(ggufModels);
+                    
+                    // Provide downloaded repos
+                    java.util.Set<String> downloadedRepos = new java.util.HashSet<>();
+                    java.util.Map<String, DownloadRegistry.DownloadRecord> all = downloadRegistry.getAllRecords();
+                    for (java.util.Map.Entry<String, DownloadRegistry.DownloadRecord> e : all.entrySet()) {
+                        if (e.getValue() != null && e.getValue().repo != null) {
+                            downloadedRepos.add(e.getValue().repo);
+                        }
+                    }
+                    adapter.setDownloadedRepos(downloadedRepos);
+                    
+                    if (onComplete != null) {
+                        onComplete.run();
+                    }
+                });
             }
-            
-            final int finalCount = enrichedCount;
-            runOnUiThread(() -> {
-                Log.d("ModelBrowser", "Enriched " + finalCount + "/" + models.size() + " models with file info");
-                if (onComplete != null) {
-                    onComplete.run();
-                }
-            });
         }).start();
     }
-    
+
     private void updateEmptyState() {
         if (adapter.getItemCount() == 0) {
             emptyState.setVisibility(View.VISIBLE);
@@ -558,13 +698,19 @@ public class ModelBrowserActivity extends AppCompatActivity implements HFModelAd
             return;
         }
 
-        // Already downloaded
-        if (downloader.fileExists(fileName)) {
+        // Check if file already exists or is registered
+        if (downloader.fileExists(fileName) || downloadRegistry.isDownloaded(repo, fileName)) {
+            DownloadRegistry.DownloadRecord record = downloadRegistry.getRecord(repo, fileName);
             DownloadItem completed = new DownloadItem(fileName, repo, "");
             completed.progress = 100;
             completed.status = "Completed";
             adapter.updateDownloadState(repo, completed);
-            Toast.makeText(this, "File already downloaded", Toast.LENGTH_SHORT).show();
+            
+            String sizeInfo = "";
+            if (record != null && record.fileSize > 0) {
+                sizeInfo = " (" + formatFileSize(record.fileSize) + ")";
+            }
+            Toast.makeText(this, "File already downloaded" + sizeInfo, Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -612,6 +758,17 @@ public class ModelBrowserActivity extends AppCompatActivity implements HFModelAd
 
         downloadIdsByRepo.put(repo, downloadIdHolder[0]);
         Toast.makeText(this, "Download started for " + fileName, Toast.LENGTH_SHORT).show();
+    }
+
+    /**
+     * Format file size in bytes to readable format
+     */
+    private String formatFileSize(long bytes) {
+        if (bytes <= 0) return "0 B";
+        final String[] units = new String[]{"B", "KB", "MB", "GB", "TB"};
+        int digitGroups = (int) (Math.log10(bytes) / Math.log10(1024));
+        digitGroups = Math.min(digitGroups, units.length - 1);
+        return String.format("%.1f %s", bytes / Math.pow(1024, digitGroups), units[digitGroups]);
     }
 
     @Override

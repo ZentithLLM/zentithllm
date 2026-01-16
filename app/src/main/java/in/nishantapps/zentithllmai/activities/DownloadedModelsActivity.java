@@ -5,12 +5,14 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -22,6 +24,12 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.play.core.splitinstall.SplitInstallManager;
+import com.google.android.play.core.splitinstall.SplitInstallManagerFactory;
+import com.google.android.play.core.splitinstall.SplitInstallRequest;
+import com.google.android.play.core.splitinstall.SplitInstallSessionState;
+import com.google.android.play.core.splitinstall.SplitInstallStateUpdatedListener;
+import com.google.android.play.core.splitinstall.model.SplitInstallSessionStatus;
 
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.RotateDrawable;
@@ -33,6 +41,7 @@ import in.nishantapps.zentithllmai.R;
 import in.nishantapps.zentithllmai.adapters.DownloadedModelsAdapter;
 import in.nishantapps.zentithllmai.models.ModelSpec;
 import in.nishantapps.zentithllmai.storage.ModelStorage;
+import in.nishantapps.zentithllmai.storage.ModelListCache;
 
 public class DownloadedModelsActivity extends AppCompatActivity {
 
@@ -43,11 +52,14 @@ public class DownloadedModelsActivity extends AppCompatActivity {
     private DownloadedModelsAdapter adapter;
     private Drawable originalFabIcon;
 
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_downloaded_models);
+        SplitInstallManager manager =
+                SplitInstallManagerFactory.create(this);
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -61,8 +73,55 @@ public class DownloadedModelsActivity extends AppCompatActivity {
         // Load models from the file system
         List<ModelSpec> models = ModelStorage.getAvailableModels(this);
         adapter = new DownloadedModelsAdapter(models, model -> {
-            String name = model.displayName != null ? model.displayName : model.modelId;
-            Toast.makeText(this, "Selected " + name, Toast.LENGTH_SHORT).show();
+            // Navigate to LlamaChatActivity with selected model
+            if(manager.getInstalledModules().contains("llama_feature")){
+                Toast.makeText(DownloadedModelsActivity.this, "Opening chat...", Toast.LENGTH_SHORT).show();
+                Intent intent = new Intent();
+                intent.setClassName(getPackageName(), "android.llama.cpp.activities.LlamaChatActivity");
+                intent.putExtra("model_id", model.modelId);
+                intent.putExtra("model_name", model.displayName != null ? model.displayName : model.modelId);
+                try {
+                    startActivity(intent);
+                } catch (Exception e) {
+                    Toast.makeText(DownloadedModelsActivity.this, "Unable to open chat. Please try again.", Toast.LENGTH_SHORT).show();
+                    e.printStackTrace();
+                }
+            }else{
+                Toast.makeText(DownloadedModelsActivity.this, "Downloading required feature, please wait...", Toast.LENGTH_SHORT).show();
+                SplitInstallRequest request =
+                        SplitInstallRequest.newBuilder()
+                                .addModule("llama_feature")
+                                .build();
+                SplitInstallStateUpdatedListener listener = state -> {
+                    if (state.moduleNames().contains("llama_feature")) {
+
+                        if (state.status() == SplitInstallSessionStatus.INSTALLED) {
+                            manager.unregisterListener(new SplitInstallStateUpdatedListener() {
+                                @Override
+                                public void onStateUpdate(@NonNull SplitInstallSessionState splitInstallSessionState) {
+                                    Log.i("DynamicFeature", ""+splitInstallSessionState.bytesDownloaded()+"/"+splitInstallSessionState.totalBytesToDownload());
+                                }
+                            });
+                            Intent intent = new Intent();
+                            intent.setClassName(getPackageName(), "android.llama.cpp.activities.LlamaChatActivity");
+                            intent.putExtra("model_id", model.modelId);
+                            intent.putExtra("model_name", model.displayName != null ? model.displayName : model.modelId);
+                            try {
+                                startActivity(intent);
+                            } catch (Exception e) {
+                                Toast.makeText(DownloadedModelsActivity.this, "Unable to open chat. Please try again.", Toast.LENGTH_SHORT).show();
+                                e.printStackTrace();
+                            }
+                        }
+
+                        if (state.status() == SplitInstallSessionStatus.FAILED) {
+                            // handle error if needed
+                        }
+                    }
+                };
+                manager.registerListener(listener);
+                manager.startInstall(request);
+            }
         });
         recyclerView.setAdapter(adapter);
         
@@ -94,8 +153,8 @@ public class DownloadedModelsActivity extends AppCompatActivity {
 
         fabDownload.setOnClickListener(v -> {
             closeFabMenu();
-            // Navigate to model download screen
-            Intent intent = new Intent(this, ModelDownloadActivity.class);
+            // Navigate to model browser screen
+            Intent intent = new Intent(this, ModelBrowserActivity.class);
             startActivity(intent);
         });
 
@@ -179,10 +238,23 @@ public class DownloadedModelsActivity extends AppCompatActivity {
     }
 
     private void refreshModelList() {
+        // Clear cache to force rescan
+        ModelListCache cache = new ModelListCache(this);
+        cache.clearCache();
+        
         List<ModelSpec> models = ModelStorage.getAvailableModels(this);
         adapter = new DownloadedModelsAdapter(models, model -> {
-            String name = model.displayName != null ? model.displayName : model.modelId;
-            Toast.makeText(this, "Selected " + name, Toast.LENGTH_SHORT).show();
+            // Navigate to LlamaChatActivity with selected model
+            Intent intent = new Intent();
+            intent.setClassName("in.nishantapps.zentithllmai", "android.llama.cpp.activities.LlamaChatActivity");
+            intent.putExtra("model_id", model.modelId);
+            intent.putExtra("model_name", model.displayName != null ? model.displayName : model.modelId);
+            try {
+                startActivity(intent);
+            } catch (Exception e) {
+                Toast.makeText(DownloadedModelsActivity.this, "Unable to open chat. Please try again.", Toast.LENGTH_SHORT).show();
+                e.printStackTrace();
+            }
         });
         RecyclerView recyclerView = findViewById(R.id.downloaded_models_recycler);
         recyclerView.setAdapter(adapter);

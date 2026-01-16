@@ -56,19 +56,11 @@ public class DownloadedModelsAdapter extends RecyclerView.Adapter<DownloadedMode
     }
 
     private String buildMeta(ModelSpec model) {
-        StringBuilder sb = new StringBuilder();
+        // Show only file size; omit path and RAM to keep UI clean
         if (model.fileSizeBytes > 0) {
-            sb.append(humanSize(model.fileSizeBytes));
+            return humanSize(model.fileSizeBytes);
         }
-        if (model.minRamMb > 0) {
-            if (sb.length() > 0) sb.append(" | ");
-            sb.append(model.minRamMb).append(" MB RAM min");
-        }
-        if (model.localPath != null && !model.localPath.isEmpty()) {
-            if (sb.length() > 0) sb.append(" | ");
-            sb.append(model.localPath);
-        }
-        return sb.length() == 0 ? "" : sb.toString();
+        return "";
     }
 
     private String humanSize(long bytes) {

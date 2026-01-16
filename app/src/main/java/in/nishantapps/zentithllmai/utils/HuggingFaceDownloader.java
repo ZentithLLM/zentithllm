@@ -1,17 +1,21 @@
 package in.nishantapps.zentithllmai.utils;
 
-import android.app.DownloadManager;
 import android.content.Context;
-import android.database.Cursor;
-import android.net.Uri;
-import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 import in.nishantapps.zentithllmai.models.DownloadItem;
 
@@ -20,9 +24,11 @@ public class HuggingFaceDownloader {
     private static final String HUGGINGFACE_BASE_URL = "https://huggingface.co";
     
     private Context context;
-    private DownloadManager downloadManager;
+    private DownloadRegistry registry;
     private Map<Long, DownloadProgressListener> listenerMap;
     private Handler handler;
+    private final Map<Long, DownloadTask> taskMap = new HashMap<>();
+    private static final AtomicLong NEXT_ID = new AtomicLong(1000);
 
     public interface DownloadProgressListener {
         void onProgress(DownloadItem item);
@@ -32,66 +38,24 @@ public class HuggingFaceDownloader {
 
     public HuggingFaceDownloader(Context context) {
         this.context = context.getApplicationContext();
-        this.downloadManager = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
+        this.registry = new DownloadRegistry(context);
         this.listenerMap = new HashMap<>();
         this.handler = new Handler(Looper.getMainLooper());
     }
 
     /**
-     * Download a model file from HuggingFace
-     * @param repo Repository name (e.g., "TheBloke/Llama-2-7B-GGUF")
-     * @param fileName File name (e.g., "llama-2-7b.Q4_K_M.gguf")
-     * @param listener Progress listener
-     * @return Download ID from DownloadManager
+     * Download a model file from HuggingFace into internal app storage.
+     * @return synthetic download ID
      */
     public long downloadModel(String repo, String fileName, DownloadProgressListener listener) {
-        try {
-            // Build HuggingFace download URL
-            String downloadUrl = buildHuggingFaceUrl(repo, fileName);
-            Log.d(TAG, "Download URL: " + downloadUrl);
+        long downloadId = NEXT_ID.incrementAndGet();
+        if (listener != null) listenerMap.put(downloadId, listener);
 
-            // Create download request
-            DownloadManager.Request request = new DownloadManager.Request(Uri.parse(downloadUrl));
-            
-            // Set destination
-            File modelsDir = new File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "models");
-            if (!modelsDir.exists()) {
-                modelsDir.mkdirs();
-            }
-            
-            request.setDestinationInExternalFilesDir(context, 
-                Environment.DIRECTORY_DOWNLOADS + "/models", fileName);
-            
-            // Set request properties
-            request.setTitle("Downloading " + fileName);
-            request.setDescription("From " + repo);
-            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
-            request.setAllowedOverMetered(true);
-            request.setAllowedOverRoaming(true);
-
-            // Add headers for HuggingFace
-            request.addRequestHeader("User-Agent", "Mozilla/5.0");
-
-            // Enqueue download
-            long downloadId = downloadManager.enqueue(request);
-            
-            // Store listener
-            if (listener != null) {
-                listenerMap.put(downloadId, listener);
-                
-                // Start progress tracking
-                startProgressTracking(downloadId, repo, fileName);
-            }
-
-            return downloadId;
-        } catch (Exception e) {
-            Log.e(TAG, "Error starting download", e);
-            if (listener != null) {
-                DownloadItem errorItem = new DownloadItem(fileName, repo, "");
-                listener.onError(errorItem, e.getMessage());
-            }
-            return -1;
-        }
+        DownloadTask task = new DownloadTask(downloadId, repo, fileName);
+        task.thread = new Thread(() -> performDownload(task));
+        taskMap.put(downloadId, task);
+        task.thread.start();
+        return downloadId;
     }
 
     /**
@@ -108,211 +72,208 @@ public class HuggingFaceDownloader {
         // Format: https://huggingface.co/{repo}/resolve/main/{fileName}
         return String.format("%s/%s/resolve/main/%s", HUGGINGFACE_BASE_URL, repo, fileName);
     }
+    private void performDownload(DownloadTask task) {
+        String repo = task.repo;
+        String fileName = task.fileName;
+        long downloadId = task.id;
+        DownloadProgressListener listener = listenerMap.get(downloadId);
 
-    /**
-     * Start tracking download progress
-     */
-    private void startProgressTracking(long downloadId, String repo, String fileName) {
-        Runnable progressRunnable = new Runnable() {
-            @Override
-            public void run() {
-                DownloadProgressListener listener = listenerMap.get(downloadId);
-                if (listener == null) {
-                    return;
-                }
-
-                DownloadItem item = queryDownloadProgress(downloadId, repo, fileName);
-                
-                if (item == null) {
-                    return;
-                }
-
-                // Notify listener
-                listener.onProgress(item);
-
-                // Check if download is complete or failed
-                if (item.status.equals("Completed")) {
-                    String filePath = getDownloadedFilePath(downloadId);
-                    listener.onComplete(item, filePath);
-                    listenerMap.remove(downloadId);
-                } else if (item.status.startsWith("Failed") || item.status.equals("Cancelled")) {
-                    listener.onError(item, item.status);
-                    listenerMap.remove(downloadId);
-                } else {
-                    // Continue tracking
-                    handler.postDelayed(this, 500); // Update every 500ms
-                }
-            }
-        };
-        
-        handler.post(progressRunnable);
-    }
-
-    /**
-     * Query download progress from DownloadManager
-     */
-    private DownloadItem queryDownloadProgress(long downloadId, String repo, String fileName) {
-        DownloadManager.Query query = new DownloadManager.Query();
-        query.setFilterById(downloadId);
-        
-        Cursor cursor = downloadManager.query(query);
-        if (cursor == null || !cursor.moveToFirst()) {
-            if (cursor != null) cursor.close();
-            return null;
-        }
+        HttpURLConnection conn = null;
+        InputStream in = null;
+        BufferedInputStream bin = null;
+        BufferedOutputStream bout = null;
+        File tmpFile = null;
 
         try {
-            DownloadItem item = new DownloadItem(fileName, repo, "");
-            item.downloadId = downloadId;
+            String urlStr = buildHuggingFaceUrl(repo, fileName);
+            URL url = new URL(urlStr);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setInstanceFollowRedirects(true);
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
+            conn.setRequestProperty("Accept-Encoding", "identity");
+            conn.setRequestProperty("Connection", "keep-alive");
+            conn.connect();
 
-            int statusIndex = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS);
-            int totalSizeIndex = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES);
-            int downloadedIndex = cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR);
-            int reasonIndex = cursor.getColumnIndex(DownloadManager.COLUMN_REASON);
-
-            int status = cursor.getInt(statusIndex);
-            long totalSize = cursor.getLong(totalSizeIndex);
-            long downloaded = cursor.getLong(downloadedIndex);
-
-            item.totalBytes = totalSize;
-            item.downloadedBytes = downloaded;
-
-            // Calculate progress
-            if (totalSize > 0) {
-                item.progress = (int) ((downloaded * 100) / totalSize);
+            int code = conn.getResponseCode();
+            if (code / 100 == 3) {
+                // Manual redirect handling for some cases
+                String loc = conn.getHeaderField("Location");
+                if (loc != null) {
+                    conn.disconnect();
+                    url = new URL(loc);
+                    conn = (HttpURLConnection) url.openConnection();
+                    conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
+                    conn.setRequestProperty("Accept-Encoding", "identity");
+                    conn.setRequestProperty("Connection", "keep-alive");
+                    conn.connect();
+                }
             }
 
-            // Set status text
-            switch (status) {
-                case DownloadManager.STATUS_RUNNING:
-                    item.status = "Downloading... " + item.progress + "%";
-                    item.speed = calculateSpeed(downloaded);
-                    item.isActive = true;
-                    break;
-                case DownloadManager.STATUS_SUCCESSFUL:
-                    item.status = "Completed";
-                    item.progress = 100;
-                    item.isActive = false;
-                    break;
-                case DownloadManager.STATUS_FAILED:
-                    int reason = cursor.getInt(reasonIndex);
-                    item.status = "Failed: " + getFailureReason(reason);
-                    item.isActive = false;
-                    break;
-                case DownloadManager.STATUS_PAUSED:
-                    item.status = "Paused";
-                    item.isActive = false;
-                    break;
-                case DownloadManager.STATUS_PENDING:
-                    item.status = "Pending...";
-                    item.isActive = true;
-                    break;
-                default:
-                    item.status = "Unknown";
-                    break;
+            long total = conn.getContentLengthLong();
+            if (conn.getResponseCode() >= 400) {
+                throw new Exception("HTTP " + conn.getResponseCode());
             }
 
-            cursor.close();
-            return item;
+            File modelsDir = new File(context.getFilesDir(), "models");
+            if (!modelsDir.exists()) modelsDir.mkdirs();
+            File finalFile = new File(modelsDir, fileName);
+            tmpFile = new File(modelsDir, fileName + ".part");
+            if (tmpFile.exists()) tmpFile.delete();
+
+            in = conn.getInputStream();
+            bin = new BufferedInputStream(in);
+            bout = new BufferedOutputStream(new FileOutputStream(tmpFile));
+
+            byte[] buffer = new byte[8192];
+            long downloaded = 0;
+            long lastNotify = System.currentTimeMillis();
+
+            while (true) {
+                if (task.cancelled.get()) {
+                    throw new InterruptedException("Cancelled");
+                }
+                int read = bin.read(buffer);
+                if (read == -1) break;
+                bout.write(buffer, 0, read);
+                downloaded += read;
+
+                long now = System.currentTimeMillis();
+                if (now - lastNotify >= 200 || downloaded == total) {
+                    lastNotify = now;
+                    int progress = total > 0 ? (int) ((downloaded * 100) / total) : 0;
+                    DownloadItem item = new DownloadItem(fileName, repo, "");
+                    item.downloadId = downloadId;
+                    item.totalBytes = total;
+                    item.downloadedBytes = downloaded;
+                    item.progress = progress;
+                    item.status = progress > 0 ? ("Downloading... " + progress + "%") : "Starting...";
+                    item.isActive = true;
+                    item.speed = task.calculateSpeed(downloaded);
+                    if (listener != null) {
+                        DownloadItem emit = item;
+                        handler.post(() -> listener.onProgress(emit));
+                    }
+                }
+            }
+
+            bout.flush();
+            // Rename temp to final
+            if (finalFile.exists()) finalFile.delete();
+            if (!tmpFile.renameTo(finalFile)) {
+                // Fallback to move
+                java.nio.file.Files.move(tmpFile.toPath(), finalFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+
+            // Register
+            registry.registerDownload(repo, fileName, finalFile.getAbsolutePath(), finalFile.length());
+
+            DownloadItem done = new DownloadItem(fileName, repo, "");
+            done.downloadId = downloadId;
+            done.totalBytes = finalFile.length();
+            done.downloadedBytes = done.totalBytes;
+            done.progress = 100;
+            done.status = "Completed";
+            done.isActive = false;
+            if (listener != null) {
+                handler.post(() -> listener.onComplete(done, finalFile.getAbsolutePath()));
+            }
+        } catch (InterruptedException cancelEx) {
+            if (tmpFile != null && tmpFile.exists()) tmpFile.delete();
+            DownloadItem item = new DownloadItem(task.fileName, task.repo, "");
+            item.downloadId = task.id;
+            item.status = "Cancelled";
+            if (listenerMap.get(task.id) != null) {
+                handler.post(() -> listenerMap.get(task.id).onError(item, "Cancelled"));
+            }
         } catch (Exception e) {
-            Log.e(TAG, "Error querying download", e);
-            cursor.close();
-            return null;
+            if (tmpFile != null && tmpFile.exists()) tmpFile.delete();
+            Log.e(TAG, "Download error", e);
+            DownloadItem item = new DownloadItem(task.fileName, task.repo, "");
+            item.downloadId = task.id;
+            item.status = "Failed: " + e.getMessage();
+            if (listenerMap.get(task.id) != null) {
+                handler.post(() -> listenerMap.get(task.id).onError(item, item.status));
+            }
+        } finally {
+            try { if (bout != null) bout.close(); } catch (Exception ignore) {}
+            try { if (bin != null) bin.close(); } catch (Exception ignore) {}
+            try { if (in != null) in.close(); } catch (Exception ignore) {}
+            if (taskMap.containsKey(task.id)) taskMap.remove(task.id);
         }
     }
 
-    private long lastDownloaded = 0;
-    private long lastTime = 0;
+    private static class DownloadTask {
+        final long id;
+        final String repo;
+        final String fileName;
+        Thread thread;
+        final AtomicBoolean cancelled = new AtomicBoolean(false);
+        long lastDownloaded = 0;
+        long lastTime = 0;
 
-    private String calculateSpeed(long currentDownloaded) {
-        long currentTime = System.currentTimeMillis();
-        
-        if (lastTime == 0) {
+        DownloadTask(long id, String repo, String fileName) {
+            this.id = id;
+            this.repo = repo;
+            this.fileName = fileName;
+        }
+
+        String calculateSpeed(long currentDownloaded) {
+            long currentTime = System.currentTimeMillis();
+            if (lastTime == 0) {
+                lastTime = currentTime;
+                lastDownloaded = currentDownloaded;
+                return "";
+            }
+            long timeDiff = currentTime - lastTime;
+            if (timeDiff < 1000) return "";
+            long bytesDiff = currentDownloaded - lastDownloaded;
+            double speedBytesPerSec = (bytesDiff * 1000.0) / timeDiff;
             lastTime = currentTime;
             lastDownloaded = currentDownloaded;
-            return "";
-        }
-
-        long timeDiff = currentTime - lastTime;
-        if (timeDiff < 1000) {
-            return ""; // Don't update too frequently
-        }
-
-        long bytesDiff = currentDownloaded - lastDownloaded;
-        double speedBytesPerSec = (bytesDiff * 1000.0) / timeDiff;
-
-        lastTime = currentTime;
-        lastDownloaded = currentDownloaded;
-
-        // Format speed
-        if (speedBytesPerSec < 1024) {
-            return String.format("%.0f B/s", speedBytesPerSec);
-        } else if (speedBytesPerSec < 1024 * 1024) {
-            return String.format("%.1f KB/s", speedBytesPerSec / 1024);
-        } else {
+            if (speedBytesPerSec < 1024) return String.format("%.0f B/s", speedBytesPerSec);
+            if (speedBytesPerSec < 1024 * 1024) return String.format("%.1f KB/s", speedBytesPerSec / 1024);
             return String.format("%.2f MB/s", speedBytesPerSec / (1024 * 1024));
         }
-    }
-
-    private String getFailureReason(int reason) {
-        switch (reason) {
-            case DownloadManager.ERROR_CANNOT_RESUME:
-                return "Cannot resume";
-            case DownloadManager.ERROR_DEVICE_NOT_FOUND:
-                return "Device not found";
-            case DownloadManager.ERROR_FILE_ALREADY_EXISTS:
-                return "File already exists";
-            case DownloadManager.ERROR_FILE_ERROR:
-                return "File error";
-            case DownloadManager.ERROR_HTTP_DATA_ERROR:
-                return "HTTP data error";
-            case DownloadManager.ERROR_INSUFFICIENT_SPACE:
-                return "Insufficient space";
-            case DownloadManager.ERROR_TOO_MANY_REDIRECTS:
-                return "Too many redirects";
-            case DownloadManager.ERROR_UNHANDLED_HTTP_CODE:
-                return "Unhandled HTTP code";
-            case DownloadManager.ERROR_UNKNOWN:
-            default:
-                return "Unknown error";
-        }
-    }
-
-    /**
-     * Get the file path of a completed download
-     */
-    private String getDownloadedFilePath(long downloadId) {
-        DownloadManager.Query query = new DownloadManager.Query();
-        query.setFilterById(downloadId);
-        
-        Cursor cursor = downloadManager.query(query);
-        if (cursor != null && cursor.moveToFirst()) {
-            int uriIndex = cursor.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI);
-            String uriString = cursor.getString(uriIndex);
-            cursor.close();
-            
-            if (uriString != null) {
-                return Uri.parse(uriString).getPath();
-            }
-        }
-        
-        return null;
     }
 
     /**
      * Cancel a download
      */
     public void cancelDownload(long downloadId) {
-        downloadManager.remove(downloadId);
+        DownloadTask task = taskMap.get(downloadId);
+        if (task != null) {
+            task.cancelled.set(true);
+            if (task.thread != null) task.thread.interrupt();
+        }
         listenerMap.remove(downloadId);
+        taskMap.remove(downloadId);
     }
 
     /**
-     * Check if a file already exists
+     * Check if a file already exists in app storage (internal or external)
      */
     public boolean fileExists(String fileName) {
-        File modelsDir = new File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "models");
+        File modelsDir = new File(context.getFilesDir(), "models");
         File file = new File(modelsDir, fileName);
-        return file.exists();
+        return file.exists() && file.isFile();
+    }
+    
+    /**
+     * Get the file path for a model
+     */
+    public String getModelFilePath(String fileName) {
+        File modelsDir = new File(context.getFilesDir(), "models");
+        File file = new File(modelsDir, fileName);
+        if (file.exists()) {
+            return file.getAbsolutePath();
+        }
+        return null;
+    }
+    
+    /**
+     * Get registry instance for checking downloaded models
+     */
+    public DownloadRegistry getRegistry() {
+        return registry;
     }
 }

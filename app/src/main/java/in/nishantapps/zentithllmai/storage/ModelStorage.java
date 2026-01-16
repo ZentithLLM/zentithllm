@@ -15,48 +15,80 @@ public class ModelStorage {
     public static List<ModelSpec> getAvailableModels(Context context) {
         List<ModelSpec> models = new ArrayList<>();
         
+        // Try loading from cache first
+        ModelListCache cache = new ModelListCache(context);
+        List<ModelSpec> cached = cache.loadFromCache();
+        if (cached != null && !cached.isEmpty()) {
+            return cached;
+        }
+        
         try {
-            File llmsDir = new File(context.getFilesDir(), "llms");
-            if (!llmsDir.exists() || !llmsDir.isDirectory()) {
-                return models;
-            }
-            
-            File[] modelDirs = llmsDir.listFiles(File::isDirectory);
-            if (modelDirs == null) {
-                return models;
-            }
-            
-            for (File modelDir : modelDirs) {
-                // Look for .task and .gguf files
-                File[] taskFiles = modelDir.listFiles((dir, name) -> name.endsWith(".task"));
-                File[] ggufFiles = modelDir.listFiles((dir, name) -> name.endsWith(".gguf"));
-                
-                if (taskFiles != null) {
-                    for (File taskFile : taskFiles) {
+            // New: also scan internal app storage "models" directory (flat files)
+            File modelsDir = new File(context.getFilesDir(), "models");
+            if (modelsDir.exists() && modelsDir.isDirectory()) {
+                File[] flatFiles = modelsDir.listFiles((dir, name) -> name.endsWith(".gguf") || name.endsWith(".task"));
+                if (flatFiles != null) {
+                    for (File f : flatFiles) {
                         ModelSpec model = new ModelSpec();
-                        model.modelId = modelDir.getName() + "/" + taskFile.getName();
-                        model.displayName = modelDir.getName() + " (MediaPipe)";
-                        model.format = "task";
-                        model.localPath = taskFile.getAbsolutePath();
-                        // Size will be calculated asynchronously
+                        model.modelId = f.getName();
+                        String base = f.getName();
+                        if (base.endsWith(".gguf")) {
+                            model.displayName = base.replace(".gguf", "") + " (GGUF)";
+                            model.format = "gguf";
+                        } else if (base.endsWith(".task")) {
+                            model.displayName = base.replace(".task", "") + " (MediaPipe)";
+                            model.format = "task";
+                        } else {
+                            model.displayName = base;
+                            model.format = "unknown";
+                        }
+                        model.localPath = f.getAbsolutePath();
                         models.add(model);
                     }
                 }
-                
-                if (ggufFiles != null) {
-                    for (File ggufFile : ggufFiles) {
-                        ModelSpec model = new ModelSpec();
-                        model.modelId = modelDir.getName() + "/" + ggufFile.getName();
-                        model.displayName = modelDir.getName() + " (GGUF)";
-                        model.format = "gguf";
-                        model.localPath = ggufFile.getAbsolutePath();
-                        // Size will be calculated asynchronously
-                        models.add(model);
+            }
+
+            // Legacy folder structure: scan "llms/{model}/..."
+            File llmsDir = new File(context.getFilesDir(), "llms");
+            if (llmsDir.exists() && llmsDir.isDirectory()) {
+                File[] modelDirs = llmsDir.listFiles(File::isDirectory);
+                if (modelDirs != null) {
+                    for (File modelDir : modelDirs) {
+                        // Look for .task and .gguf files
+                        File[] taskFiles = modelDir.listFiles((dir, name) -> name.endsWith(".task"));
+                        File[] ggufFiles = modelDir.listFiles((dir, name) -> name.endsWith(".gguf"));
+                        
+                        if (taskFiles != null) {
+                            for (File taskFile : taskFiles) {
+                                ModelSpec model = new ModelSpec();
+                                model.modelId = modelDir.getName() + "/" + taskFile.getName();
+                                model.displayName = modelDir.getName() + " (MediaPipe)";
+                                model.format = "task";
+                                model.localPath = taskFile.getAbsolutePath();
+                                models.add(model);
+                            }
+                        }
+                        
+                        if (ggufFiles != null) {
+                            for (File ggufFile : ggufFiles) {
+                                ModelSpec model = new ModelSpec();
+                                model.modelId = modelDir.getName() + "/" + ggufFile.getName();
+                                model.displayName = modelDir.getName() + " (GGUF)";
+                                model.format = "gguf";
+                                model.localPath = ggufFile.getAbsolutePath();
+                                models.add(model);
+                            }
+                        }
                     }
                 }
             }
         } catch (Exception e) {
             e.printStackTrace();
+        }
+        
+        // Save to cache after successful scan
+        if (!models.isEmpty()) {
+            cache.saveToCache(models);
         }
         
         return models;

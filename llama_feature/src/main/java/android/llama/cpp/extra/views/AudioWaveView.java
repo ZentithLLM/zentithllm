@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.extra.views;
+package android.llama.cpp.extra.views;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
@@ -14,7 +14,7 @@ import androidx.core.content.ContextCompat;
 
 import java.util.Random;
 
-import in.nishantapps.zentithllmai.R;
+import android.llama.cpp.R;
 
 public class AudioWaveView extends View {
 

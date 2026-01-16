@@ -149,9 +149,9 @@
                 app:layout_constraintTop_toTopOf="parent" />
 
             <ImageView
-                android:id="@+id/imageView6"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:id="@+id/download_button_image"
+                android:layout_width="30dp"
+                android:layout_height="27dp"
                 android:tint="@color/text_color"
                 app:layout_constraintBottom_toBottomOf="@+id/circularProgressIndicator"
                 app:layout_constraintEnd_toEndOf="parent"

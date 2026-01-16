@@ -56,13 +56,14 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".activities.ModelBrowserActivity"
-            android:exported="false"
-            android:label="@string/title_browse_models" />
-        <activity
             android:name=".activities.LoggingActivity"
             android:exported="false"
             android:label="Debug Logs" />
+
+        <service
+            android:name=".services.ModelDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
     </application>
 
 </manifest>

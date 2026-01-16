@@ -62,7 +62,7 @@
         android:src="@drawable/hf_logo"
         android:tint="@android:color/transparent"
         android:tintMode="multiply"
-        android:visibility="visible"
+        android:visibility="gone"
         app:fabSize="mini"
         app:layout_constraintBottom_toTopOf="@id/fab_main"
         app:layout_constraintEnd_toEndOf="parent" />
@@ -77,7 +77,7 @@
         android:text="Add from huggingface"
         android:textColor="@color/text_color"
         android:textStyle="bold"
-        android:visibility="visible"
+        android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@id/fab_download"
         app:layout_constraintEnd_toStartOf="@id/fab_download"
         app:layout_constraintTop_toTopOf="@id/fab_download" />
@@ -89,7 +89,7 @@
         android:layout_marginEnd="16dp"
         android:layout_marginBottom="4dp"
         android:src="@android:drawable/ic_popup_sync"
-        android:visibility="visible"
+        android:visibility="gone"
         app:backgroundTint="@color/textarea_bg"
         app:fabSize="mini"
         app:layout_constraintBottom_toTopOf="@id/fab_download"
@@ -106,7 +106,7 @@
         android:text="Refresh List"
         android:textColor="@color/text_color"
         android:textStyle="bold"
-        android:visibility="visible"
+        android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@id/fab_refresh"
         app:layout_constraintEnd_toStartOf="@id/fab_refresh"
         app:layout_constraintTop_toTopOf="@id/fab_refresh" />

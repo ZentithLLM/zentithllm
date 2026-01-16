@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.managers;
+package android.llama.cpp.managers;
 
 import static android.content.ContentValues.TAG;
 
@@ -20,8 +20,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-import in.nishantapps.zentithllmai.models.ChatItem;
-import in.nishantapps.zentithllmai.models.Message;
+import android.llama.cpp.models.ChatItem;
+import android.llama.cpp.models.Message;
 
 /**
  * Manages chat persistence, history, and title animations

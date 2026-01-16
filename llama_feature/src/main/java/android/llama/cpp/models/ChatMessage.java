@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.models;
+package android.llama.cpp.models;
 
 public class ChatMessage {
 
