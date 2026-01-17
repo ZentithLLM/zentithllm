@@ -44,7 +44,7 @@
             android:label="@string/title_download_models" />
         <activity
             android:name=".activities.DownloadedModelsActivity"
-            android:exported="true"
+            android:exported="false"
             android:label="@string/title_downloaded_models" />
         <activity
             android:name=".activities.OnBoardingActivity"
