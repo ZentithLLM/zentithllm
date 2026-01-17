@@ -183,8 +183,8 @@ public class LlamaChatActivity extends AppCompatActivity {
             userPrompt.setText("");
             updateCardViewBottomGap();
 
-            // Prepare assistant message placeholder and stream updates
-            ChatMessage aiMsg = new ChatMessage(ChatMessage.Role.ASSISTANT, "", System.currentTimeMillis());
+            // Prepare assistant "typing" placeholder and stream updates
+            ChatMessage aiMsg = new ChatMessage(ChatMessage.Role.ASSISTANT, "Assistant is typing...", System.currentTimeMillis());
             int aiIndex = chatAdapter.getItemCount();
             chatAdapter.addMessage(aiMsg);
 
@@ -194,11 +194,18 @@ public class LlamaChatActivity extends AppCompatActivity {
                 isFirstMessageSent = true;
             }
 
+            final boolean[] firstTokenReceived = {false};
             llmw.send(prompt, token -> runOnUiThread(() -> {
                 ChatMessage current = chatAdapter.getMessage(aiIndex);
                 if (current != null) {
-                    String updated = (current.getText() == null ? "" : current.getText()) + token;
-                    current.setText(updated);
+                    if (!firstTokenReceived[0]) {
+                        // First token replaces the typing placeholder
+                        current.setText(token);
+                        firstTokenReceived[0] = true;
+                    } else {
+                        String updated = (current.getText() == null ? "" : current.getText()) + token;
+                        current.setText(updated);
+                    }
                     chatAdapter.updateMessage(aiIndex, current);
                     chatRecycleView.smoothScrollToPosition(aiIndex);
                 }
@@ -325,6 +332,11 @@ public class LlamaChatActivity extends AppCompatActivity {
         if (modelLocalPath == null || modelLocalPath.isEmpty()) {
             Toast.makeText(this, "No model path provided", Toast.LENGTH_LONG).show();
             return;
+        }
+        try{
+            llmw.unload();
+        }catch(Exception e){
+            Toast.makeText(this, "ERROR WHILE UNLOADING PREVIOUS MODEL", Toast.LENGTH_SHORT).show();
         }
 
         isModelLoading = true;
