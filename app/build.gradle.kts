@@ -67,13 +67,18 @@ android {
         }
 
         release {
-//            isMinifyEnabled = true
-//            isShrinkResources = true
+            isMinifyEnabled = true
+            isShrinkResources = true
             isDebuggable = false
             isProfileable = true
 
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-obf-a1b2c3.pro",
+                "proguard-keep-x9y8z7.pro",
+                "proguard-libs-q7w6e5.pro",
+                "proguard-models-m3n4b5.pro",
+                "proguard-adv-u8v7t6.pro",
                 "proguard-rules.pro"
             )
 
