@@ -183,6 +183,22 @@ public class HuggingFaceDownloader {
 
             // Register
             registry.registerDownload(repo, fileName, finalFile.getAbsolutePath(), finalFile.length());
+            
+            // Also save to downloaded_models.json
+            DownloadedModelsManager modelManager = new DownloadedModelsManager(context);
+            String format = fileName.endsWith(".gguf") ? "gguf" : (fileName.endsWith(".task") ? "task" : "unknown");
+            String displayName = fileName.replace(".gguf", "").replace(".task", "");
+            
+            DownloadedModelsManager.ModelInfo modelInfo = new DownloadedModelsManager.ModelInfo(
+                fileName,
+                repo,
+                finalFile.getAbsolutePath(),
+                finalFile.length(),
+                format,
+                displayName,
+                extractQuantization(fileName)
+            );
+            modelManager.addOrUpdateModel(modelInfo);
 
             DownloadItem done = new DownloadItem(fileName, repo, "");
             done.downloadId = downloadId;
@@ -292,5 +308,22 @@ public class HuggingFaceDownloader {
      */
     public DownloadRegistry getRegistry() {
         return registry;
+    }
+    
+    /**
+     * Extract quantization from filename (e.g., "Q4_K_M" from "model.Q4_K_M.gguf")
+     */
+    private String extractQuantization(String fileName) {
+        String[] quants = {"Q2_K", "Q3_K_S", "Q3_K_M", "Q3_K_L", "Q4_0", "Q4_K_S", "Q4_K_M", 
+                         "Q5_0", "Q5_K_S", "Q5_K_M", "Q6_K", "Q8_0", "IQ1_S", "IQ2_XXS", 
+                         "IQ2_XS", "IQ3_XXS", "IQ3_XS", "IQ4_XS"};
+        
+        String upper = fileName.toUpperCase();
+        for (String quant : quants) {
+            if (upper.contains(quant)) {
+                return quant;
+            }
+        }
+        return "Q4_K_M"; // Default
     }
 }

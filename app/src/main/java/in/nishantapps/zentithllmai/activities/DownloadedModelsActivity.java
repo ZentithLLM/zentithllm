@@ -71,7 +71,7 @@ public class DownloadedModelsActivity extends AppCompatActivity {
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
 
         // Load models from the file system
-        List<ModelSpec> models = ModelStorage.getAvailableModels(this);
+        List<ModelSpec> models = ModelStorage.getDownloadedModels(this);
         adapter = new DownloadedModelsAdapter(models, model -> {
             // Navigate to LlamaChatActivity with selected model
             if(manager.getInstalledModules().contains("llama_feature")){
@@ -80,6 +80,7 @@ public class DownloadedModelsActivity extends AppCompatActivity {
                 intent.setClassName(getPackageName(), "android.llama.cpp.activities.LlamaChatActivity");
                 intent.putExtra("model_id", model.modelId);
                 intent.putExtra("model_name", model.displayName != null ? model.displayName : model.modelId);
+                intent.putExtra("model_local_path", model.localPath);
                 try {
                     startActivity(intent);
                 } catch (Exception e) {

@@ -3,6 +3,7 @@ package android.llama.cpp.activities;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.llama.cpp.utils.LLMW;
 import android.media.MediaPlayer;
 import android.media.MediaRecorder;
 import android.net.Uri;
@@ -52,7 +53,6 @@ import android.llama.cpp.extra.views.AudioWaveView;
 import android.llama.cpp.managers.ChatManager;
 import android.llama.cpp.models.ChatMessage;
 import android.llama.cpp.models.ChatItem;
-
 public class LlamaChatActivity extends AppCompatActivity {
 
     // Text input and card views
@@ -134,6 +134,10 @@ public class LlamaChatActivity extends AppCompatActivity {
     // Haptic feedback
     private Vibrator vibrator;
 
+    private boolean isModelLoading = false;
+
+    private LLMW llmw = new LLMW();
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -152,27 +156,53 @@ public class LlamaChatActivity extends AppCompatActivity {
         setupChatHistoryDrawer();
         initChatList();
 
-        // Just an example of AI response
-
-// Fake model for now
+        //getExtra intent data
+        Intent intent = getIntent();
+        if(intent != null) {
+            String modelId = intent.getStringExtra("model_id");
+            String modelName = intent.getStringExtra("model_name");
+            String modelLocalPath = intent.getStringExtra("model_local_path");
+            loadModelAsync(modelLocalPath, modelName);
+        }
 
         messageSendCardView.setOnClickListener(v -> {
             String prompt = userPrompt.getText() != null ? userPrompt.getText().toString().trim() : "";
-            if (!prompt.isEmpty()) {
-                // Add message with timestamp
-                chatRecycleView.setVisibility(View.VISIBLE);
-                ChatMessage msg = new ChatMessage(ChatMessage.Role.USER, prompt, System.currentTimeMillis());
-                chatAdapter.addMessage(msg);
-                chatRecycleView.smoothScrollToPosition(chatAdapter.getItemCount() - 1);
-                userPrompt.setText("");
-                updateCardViewBottomGap();
-
-                // Hide views and reposition on first message
-                if (!isFirstMessageSent) {
-                    hideFirstMessageViews();
-                    isFirstMessageSent = true;
-                }
+            if (prompt.isEmpty()) {
+                return;
             }
+            if (isModelLoading) {
+                Toast.makeText(this, "Model is still loading...", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            // Show user message
+            chatRecycleView.setVisibility(View.VISIBLE);
+            ChatMessage userMsg = new ChatMessage(ChatMessage.Role.USER, prompt, System.currentTimeMillis());
+            chatAdapter.addMessage(userMsg);
+            chatRecycleView.smoothScrollToPosition(chatAdapter.getItemCount() - 1);
+            userPrompt.setText("");
+            updateCardViewBottomGap();
+
+            // Prepare assistant message placeholder and stream updates
+            ChatMessage aiMsg = new ChatMessage(ChatMessage.Role.ASSISTANT, "", System.currentTimeMillis());
+            int aiIndex = chatAdapter.getItemCount();
+            chatAdapter.addMessage(aiMsg);
+
+            // Hide views and reposition on first message
+            if (!isFirstMessageSent) {
+                hideFirstMessageViews();
+                isFirstMessageSent = true;
+            }
+
+            llmw.send(prompt, token -> runOnUiThread(() -> {
+                ChatMessage current = chatAdapter.getMessage(aiIndex);
+                if (current != null) {
+                    String updated = (current.getText() == null ? "" : current.getText()) + token;
+                    current.setText(updated);
+                    chatAdapter.updateMessage(aiIndex, current);
+                    chatRecycleView.smoothScrollToPosition(aiIndex);
+                }
+            }));
         });
     }
 
@@ -287,6 +317,33 @@ public class LlamaChatActivity extends AppCompatActivity {
 
             @Override
             public void afterTextChanged(Editable s) {
+            }
+        });
+    }
+
+    private void loadModelAsync(String modelLocalPath, String modelName) {
+        if (modelLocalPath == null || modelLocalPath.isEmpty()) {
+            Toast.makeText(this, "No model path provided", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        isModelLoading = true;
+        messageSendCardView.setEnabled(false);
+        Toast.makeText(this, "Loading model...", Toast.LENGTH_SHORT).show();
+
+        llmw.loadModel(modelLocalPath, new LLMW.LoadCallback() {
+            @Override
+            public void onSuccess() {
+                isModelLoading = false;
+                messageSendCardView.setEnabled(true);
+                Toast.makeText(LlamaChatActivity.this, "Model loaded", Toast.LENGTH_SHORT).show();
+            }
+
+            @Override
+            public void onError(Throwable error) {
+                isModelLoading = false;
+                messageSendCardView.setEnabled(true);
+                Toast.makeText(LlamaChatActivity.this, "Failed to load model: " + (modelName != null ? modelName : ""), Toast.LENGTH_LONG).show();
             }
         });
     }
