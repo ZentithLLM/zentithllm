@@ -31,7 +31,8 @@ public class DownloadRegistry {
         public long downloadTime;     // Timestamp of download
         public String status;         // "completed", "failed", etc.
         public String quantization;   // e.g., "Q4_K_M"
-        
+        public String sha256;         // SHA-256 hash of the file
+
         public DownloadRecord(String repo, String fileName, String filePath) {
             this.repo = repo;
             this.fileName = fileName;
@@ -79,16 +80,24 @@ public class DownloadRegistry {
      * Register a downloaded model
      */
     public void registerDownload(String repo, String fileName, String filePath, long fileSize) {
+        registerDownload(repo, fileName, filePath, fileSize, null);
+    }
+
+    /**
+     * Register a downloaded model with SHA-256 hash
+     */
+    public void registerDownload(String repo, String fileName, String filePath, long fileSize, String sha256) {
         DownloadRecord record = new DownloadRecord(repo, fileName, filePath);
         record.fileSize = fileSize;
-        
+        record.sha256 = sha256;
+
         // Extract quantization from filename
         record.quantization = extractQuantization(fileName);
-        
+
         String key = repo + "|" + fileName;
         records.put(key, record);
         saveRecords();
-        
+
         Log.d(TAG, "Registered download: " + key);
     }
     
