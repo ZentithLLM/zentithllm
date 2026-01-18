@@ -19,80 +19,80 @@ import in.nishantapps.zentithllmai.R;
 import in.nishantapps.zentithllmai.models.ChatItem;
 
 public class ChatHistoryAdapter extends RecyclerView.Adapter<ChatHistoryAdapter.ChatViewHolder> {
-    
+
     private List<ChatItem> chatItems;
     private Context context;
     private OnChatClickListener onChatClickListener;
     private OnChatDeleteListener onChatDeleteListener;
-    
+
     public interface OnChatClickListener {
         void onChatClick(ChatItem chatItem);
     }
-    
+
     public interface OnChatDeleteListener {
         void onChatDelete(ChatItem chatItem);
     }
-    
+
     public ChatHistoryAdapter(Context context, List<ChatItem> chatItems) {
         this.context = context;
         this.chatItems = chatItems;
     }
-    
+
     public void setOnChatClickListener(OnChatClickListener listener) {
         this.onChatClickListener = listener;
     }
-    
+
     public void setOnChatDeleteListener(OnChatDeleteListener listener) {
         this.onChatDeleteListener = listener;
     }
-    
+
     @NonNull
     @Override
     public ChatViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View view = LayoutInflater.from(context).inflate(R.layout.chat_item, parent, false);
         return new ChatViewHolder(view);
     }
-    
+
     @Override
     public void onBindViewHolder(@NonNull ChatViewHolder holder, int position) {
         ChatItem chatItem = chatItems.get(position);
-        
+
         // Set chat title
         holder.chatTitle.setText(chatItem.getTitle().isEmpty() ? "New Chat" : chatItem.getTitle());
-        
+
         // Set chat preview
         String preview = chatItem.getPreview();
         if (preview.length() > 50) {
             preview = preview.substring(0, 50) + "...";
         }
         holder.chatPreview.setText(preview.isEmpty() ? "No messages" : preview);
-        
+
         // Set timestamp
         holder.chatTimestamp.setText(formatTimestamp(chatItem.getTimestamp()));
-        
+
         // Set click listeners
         holder.itemView.setOnClickListener(v -> {
             if (onChatClickListener != null) {
                 onChatClickListener.onChatClick(chatItem);
             }
         });
-        
+
         holder.deleteChat.setOnClickListener(v -> {
             if (onChatDeleteListener != null) {
                 onChatDeleteListener.onChatDelete(chatItem);
             }
         });
     }
-    
+
     @Override
     public int getItemCount() {
         return chatItems.size();
     }
-    
+
     private String formatTimestamp(long timestamp) {
         long now = System.currentTimeMillis();
         long diff = now - timestamp;
-        
+
         // Less than 1 minute
         if (diff < 60000) {
             return "Just now";
@@ -118,18 +118,18 @@ public class ChatHistoryAdapter extends RecyclerView.Adapter<ChatHistoryAdapter.
             return sdf.format(new Date(timestamp));
         }
     }
-    
+
     public void updateChatItems(List<ChatItem> newChatItems) {
         this.chatItems = newChatItems;
         notifyDataSetChanged();
     }
-    
+
     static class ChatViewHolder extends RecyclerView.ViewHolder {
         TextView chatTitle;
         TextView chatTimestamp;
         TextView chatPreview;
         ImageView deleteChat;
-        
+
         ChatViewHolder(View itemView) {
             super(itemView);
             chatTitle = itemView.findViewById(R.id.chat_title);

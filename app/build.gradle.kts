@@ -20,7 +20,6 @@ android {
         vectorDrawables.useSupportLibrary = true
         multiDexEnabled = true
 
-
         manifestPlaceholders["enableColdStartup"] = true
 
         proguardFiles(
@@ -32,12 +31,10 @@ android {
             "proguard-adv-u8v7t6.pro"
         )
 
-
         ndk {
             abiFilters += setOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
         }
 
-        // 16KB page size alignment for native libraries
         externalNativeBuild {
             cmake {
                 arguments += "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384"
@@ -47,6 +44,22 @@ android {
         }
     }
 
+    /* ---------------- SIGNING (CI SAFE) ---------------- */
+
+    signingConfigs {
+        create("release") {
+            storeFile = file(
+                System.getenv("KEYSTORE_FILE")
+                    ?: throw GradleException("KEYSTORE_FILE not set")
+            )
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+                ?: throw GradleException("KEYSTORE_PASSWORD not set")
+            keyAlias = System.getenv("KEY_ALIAS")
+                ?: throw GradleException("KEY_ALIAS not set")
+            keyPassword = System.getenv("KEY_PASSWORD")
+                ?: throw GradleException("KEY_PASSWORD not set")
+        }
+    }
 
     sourceSets {
         getByName("main") {
@@ -66,10 +79,10 @@ android {
         }
 
         release {
-//            isMinifyEnabled = true
-//            isShrinkResources = true
             isDebuggable = false
             isProfileable = true
+
+            signingConfig = signingConfigs.getByName("release")
 
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -93,7 +106,6 @@ android {
                 }
                 jniLibs {
                     useLegacyPackaging = false
-                    // Ensure 16KB alignment for all native libraries
                     pickFirsts += listOf(
                         "**/lib/**/*.so",
                         "**/libllama*.so",
@@ -101,6 +113,22 @@ android {
                     )
                 }
             }
+        }
+    }
+
+    /* ---------------- FLAVORS ---------------- */
+
+    flavorDimensions += "env"
+
+    productFlavors {
+        create("beta") {
+            dimension = "env"
+            applicationIdSuffix = ".beta"
+            versionNameSuffix = "-beta"
+        }
+
+        create("prod") {
+            dimension = "env"
         }
     }
 
@@ -133,14 +161,13 @@ android {
         maxProcessCount = 8
         javaMaxHeapSize = "4g"
     }
-//    dynamicFeatures += setOf(":offlinetranslation")
+
+    // dynamicFeatures += setOf(":offlinetranslation")
 }
 
 dependencies {
-    // Llama module
     implementation(project(":llama"))
 
-    // Core libraries
     implementation(libs.appcompat)
     implementation(libs.material)
     implementation(libs.activity)
@@ -150,11 +177,10 @@ dependencies {
     implementation(libs.firebase.messaging)
     implementation(libs.recyclerview)
     implementation(libs.play.services.tflite.java)
-    
+
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation("com.google.j2objc:j2objc-annotations:3.1")
 
-    // Firebase
     implementation(libs.firebase.analytics) {
         exclude(group = "com.google.protobuf", module = "protobuf-javalite")
     }
@@ -168,33 +194,19 @@ dependencies {
         exclude(group = "com.google.protobuf", module = "protobuf-javalite")
     }
 
-    // Navigation
     implementation(libs.navigation.fragment)
     implementation(libs.navigation.ui)
 
-    // Testing
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
 
-    // MediaPipe for LLM inference
     implementation("com.google.mediapipe:tasks-genai:0.10.29")
-
-    // Force protobuf-java (no javalite)
-
-    // Image loading
     implementation("com.squareup.picasso:picasso:2.71828")
-
-    // GIF support
     implementation("pl.droidsonroids.gif:android-gif-drawable:1.2.29")
-
-    // JSON parsing
     implementation("com.google.code.gson:gson:2.13.2")
-
-    // Networking
     implementation("com.squareup.okhttp3:okhttp:5.2.0")
 
-    // Markdown rendering with enhanced plugins
     implementation("io.noties.markwon:core:4.6.2")
     implementation("io.noties.markwon:ext-tables:4.6.2")
     implementation("io.noties.markwon:syntax-highlight:4.6.2")
@@ -203,21 +215,12 @@ dependencies {
     implementation("io.noties:prism4j:2.0.0")
     annotationProcessor("io.noties:prism4j-bundler:2.0.0")
 
-    // App updates
     implementation("com.google.android.play:app-update:2.1.0")
-
-    // Material Design
     implementation("com.google.android.material:material:1.13.0")
-
-    // Startup optimization
     implementation("androidx.startup:startup-runtime:1.2.0")
     implementation("androidx.tracing:tracing:1.3.0")
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
-
-    // Futures
     implementation("androidx.concurrent:concurrent-futures:1.3.0")
-
-    // Lifecycle
     implementation("androidx.lifecycle:lifecycle-viewmodel:2.9.4")
     implementation("androidx.lifecycle:lifecycle-livedata:2.9.4")
 
@@ -238,4 +241,3 @@ configurations.all {
         force("org.jetbrains:annotations:23.0.0")
     }
 }
-

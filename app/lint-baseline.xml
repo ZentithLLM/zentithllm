@@ -1,0 +1,5357 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="5" by="lint Narwhal 4 Feature Drop | 2025.1.4">
+
+    <issue
+        id="FontValidation"
+        message="For `minSdkVersion`=29 only `android:` attributes should be used">
+        <location
+            file="src/main/res/font/roboto.xml"
+            line="3"/>
+    </issue>
+
+    <issue
+        id="FontValidation"
+        message="For `minSdkVersion`=29 only `android:` attributes should be used">
+        <location
+            file="src/main/res/font/roboto.xml"
+            line="3"/>
+    </issue>
+
+    <issue
+        id="FontValidation"
+        message="For `minSdkVersion`=29 only `android:` attributes should be used">
+        <location
+            file="src/main/res/font/roboto_thin.xml"
+            line="3"/>
+    </issue>
+
+    <issue
+        id="FontValidation"
+        message="For `minSdkVersion`=29 only `android:` attributes should be used">
+        <location
+            file="src/main/res/font/roboto_thin.xml"
+            line="3"/>
+    </issue>
+
+    <issue
+        id="ScopedStorage"
+        message="READ_EXTERNAL_STORAGE is deprecated (and is not granted) when targeting Android 13+. If you need to query or interact with MediaStore or media files on the shared storage, you should instead use one or more new storage permissions: `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO` or `READ_MEDIA_AUDIO`.">
+        <location
+            file="src/main/AndroidManifest.xml"
+            line="10"/>
+    </issue>
+
+    <issue
+        id="CutPasteId"
+        message="The id `R.id.logo_text` has already been looked up in this method; possible cut &amp; paste error?">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="485"/>
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="413"/>
+    </issue>
+
+    <issue
+        id="CutPasteId"
+        message="The id `R.id.ask` has already been looked up in this method; possible cut &amp; paste error?">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="929"/>
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="783"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/extras/DownloadService.java"
+            line="455"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/extras/DownloadService.java"
+            line="617"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/extras/DownloadService.java"
+            line="645"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/extras/DownloadService.java"
+            line="646"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/extras/DownloadService.java"
+            line="647"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/extras/DownloadService.java"
+            line="652"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/extras/DownloadService.java"
+            line="653"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/extras/DownloadService.java"
+            line="654"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/extras/DownloadService.java"
+            line="665"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/extras/DownloadService.java"
+            line="667"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/adapters/MessageAdapter.java"
+            line="222"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/adapters/MessageAdapter.java"
+            line="229"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/adapters/MessageAdapter.java"
+            line="230"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/adapters/MessageAdapter.java"
+            line="231"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/adapters/MessageAdapter.java"
+            line="232"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/adapters/ModelAdapter.java"
+            line="105"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/adapters/ModelAdapter.java"
+            line="148"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="1510"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="2768"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="2773"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="3328"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="3523"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="3524"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="3525"/>
+    </issue>
+
+    <issue
+        id="InconsistentLayout"
+        message="The id &quot;collapse_drawer_btn&quot; in layout &quot;activity_chat&quot; is missing from the following layout configurations: layout, layout-small (present in layout-large)">
+        <location
+            file="src/main/res/layout-large/activity_chat.xml"
+            line="41"/>
+    </issue>
+
+    <issue
+        id="MissingConstraints"
+        message="This view is not constrained vertically: at runtime it will jump to the top unless you add a vertical constraint">
+        <location
+            file="src/main/res/layout/code_block.xml"
+            line="7"/>
+    </issue>
+
+    <issue
+        id="FragmentTagUsage"
+        message="Replace the &lt;fragment> tag with FragmentContainerView.">
+        <location
+            file="src/main/res/layout/content_themes.xml"
+            line="8"/>
+    </issue>
+
+    <issue
+        id="InflateParams"
+        message="Avoid passing `null` as the view root (needed to resolve layout parameters on the inflated layout&apos;s root element)">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/utils/CodeBlockLayoutPlugin.java"
+            line="73"/>
+    </issue>
+
+    <issue
+        id="SelectedPhotoAccess"
+        message="Your app is currently not handling Selected Photos Access introduced in Android 14+">
+        <location
+            file="src/main/AndroidManifest.xml"
+            line="11"/>
+    </issue>
+
+    <issue
+        id="AndroidGradlePluginVersion"
+        message="A newer version of Gradle than 8.13 is available: 9.2.1">
+        <location
+            file="gradle/wrapper/gradle-wrapper.properties"
+            line="4"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of `compileSdk` than 34 is available: 36">
+        <location
+            file="build.gradle.kts"
+            line="8"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.core:core-ktx than 1.12.0 is available: 1.17.0">
+        <location
+            file="build.gradle.kts"
+            line="65"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.appcompat:appcompat than 1.6.1 is available: 1.7.1">
+        <location
+            file="build.gradle.kts"
+            line="66"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of com.google.android.material:material than 1.11.0 is available: 1.13.0">
+        <location
+            file="build.gradle.kts"
+            line="67"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.test.ext:junit than 1.1.5 is available: 1.3.0">
+        <location
+            file="build.gradle.kts"
+            line="69"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.test.espresso:espresso-core than 3.5.1 is available: 3.7.0">
+        <location
+            file="build.gradle.kts"
+            line="70"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.lifecycle:lifecycle-viewmodel than 2.9.4 is available: 2.10.0">
+        <location
+            file="build.gradle.kts"
+            line="218"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.lifecycle:lifecycle-livedata than 2.9.4 is available: 2.10.0">
+        <location
+            file="build.gradle.kts"
+            line="219"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of com.android.billingclient:billing than 8.0.0 is available: 8.2.0">
+        <location
+            file="build.gradle.kts"
+            line="227"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.activity:activity than 1.11.0 is available: 1.12.1">
+        <location
+            file="gradle/libs.versions.toml"
+            line="8"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of com.google.gms.google-services than 4.4.3 is available: 4.4.4">
+        <location
+            file="gradle/libs.versions.toml"
+            line="10"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of com.google.firebase:firebase-firestore than 26.0.1 is available: 26.0.2">
+        <location
+            file="gradle/libs.versions.toml"
+            line="12"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of com.google.firebase:firebase-perf than 22.0.2 is available: 22.0.4">
+        <location
+            file="gradle/libs.versions.toml"
+            line="13"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of com.google.firebase.firebase-perf than 2.0.1 is available: 2.0.2">
+        <location
+            file="gradle/libs.versions.toml"
+            line="14"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.navigation:navigation-fragment than 2.9.5 is available: 2.9.6">
+        <location
+            file="gradle/libs.versions.toml"
+            line="16"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.navigation:navigation-ui than 2.9.5 is available: 2.9.6">
+        <location
+            file="gradle/libs.versions.toml"
+            line="17"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of com.google.firebase:firebase-crashlytics than 20.0.2 is available: 20.0.3">
+        <location
+            file="gradle/libs.versions.toml"
+            line="21"/>
+    </issue>
+
+    <issue
+        id="NewerVersionAvailable"
+        message="A newer version of com.squareup.okhttp3:okhttp than 5.2.0 is available: 5.3.2">
+        <location
+            file="build.gradle.kts"
+            line="192"/>
+    </issue>
+
+    <issue
+        id="NewerVersionAvailable"
+        message="A newer version of org.jsoup:jsoup than 1.16.1 is available: 1.21.2">
+        <location
+            file="build.gradle.kts"
+            line="228"/>
+    </issue>
+
+    <issue
+        id="NewerVersionAvailable"
+        message="A newer version of org.jetbrains.kotlin.android than 2.0.21 is available: 2.2.21">
+        <location
+            file="gradle/libs.versions.toml"
+            line="25"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="277"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="283"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="289"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="297"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="304"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="311"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="318"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="325"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="332"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="340"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="347"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="353"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="361"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="367"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="373"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="379"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="384"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="390"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="395"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="400"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="406"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="413"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="430"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="436"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="442"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="448"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="454"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="460"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="465"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="470"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="479"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="484"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="489"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="494"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="499"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="504"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="512"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="525"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="538"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="554"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="565"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="572"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="588"/>
+    </issue>
+
+    <issue
+        id="DiscouragedApi"
+        message="Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. `R.foo.bar`) than by name (e.g. `getIdentifier(&quot;bar&quot;, &quot;foo&quot;, null)`).">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeManager.java"
+            line="594"/>
+    </issue>
+
+    <issue
+        id="UnclosedTrace"
+        message="The `beginSection()` call is not always closed with a matching `endSection()` because the code in between may throw an exception">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/extras/ModelManager.java"
+            line="132"/>
+    </issue>
+
+    <issue
+        id="UseAppTint"
+        message="Must use `app:tint` instead of `android:tint`">
+        <location
+            file="src/main/res/layout/activity_settings.xml"
+            line="92"/>
+    </issue>
+
+    <issue
+        id="UseAppTint"
+        message="Must use `app:tint` instead of `android:tint`">
+        <location
+            file="src/main/res/layout/activity_settings.xml"
+            line="130"/>
+    </issue>
+
+    <issue
+        id="UseAppTint"
+        message="Must use `app:tint` instead of `android:tint`">
+        <location
+            file="src/main/res/layout/activity_settings.xml"
+            line="164"/>
+    </issue>
+
+    <issue
+        id="UseAppTint"
+        message="Must use `app:tint` instead of `android:tint`">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="238"/>
+    </issue>
+
+    <issue
+        id="UseAppTint"
+        message="Must use `app:tint` instead of `android:tint`">
+        <location
+            file="src/main/res/layout/bottom_sheet_model_selection.xml"
+            line="99"/>
+    </issue>
+
+    <issue
+        id="UseAppTint"
+        message="Must use `app:tint` instead of `android:tint`">
+        <location
+            file="src/main/res/layout/code_block.xml"
+            line="48"/>
+    </issue>
+
+    <issue
+        id="UseAppTint"
+        message="Must use `app:tint` instead of `android:tint`">
+        <location
+            file="src/main/res/layout/item_model_selection.xml"
+            line="37"/>
+    </issue>
+
+    <issue
+        id="UseAppTint"
+        message="Must use `app:tint` instead of `android:tint`">
+        <location
+            file="src/main/res/layout/item_model_selection.xml"
+            line="97"/>
+    </issue>
+
+    <issue
+        id="UseAppTint"
+        message="Must use `app:tint` instead of `android:tint`">
+        <location
+            file="src/main/res/layout/language_items.xml"
+            line="66"/>
+    </issue>
+
+    <issue
+        id="UseAppTint"
+        message="Must use `app:tint` instead of `android:tint`">
+        <location
+            file="src/main/res/layout/popup_model_selection.xml"
+            line="25"/>
+    </issue>
+
+    <issue
+        id="UseAppTint"
+        message="Must use `app:tint` instead of `android:tint`">
+        <location
+            file="src/main/res/layout/popup_model_selection.xml"
+            line="95"/>
+    </issue>
+
+    <issue
+        id="UseCompatTextViewDrawableXml"
+        message="Use `app:drawableStartCompat` instead of `android:drawableStart`">
+        <location
+            file="src/main/res/layout/bottom_sheet_options.xml"
+            line="22"/>
+    </issue>
+
+    <issue
+        id="UseCompatTextViewDrawableXml"
+        message="Use `app:drawableStartCompat` instead of `android:drawableStart`">
+        <location
+            file="src/main/res/layout/bottom_sheet_options.xml"
+            line="44"/>
+    </issue>
+
+    <issue
+        id="UseCompatTextViewDrawableXml"
+        message="Use `app:drawableStartCompat` instead of `android:drawableStart`">
+        <location
+            file="src/main/res/layout/bottom_sheet_options.xml"
+            line="66"/>
+    </issue>
+
+    <issue
+        id="UseCompatTextViewDrawableXml"
+        message="Use `app:drawableStartCompat` instead of `android:drawableStart`">
+        <location
+            file="src/main/res/layout/bottom_sheet_options.xml"
+            line="88"/>
+    </issue>
+
+    <issue
+        id="UseCompatTextViewDrawableXml"
+        message="Use `app:drawableStartCompat` instead of `android:drawableStart`">
+        <location
+            file="src/main/res/layout/bottom_sheet_options.xml"
+            line="110"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;CyoYGapIGXMIGUMQswCQYDVQQGEwJVUzETMBEGA!&quot; instead of &quot;CyoYGapIGXMIGUMQswCQYDVQQGEwJVUzETMBEGA1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="9"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;DQEBBAUAMIGUMQswCQYDVQQGEwJVUzETMBEGA!&quot; instead of &quot;DQEBBAUAMIGUMQswCQYDVQQGEwJVUzETMBEGA1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="9"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;GA!&quot; instead of &quot;GA1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="9"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;GA!&quot; instead of &quot;GA1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="9"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;GA!&quot; instead of &quot;GA1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="9"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;GA!&quot; instead of &quot;GA1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="9"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;GA!&quot; instead of &quot;GA1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="9"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;GA!&quot; instead of &quot;GA1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="9"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;GA!&quot; instead of &quot;GA1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="9"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;GA!&quot; instead of &quot;GA1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="9"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;GA!&quot; instead of &quot;GA1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="9"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;MAwGA!&quot; instead of &quot;MAwGA1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="9"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;NTZaMIGUMQswCQYDVQQGEwJVUzETMBEGA!&quot; instead of &quot;NTZaMIGUMQswCQYDVQQGEwJVUzETMBEGA1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="9"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;hZeTfHwqNvacKhp!&quot; instead of &quot;hZeTfHwqNvacKhp1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="9"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;mtKoOD!&quot; instead of &quot;mtKoOD1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="9"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;pYTEWMBQGA!&quot; instead of &quot;pYTEWMBQGA1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="9"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;pYTEWMBQGA!&quot; instead of &quot;pYTEWMBQGA1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="9"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;pYTEWMBQGA!&quot; instead of &quot;pYTEWMBQGA1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="9"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;wNfdIjIz!&quot; instead of &quot;wNfdIjIz1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="9"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;xT!&quot; instead of &quot;xT1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="9"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;GA!&quot; instead of &quot;GA1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="14"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;GA!&quot; instead of &quot;GA1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="14"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;GA!&quot; instead of &quot;GA1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="14"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;GA!&quot; instead of &quot;GA1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="14"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;MQswCQYDVQQGEwJVUzETMBEGA!&quot; instead of &quot;MQswCQYDVQQGEwJVUzETMBEGA1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="14"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;XFI!&quot; instead of &quot;XFI1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="14"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;gVmlldzEUMBIGA!&quot; instead of &quot;gVmlldzEUMBIGA1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="14"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;iZBqpknHf!&quot; instead of &quot;iZBqpknHf1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="14"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;idkyugwfYwXFU!&quot; instead of &quot;idkyugwfYwXFU1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="14"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;jMIhF!&quot; instead of &quot;jMIhF1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="14"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;jMIhF!&quot; instead of &quot;jMIhF1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="14"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;pYTEWMBQGA!&quot; instead of &quot;pYTEWMBQGA1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="14"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;sypEwPpt!&quot; instead of &quot;sypEwPpt1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="14"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;ybmlhMRYwFAYDVQQHEw!&quot; instead of &quot;ybmlhMRYwFAYDVQQHEw1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="14"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Did you mean &quot;ybmlhMRYwFAYDVQQHEw!&quot; instead of &quot;ybmlhMRYwFAYDVQQHEw1&quot;?">
+        <location
+            file="src/main/res/values/font_certs.xml"
+            line="14"/>
+    </issue>
+
+    <issue
+        id="HardwareIds"
+        message="Using `getString` to get device identifiers is not recommended">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/extras/ChatManager.java"
+            line="54"/>
+    </issue>
+
+    <issue
+        id="HardwareIds"
+        message="Using `getString` to get device identifiers is not recommended">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/adapters/ModelAdapter.java"
+            line="121"/>
+    </issue>
+
+    <issue
+        id="HardwareIds"
+        message="Using `getString` to get device identifiers is not recommended">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="1023"/>
+    </issue>
+
+    <issue
+        id="SetJavaScriptEnabled"
+        message="Using `setJavaScriptEnabled` can introduce XSS vulnerabilities into your application, review carefully">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/adapters/FontAdapter.java"
+            line="90"/>
+    </issue>
+
+    <issue
+        id="ForegroundServicesPolicy"
+        message="Android 14+ requires Foreground Service types declaration and justification. ">
+        <location
+            file="src/main/AndroidManifest.xml"
+            line="14"/>
+    </issue>
+
+    <issue
+        id="ForegroundServicesPolicy"
+        message="Android 14+ requires Foreground Service types declaration and justification. ">
+        <location
+            file="src/main/AndroidManifest.xml"
+            line="14"/>
+    </issue>
+
+    <issue
+        id="PhotoAndVideoPolicy"
+        message="To get broad access to photos and videos, apps must have core use case that requires persistent or frequent photo/video access of files located in shared storage">
+        <location
+            file="src/main/AndroidManifest.xml"
+            line="11"/>
+    </issue>
+
+    <issue
+        id="PhotoAndVideoPolicy"
+        message="To get broad access to photos and videos, apps must have core use case that requires persistent or frequent photo/video access of files located in shared storage">
+        <location
+            file="src/main/AndroidManifest.xml"
+            line="11"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/ChatActivity.java"
+            line="716"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/adapters/ChatHistoryAdapter.java"
+            line="124"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/adapters/FontAdapter.java"
+            line="41"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/adapters/FontAdapter.java"
+            line="172"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/FontSelectionActivity.java"
+            line="288"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/FontSelectionActivity.java"
+            line="333"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/adapters/LanguageAdapter.java"
+            line="141"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/LanguageSelectionActivity.java"
+            line="110"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/LanguageSelectionActivity.java"
+            line="185"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/extras/LanguageSelectorBottomSheet.java"
+            line="154"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/extras/LanguageSelectorBottomSheet.java"
+            line="234"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/adapters/MessageAdapter.java"
+            line="461"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/adapters/ModelAdapter.java"
+            line="183"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/adapters/ModelAdapter.java"
+            line="196"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/adapters/ModelSelectionAdapter.java"
+            line="40"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/adapters/ModelSelectionAdapter.java"
+            line="45"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/ModelSelectionBottomSheet.java"
+            line="277"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/ModelSelectionBottomSheet.java"
+            line="420"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewDownloadActivity.java"
+            line="1139"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewDownloadActivity.java"
+            line="1192"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewDownloadActivity.java"
+            line="1436"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewDownloadActivity.java"
+            line="1635"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewDownloadActivity.java"
+            line="1823"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewDownloadActivity.java"
+            line="1827"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewDownloadActivity.java"
+            line="1849"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewDownloadActivity.java"
+            line="1865"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewDownloadActivity.java"
+            line="1973"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewDownloadActivity.java"
+            line="1991"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewDownloadActivity.java"
+            line="2306"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="2642"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="4039"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="4827"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="4852"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeAdapter.java"
+            line="111"/>
+    </issue>
+
+    <issue
+        id="NotifyDataSetChanged"
+        message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemeAdapter.java"
+            line="279"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 29">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/extras/DownloadService.java"
+            line="577"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 29">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/extras/FCMService.java"
+            line="57"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 29">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/ModelSelectionBottomSheet.java"
+            line="284"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 29">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="3546"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 29">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="3693"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="This folder configuration (`v26`) is unnecessary; `minSdkVersion` is 29. Merge all the resources in this folder into `mipmap-anydpi`.">
+        <location
+            file="src/main/res/mipmap-anydpi-v26"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="This folder configuration (`v23`) is unnecessary; `minSdkVersion` is 29. Merge all the resources in this folder into `values`.">
+        <location
+            file="src/main/res/values-v23"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields (static reference to `AppLogger` which has field `context` pointing to `Context`); this is a memory leak">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/extras/AppLogger.java"
+            line="11"/>
+    </issue>
+
+    <issue
+        id="UseCompoundDrawables"
+        message="This tag and its children can be replaced by one `&lt;TextView/>` and a compound drawable">
+        <location
+            file="src/main/res/layout-large/activity_chat.xml"
+            line="20"/>
+    </issue>
+
+    <issue
+        id="UseCompoundDrawables"
+        message="This tag and its children can be replaced by one `&lt;TextView/>` and a compound drawable">
+        <location
+            file="src/main/res/layout/activity_settings.xml"
+            line="81"/>
+    </issue>
+
+    <issue
+        id="UseCompoundDrawables"
+        message="This tag and its children can be replaced by one `&lt;TextView/>` and a compound drawable">
+        <location
+            file="src/main/res/layout/activity_theme_selector.xml"
+            line="10"/>
+    </issue>
+
+    <issue
+        id="UseCompoundDrawables"
+        message="This tag and its children can be replaced by one `&lt;TextView/>` and a compound drawable">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="224"/>
+    </issue>
+
+    <issue
+        id="UseCompoundDrawables"
+        message="This tag and its children can be replaced by one `&lt;TextView/>` and a compound drawable">
+        <location
+            file="src/main/res/layout/download_list.xml"
+            line="232"/>
+    </issue>
+
+    <issue
+        id="UseCompoundDrawables"
+        message="This tag and its children can be replaced by one `&lt;TextView/>` and a compound drawable">
+        <location
+            file="src/main/res/layout/download_list.xml"
+            line="270"/>
+    </issue>
+
+    <issue
+        id="DisableBaselineAlignment"
+        message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance">
+        <location
+            file="src/main/res/layout-large/activity_chat.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="DisableBaselineAlignment"
+        message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="66"/>
+    </issue>
+
+    <issue
+        id="DisableBaselineAlignment"
+        message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="272"/>
+    </issue>
+
+    <issue
+        id="InefficientWeight"
+        message="Use a `layout_width` of `0dp` instead of `wrap_content` for better performance">
+        <location
+            file="src/main/res/layout/activity_chat.xml"
+            line="377"/>
+    </issue>
+
+    <issue
+        id="InefficientWeight"
+        message="Use a `layout_width` of `0dp` instead of `12dp` for better performance">
+        <location
+            file="src/main/res/layout-small/activity_chat.xml"
+            line="381"/>
+    </issue>
+
+    <issue
+        id="InefficientWeight"
+        message="Use a `layout_width` of `0dp` instead of `24dp` for better performance">
+        <location
+            file="src/main/res/layout-large/activity_chat.xml"
+            line="452"/>
+    </issue>
+
+    <issue
+        id="InefficientWeight"
+        message="Use a `layout_width` of `0dp` instead of `wrap_content` for better performance">
+        <location
+            file="src/main/res/layout/activity_theme_selector.xml"
+            line="28"/>
+    </issue>
+
+    <issue
+        id="InefficientWeight"
+        message="Use a `layout_width` of `0dp` instead of `match_parent` for better performance">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="75"/>
+    </issue>
+
+    <issue
+        id="InefficientWeight"
+        message="Use a `layout_width` of `0dp` instead of `wrap_content` for better performance">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="243"/>
+    </issue>
+
+    <issue
+        id="InefficientWeight"
+        message="Use a `layout_height` of `0dp` instead of `wrap_content` for better performance">
+        <location
+            file="src/main/res/layout/bottom_sheet_tts.xml"
+            line="11"/>
+    </issue>
+
+    <issue
+        id="InefficientWeight"
+        message="Use a `layout_width` of `0dp` instead of `wrap_content` for better performance">
+        <location
+            file="src/main/res/layout/item_styles.xml"
+            line="23"/>
+    </issue>
+
+    <issue
+        id="InefficientWeight"
+        message="Use a `layout_width` of `0dp` instead of `wrap_content` for better performance">
+        <location
+            file="src/main/res/layout/new_download_ui.xml"
+            line="33"/>
+    </issue>
+
+    <issue
+        id="Overdraw"
+        message="Possible overdraw: Root element paints background `@color/bg_new` with a theme that also paints a background (inferred theme is `@style/Theme.ZentithLLM`)">
+        <location
+            file="src/main/res/layout-large/activity_chat.xml"
+            line="9"/>
+    </issue>
+
+    <issue
+        id="Overdraw"
+        message="Possible overdraw: Root element paints background `@color/bg_new` with a theme that also paints a background (inferred theme is `@style/Theme.ZentithLLM`)">
+        <location
+            file="src/main/res/layout/activity_font_selection.xml"
+            line="8"/>
+    </issue>
+
+    <issue
+        id="Overdraw"
+        message="Possible overdraw: Root element paints background `@android:color/black` with a theme that also paints a background (inferred theme is `@style/Theme.ZentithLLM`)">
+        <location
+            file="src/main/res/layout/activity_glyph_loading.xml"
+            line="8"/>
+    </issue>
+
+    <issue
+        id="Overdraw"
+        message="Possible overdraw: Root element paints background `@color/bg_new` with a theme that also paints a background (inferred theme is `@style/Theme.ZentithLLM`)">
+        <location
+            file="src/main/res/layout/activity_language_selection.xml"
+            line="8"/>
+    </issue>
+
+    <issue
+        id="Overdraw"
+        message="Possible overdraw: Root element paints background `@color/bg_new` with a theme that also paints a background (inferred theme is `@style/Theme.ZentithLLM`)">
+        <location
+            file="src/main/res/layout/activity_login_signup.xml"
+            line="8"/>
+    </issue>
+
+    <issue
+        id="Overdraw"
+        message="Possible overdraw: Root element paints background `@color/bg_new` with a theme that also paints a background (inferred theme is `@style/Theme.ZentithLLM`)">
+        <location
+            file="src/main/res/layout/activity_main.xml"
+            line="8"/>
+    </issue>
+
+    <issue
+        id="Overdraw"
+        message="Possible overdraw: Root element paints background `@color/bg_new` with a theme that also paints a background (inferred theme is `@style/Theme.ZentithLLM`)">
+        <location
+            file="src/main/res/layout/activity_new_download.xml"
+            line="8"/>
+    </issue>
+
+    <issue
+        id="Overdraw"
+        message="Possible overdraw: Root element paints background `@color/bg_new` with a theme that also paints a background (inferred theme is `@style/Theme.ZentithLLM`)">
+        <location
+            file="src/main/res/layout/activity_onboarding.xml"
+            line="6"/>
+    </issue>
+
+    <issue
+        id="Overdraw"
+        message="Possible overdraw: Root element paints background `@color/bg_new` with a theme that also paints a background (inferred theme is `@style/Theme.ZentithLLM`)">
+        <location
+            file="src/main/res/layout/activity_settings.xml"
+            line="8"/>
+    </issue>
+
+    <issue
+        id="Overdraw"
+        message="Possible overdraw: Root element paints background `?attr/colorSurface` with a theme that also paints a background (inferred theme is `@style/Theme.ZentithLLM`)">
+        <location
+            file="src/main/res/layout/bottom_sheet_recommended_model.xml"
+            line="7"/>
+    </issue>
+
+    <issue
+        id="Overdraw"
+        message="Possible overdraw: Root element paints background `@color/bg_new` with a theme that also paints a background (inferred theme is `@style/Theme.ZentithLLM`)">
+        <location
+            file="src/main/res/layout/bottom_sheet_terms.xml"
+            line="6"/>
+    </issue>
+
+    <issue
+        id="Overdraw"
+        message="Possible overdraw: Root element paints background `?attr/colorSurface` with a theme that also paints a background (inferred theme is `@style/Theme.ZentithLLM`)">
+        <location
+            file="src/main/res/layout/model_config_dialog.xml"
+            line="6"/>
+    </issue>
+
+    <issue
+        id="Overdraw"
+        message="Possible overdraw: Root element paints background `@color/textarea_bg` with a theme that also paints a background (inferred theme is `@style/Theme.ZentithLLM`)">
+        <location
+            file="src/main/res/layout/new_download_ui.xml"
+            line="11"/>
+    </issue>
+
+    <issue
+        id="Overdraw"
+        message="Possible overdraw: Root element paints background `@color/bg_new` with a theme that also paints a background (inferred theme is `@style/Theme.ZentithLLM`)">
+        <location
+            file="src/main/res/layout/whats_new.xml"
+            line="6"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.layout.activity_download` appears to be unused">
+        <location
+            file="src/main/res/layout/activity_download.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.layout.activity_home` appears to be unused">
+        <location
+            file="src/main/res/layout/activity_home.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.layout.activity_huggingface_auth` appears to be unused">
+        <location
+            file="src/main/res/layout/activity_huggingface_auth.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.layout.activity_image_generation` appears to be unused">
+        <location
+            file="src/main/res/layout/activity_image_generation.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.layout.activity_model_selection` appears to be unused">
+        <location
+            file="src/main/res/layout/activity_model_selection.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.layout.activity_onboarding2` appears to be unused">
+        <location
+            file="src/main/res/layout/activity_onboarding2.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.layout.activity_test` appears to be unused">
+        <location
+            file="src/main/res/layout/activity_test.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.array.font_options` appears to be unused">
+        <location
+            file="src/main/res/values/arrays.xml"
+            line="3"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.layout.bottom_sheet_recommended_model` appears to be unused">
+        <location
+            file="src/main/res/layout/bottom_sheet_recommended_model.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.color.white` appears to be unused">
+        <location
+            file="src/main/res/values/colors.xml"
+            line="4"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.color.select_model_bg` appears to be unused">
+        <location
+            file="src/main/res/values/colors.xml"
+            line="9"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.color.primary` appears to be unused">
+        <location
+            file="src/main/res/values/colors.xml"
+            line="12"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.layout.content_themes` appears to be unused">
+        <location
+            file="src/main/res/layout/content_themes.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.layout.dialog_general_feedback` appears to be unused">
+        <location
+            file="src/main/res/layout/dialog_general_feedback.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.dimen.fab_margin` appears to be unused">
+        <location
+            file="src/main/res/values/dimens.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.download` appears to be unused">
+        <location
+            file="src/main/res/drawable/download.gif"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.ic_default` appears to be unused">
+        <location
+            file="src/main/res/drawable/ic_default.png"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.ic_dynamic_preview` appears to be unused">
+        <location
+            file="src/main/res/drawable/ic_dynamic_preview.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.ic_launcher_background` appears to be unused">
+        <location
+            file="src/main/res/drawable/ic_launcher_background.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.ic_model` appears to be unused">
+        <location
+            file="src/main/res/drawable/ic_model.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.india_independence` appears to be unused">
+        <location
+            file="src/main/res/drawable/india_independence.png"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.indian_logo` appears to be unused">
+        <location
+            file="src/main/res/drawable/indian_logo.png"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.layout.item_download_file` appears to be unused">
+        <location
+            file="src/main/res/layout/item_download_file.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.layout.item_theme` appears to be unused">
+        <location
+            file="src/main/res/layout/item_theme.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.model_bg` appears to be unused">
+        <location
+            file="src/main/res/drawable/model_bg.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.navigation.nav_graph` appears to be unused">
+        <location
+            file="src/main/res/navigation/nav_graph.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.navigation.nav_graph2` appears to be unused">
+        <location
+            file="src/main/res/navigation/nav_graph2.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.layout.popup_model_selection` appears to be unused">
+        <location
+            file="src/main/res/layout/popup_model_selection.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.xml.remote_config_defaults` appears to be unused">
+        <location
+            file="src/main/res/xml/remote_config_defaults.xml"
+            line="1"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.send_24dp_e3e3e3_fill0_wght400_grad0_opsz24` appears to be unused">
+        <location
+            file="src/main/res/drawable/send_24dp_e3e3e3_fill0_wght400_grad0_opsz24.xml"
+            line="1"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.send_button_bg` appears to be unused">
+        <location
+            file="src/main/res/drawable/send_button_bg.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.layout.spinner_item` appears to be unused">
+        <location
+            file="src/main/res/layout/spinner_item.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.spinner_item_bg` appears to be unused">
+        <location
+            file="src/main/res/drawable/spinner_item_bg.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.spinner_popup_bg` appears to be unused">
+        <location
+            file="src/main/res/drawable/spinner_popup_bg.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.first_fragment_label` appears to be unused">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.second_fragment_label` appears to be unused">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="14"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.next` appears to be unused">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="15"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.previous` appears to be unused">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="16"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.nothing_api_key` appears to be unused">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="18"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.lorem_ipsum` appears to be unused">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="19"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.title_nothinggylph` appears to be unused">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="58"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.title_offlinetranslation` appears to be unused">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="59"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.downloading_gemma_32` appears to be unused">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="65"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.settings` appears to be unused">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="70"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.play_pause_audio` appears to be unused">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="83"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.remove_audio` appears to be unused">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="84"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.default_playback_time` appears to be unused">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="85"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.style.WavyProgressIndicator` appears to be unused">
+        <location
+            file="src/main/res/values/styles.xml"
+            line="3"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.textbox` appears to be unused">
+        <location
+            file="src/main/res/drawable/textbox.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.style.Base_Theme_ZentithLLM` appears to be unused">
+        <location
+            file="src/main/res/values/themes.xml"
+            line="7"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.wave_pattern` appears to be unused">
+        <location
+            file="src/main/res/drawable/wave_pattern.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.wavy_progress_animated` appears to be unused">
+        <location
+            file="src/main/res/drawable/wavy_progress_animated.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.wavy_progress_indicator` appears to be unused">
+        <location
+            file="src/main/res/drawable/wavy_progress_indicator.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.wavy_progress_pattern` appears to be unused">
+        <location
+            file="src/main/res/drawable/wavy_progress_pattern.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.wavy_progress_track` appears to be unused">
+        <location
+            file="src/main/res/drawable/wavy_progress_track.xml"
+            line="2"/>
+    </issue>
+
+    <issue
+        id="UselessParent"
+        message="This `LinearLayout` layout or its `LinearLayout` parent is unnecessary">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="74"/>
+    </issue>
+
+    <issue
+        id="TooDeepLayout"
+        message="`activiy_chat_new.xml` has more than 10 levels, bad for performance">
+        <location
+            file="src/main/res/layout/activiy_chat_new.xml"
+            line="365"/>
+    </issue>
+
+    <issue
+        id="TooDeepLayout"
+        message="`airesponse.xml` has more than 10 levels, bad for performance">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="116"/>
+    </issue>
+
+    <issue
+        id="TypographyEllipsis"
+        message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="69"/>
+    </issue>
+
+    <issue
+        id="GifUsage"
+        message="Using the `.gif` format for bitmaps is discouraged">
+        <location
+            file="src/main/res/drawable/download.gif"/>
+    </issue>
+
+    <issue
+        id="GifUsage"
+        message="Using the `.gif` format for bitmaps is discouraged">
+        <location
+            file="src/main/res/drawable/response.gif"/>
+    </issue>
+
+    <issue
+        id="IconLocation"
+        message="Found bitmap drawable `res/drawable/background.png` in densityless folder">
+        <location
+            file="src/main/res/drawable/background.png"/>
+    </issue>
+
+    <issue
+        id="IconLocation"
+        message="Found bitmap drawable `res/drawable/banner.png` in densityless folder">
+        <location
+            file="src/main/res/drawable/banner.png"/>
+    </issue>
+
+    <issue
+        id="IconLocation"
+        message="Found bitmap drawable `res/drawable/chat_naturally.png` in densityless folder">
+        <location
+            file="src/main/res/drawable/chat_naturally.png"/>
+    </issue>
+
+    <issue
+        id="IconLocation"
+        message="Found bitmap drawable `res/drawable/clouddownload.png` in densityless folder">
+        <location
+            file="src/main/res/drawable/clouddownload.png"/>
+    </issue>
+
+    <issue
+        id="IconLocation"
+        message="Found bitmap drawable `res/drawable/download.gif` in densityless folder">
+        <location
+            file="src/main/res/drawable/download.gif"/>
+    </issue>
+
+    <issue
+        id="IconLocation"
+        message="Found bitmap drawable `res/drawable/ic_default.png` in densityless folder">
+        <location
+            file="src/main/res/drawable/ic_default.png"/>
+    </issue>
+
+    <issue
+        id="IconLocation"
+        message="Found bitmap drawable `res/drawable/img.png` in densityless folder">
+        <location
+            file="src/main/res/drawable/img.png"/>
+    </issue>
+
+    <issue
+        id="IconLocation"
+        message="Found bitmap drawable `res/drawable/img_1.png` in densityless folder">
+        <location
+            file="src/main/res/drawable/img_1.png"/>
+    </issue>
+
+    <issue
+        id="IconLocation"
+        message="Found bitmap drawable `res/drawable/india_icon.png` in densityless folder">
+        <location
+            file="src/main/res/drawable/india_icon.png"/>
+    </issue>
+
+    <issue
+        id="IconLocation"
+        message="Found bitmap drawable `res/drawable/india_independence.png` in densityless folder">
+        <location
+            file="src/main/res/drawable/india_independence.png"/>
+    </issue>
+
+    <issue
+        id="IconLocation"
+        message="Found bitmap drawable `res/drawable/indian_logo.png` in densityless folder">
+        <location
+            file="src/main/res/drawable/indian_logo.png"/>
+    </issue>
+
+    <issue
+        id="IconLocation"
+        message="Found bitmap drawable `res/drawable/response.gif` in densityless folder">
+        <location
+            file="src/main/res/drawable/response.gif"/>
+    </issue>
+
+    <issue
+        id="IconLocation"
+        message="Found bitmap drawable `res/drawable/youtube.png` in densityless folder">
+        <location
+            file="src/main/res/drawable/youtube.png"/>
+    </issue>
+
+    <issue
+        id="ButtonStyle"
+        message="Buttons in button bars should be borderless; use `style=&quot;?android:attr/buttonBarButtonStyle&quot;` (and `?android:attr/buttonBarStyle` on the parent)">
+        <location
+            file="src/main/res/layout/activity_onboarding.xml"
+            line="43"/>
+    </issue>
+
+    <issue
+        id="ButtonStyle"
+        message="Buttons in button bars should be borderless; use `style=&quot;?android:attr/buttonBarButtonStyle&quot;` (and `?android:attr/buttonBarStyle` on the parent)">
+        <location
+            file="src/main/res/layout/activity_onboarding.xml"
+            line="54"/>
+    </issue>
+
+    <issue
+        id="ButtonStyle"
+        message="Buttons in button bars should be borderless; use `style=&quot;?android:attr/buttonBarButtonStyle&quot;` (and `?android:attr/buttonBarStyle` on the parent)">
+        <location
+            file="src/main/res/layout/activity_test.xml"
+            line="51"/>
+    </issue>
+
+    <issue
+        id="ButtonStyle"
+        message="Buttons in button bars should be borderless; use `style=&quot;?android:attr/buttonBarButtonStyle&quot;` (and `?android:attr/buttonBarStyle` on the parent)">
+        <location
+            file="src/main/res/layout/activity_test.xml"
+            line="60"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10sp`">
+        <location
+            file="src/main/res/layout-small/activity_chat.xml"
+            line="174"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10sp`">
+        <location
+            file="src/main/res/layout-small/activity_chat.xml"
+            line="244"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `9sp`">
+        <location
+            file="src/main/res/layout-small/activity_chat.xml"
+            line="375"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10sp`">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="292"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10sp`">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="300"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10sp`">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="308"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10sp`">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="325"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10sp`">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="333"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10sp`">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="341"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10sp`">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="358"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10sp`">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="366"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10sp`">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="374"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10sp`">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="391"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10sp`">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="399"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10sp`">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="406"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10sp`">
+        <location
+            file="src/main/res/layout/item_theme.xml"
+            line="66"/>
+    </issue>
+
+    <issue
+        id="Autofill"
+        message="Missing `autofillHints` attribute">
+        <location
+            file="src/main/res/layout/activity_font_selection.xml"
+            line="40"/>
+    </issue>
+
+    <issue
+        id="Autofill"
+        message="Missing `autofillHints` attribute">
+        <location
+            file="src/main/res/layout/activity_huggingface_auth.xml"
+            line="29"/>
+    </issue>
+
+    <issue
+        id="Autofill"
+        message="Missing `autofillHints` attribute">
+        <location
+            file="src/main/res/layout/activity_login_signup.xml"
+            line="57"/>
+    </issue>
+
+    <issue
+        id="Autofill"
+        message="Missing `autofillHints` attribute">
+        <location
+            file="src/main/res/layout/activity_login_signup.xml"
+            line="70"/>
+    </issue>
+
+    <issue
+        id="Autofill"
+        message="Missing `autofillHints` attribute">
+        <location
+            file="src/main/res/layout/activity_login_signup.xml"
+            line="83"/>
+    </issue>
+
+    <issue
+        id="Autofill"
+        message="Missing `autofillHints` attribute">
+        <location
+            file="src/main/res/layout/activity_test.xml"
+            line="117"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead (androidx.core:core-ktx is already available as `core-ktx`, but using version 1.17.0 instead)">
+        <location
+            file="build.gradle.kts"
+            line="65"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead (androidx.appcompat:appcompat is already available as `appcompat`, but using version 1.7.1 instead)">
+        <location
+            file="build.gradle.kts"
+            line="66"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead (com.google.android.material:material is already available as `material`, but using version 1.13.0 instead)">
+        <location
+            file="build.gradle.kts"
+            line="67"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use the existing version catalog reference (`libs.junit`) instead">
+        <location
+            file="build.gradle.kts"
+            line="68"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead (androidx.test.ext:junit is already available as `ext-junit`, but using version 1.3.0 instead)">
+        <location
+            file="build.gradle.kts"
+            line="69"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead (androidx.test.espresso:espresso-core is already available as `espresso-core`, but using version 3.7.0 instead)">
+        <location
+            file="build.gradle.kts"
+            line="70"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="151"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="152"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="178"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="183"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="186"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="189"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="192"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="195"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="196"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="197"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="198"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="199"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="200"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="201"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="204"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use the existing version catalog reference (`libs.material`) instead">
+        <location
+            file="build.gradle.kts"
+            line="207"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="210"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="211"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="212"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="215"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="218"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="219"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use the existing version catalog reference (`libs.play.services.tflite.java`) instead">
+        <location
+            file="build.gradle.kts"
+            line="223"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="224"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="225"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="226"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="227"/>
+    </issue>
+
+    <issue
+        id="UseTomlInstead"
+        message="Use version catalog instead">
+        <location
+            file="build.gradle.kts"
+            line="228"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout-small/activity_chat.xml"
+            line="46"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/activity_chat.xml"
+            line="46"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout-large/activity_chat.xml"
+            line="110"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout-small/activity_chat.xml"
+            line="113"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/activity_chat.xml"
+            line="113"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout-large/activity_chat.xml"
+            line="118"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout-small/activity_chat.xml"
+            line="156"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/activity_chat.xml"
+            line="156"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout-small/activity_chat.xml"
+            line="181"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/activity_chat.xml"
+            line="181"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout-large/activity_chat.xml"
+            line="186"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout-large/activity_chat.xml"
+            line="229"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout-large/activity_chat.xml"
+            line="254"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/activity_chat.xml"
+            line="375"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout-small/activity_chat.xml"
+            line="379"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout-large/activity_chat.xml"
+            line="450"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/activity_login_signup.xml"
+            line="11"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/activity_login_signup.xml"
+            line="122"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/activity_main.xml"
+            line="11"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/activity_settings.xml"
+            line="88"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/activity_settings.xml"
+            line="126"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/activity_settings.xml"
+            line="160"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/activity_theme_selector.xml"
+            line="20"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/activiy_chat_new.xml"
+            line="226"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/activiy_chat_new.xml"
+            line="394"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="122"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="232"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/bottom_sheet_model_selection.xml"
+            line="95"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/chat_item.xml"
+            line="34"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/download_list.xml"
+            line="240"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/download_list.xml"
+            line="278"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/item_model_selection.xml"
+            line="30"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/item_model_selection.xml"
+            line="92"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/language_items.xml"
+            line="37"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/language_items.xml"
+            line="59"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/model_list.xml"
+            line="32"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/model_list.xml"
+            line="84"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/model_list.xml"
+            line="109"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/model_list.xml"
+            line="121"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/popup_model_selection.xml"
+            line="91"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/usermessage.xml"
+            line="20"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/whats_new.xml"
+            line="16"/>
+    </issue>
+
+    <issue
+        id="ContentDescription"
+        message="Missing `contentDescription` attribute on image">
+        <location
+            file="src/main/res/layout/youtube_api_response.xml"
+            line="27"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/ChatActivity.java"
+            line="535"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/ChatActivity.java"
+            line="824"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/ChatActivity.java"
+            line="934"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/utils/CodeBlockLayoutPlugin.java"
+            line="83"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/FontSelectionActivity.java"
+            line="160"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/FontSelectionActivity.java"
+            line="160"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/FontSelectionActivity.java"
+            line="295"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/FontSelectionActivity.java"
+            line="295"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/adapters/FontVariantAdapter.java"
+            line="63"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/ModelSelectionBottomSheet.java"
+            line="328"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewDownloadActivity.java"
+            line="1809"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="301"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="308"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="308"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="348"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="348"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="674"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="674"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="752"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="817"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="2280"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="2280"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="2424"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="2424"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="2442"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="3019"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="3077"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="3093"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="4574"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="4651"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/NewUIActivity.java"
+            line="4679"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/OnboardingActivity.java"
+            line="152"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/OnboardingActivity.java"
+            line="155"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/SettingsActivity.java"
+            line="70"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/SettingsActivity.java"
+            line="70"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/activities/SettingsActivity.java"
+            line="72"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/adapters/TermsPagerAdapter.java"
+            line="48"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemePreviewView.java"
+            line="100"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead.">
+        <location
+            file="src/main/java/in/nishantapps/zentithllmai/theme/ThemePreviewView.java"
+            line="107"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Chat History&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout-large/activity_chat.xml"
+            line="35"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;ZentithLLM&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout-small/activity_chat.xml"
+            line="61"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;ZentithLLM&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_chat.xml"
+            line="61"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;New Chat&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout-large/activity_chat.xml"
+            line="81"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Clear All&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout-large/activity_chat.xml"
+            line="93"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;ZentithLLM&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout-large/activity_chat.xml"
+            line="134"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;0:00 / 0:00&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout-small/activity_chat.xml"
+            line="172"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;0:00 / 0:00&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_chat.xml"
+            line="172"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;0:00 / 0:00&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout-large/activity_chat.xml"
+            line="246"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Hugging Face Model&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_chat.xml"
+            line="373"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Hugging Face Model&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout-small/activity_chat.xml"
+            line="374"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Chat History&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_chat.xml"
+            line="422"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Chat History&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout-small/activity_chat.xml"
+            line="427"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Hugging Face Model&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout-large/activity_chat.xml"
+            line="447"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;New Chat&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_chat.xml"
+            line="457"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;New Chat&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout-small/activity_chat.xml"
+            line="462"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Clear All&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_chat.xml"
+            line="467"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Clear All&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout-small/activity_chat.xml"
+            line="474"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Search&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_font_selection.xml"
+            line="37"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Search fonts...&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_font_selection.xml"
+            line="46"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Clear search&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_font_selection.xml"
+            line="61"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;🔓 Unlock All Fonts&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_font_selection.xml"
+            line="76"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;No fonts found&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_font_selection.xml"
+            line="100"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;ZentithLLM&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_glyph_loading.xml"
+            line="15"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Initializing...&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_glyph_loading.xml"
+            line="28"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;◯ Glyph Interface Active ◯&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_glyph_loading.xml"
+            line="40"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Loading AI model in background...\nGlyph animation will continue until processing is complete.&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_glyph_loading.xml"
+            line="52"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Hugging Face Authentication&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_huggingface_auth.xml"
+            line="12"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Please enter your Hugging Face API token to download models. You can get your token from https://huggingface.co/settings/tokens&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_huggingface_auth.xml"
+            line="23"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Enter your Hugging Face token&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_huggingface_auth.xml"
+            line="34"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Submit&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_huggingface_auth.xml"
+            line="46"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Search languages&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_language_selection.xml"
+            line="34"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Ukraine Flag&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_language_selection.xml"
+            line="47"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Select Language&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_language_selection.xml"
+            line="59"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Signup&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_login_signup.xml"
+            line="52"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Name&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_login_signup.xml"
+            line="66"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Email&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_login_signup.xml"
+            line="79"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Pasword&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_login_signup.xml"
+            line="92"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Next&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_login_signup.xml"
+            line="102"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Choose Profile Picture (Optional)&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_login_signup.xml"
+            line="137"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Signup&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_login_signup.xml"
+            line="149"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Clear Logs&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_logs.xml"
+            line="12"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Offline AI • Private AI &quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_main.xml"
+            line="28"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;An error occured while loading the models.&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_model_selection.xml"
+            line="44"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Search models&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_new_download.xml"
+            line="36"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Skip&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_onboarding.xml"
+            line="51"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Next&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_onboarding.xml"
+            line="62"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Settngs&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_settings.xml"
+            line="41"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;App Appearance&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_settings.xml"
+            line="67"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Language&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_settings.xml"
+            line="102"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Themes&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_settings.xml"
+            line="144"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Dark Theme&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_settings.xml"
+            line="153"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Version: 2.0.4 Debug&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_settings.xml"
+            line="177"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;ZentithLLM Chat Interface&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_test.xml"
+            line="16"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Initializing...&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_test.xml"
+            line="30"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Load Model&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_test.xml"
+            line="56"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Clear Chat&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_test.xml"
+            line="65"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Welcome to ZentithLLM Chat!\nLoad a model and start chatting...&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_test.xml"
+            line="94"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Type your message here...&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_test.xml"
+            line="122"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Send message&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_test.xml"
+            line="138"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Themes&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_theme_selector.xml"
+            line="33"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Free Themes&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_theme_selector.xml"
+            line="64"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Premium Themes&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_theme_selector.xml"
+            line="87"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Elite Themes&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_theme_selector.xml"
+            line="110"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;🚀 Unlock Premium Themes&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_theme_selector.xml"
+            line="148"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Access exclusive themes with stunning visuals and unique effects!&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_theme_selector.xml"
+            line="158"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Upgrade Now&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activity_theme_selector.xml"
+            line="170"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Select Model&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activiy_chat_new.xml"
+            line="59"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Chat History&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activiy_chat_new.xml"
+            line="473"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;New Chat&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activiy_chat_new.xml"
+            line="508"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Clear All&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/activiy_chat_new.xml"
+            line="518"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Thinking...&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="60"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;AI response&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="142"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;AI response might be incorrect. \n Please check it accordingly&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="170"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;4.2 s&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="206"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Show Stats&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="248"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;1st token&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="290"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;0.66&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="298"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;sec&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="306"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Prefill Speed&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="323"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;1.51&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="331"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;tokens/s&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="339"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Decode Speed&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="356"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;3.21&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="364"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;tokens/s&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="372"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Latency&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="389"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;4.33&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="397"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;sec&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="405"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Model selection header&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_model_selection.xml"
+            line="19"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Model icon&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_model_selection.xml"
+            line="25"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Select Model&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_model_selection.xml"
+            line="32"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Close model selection&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_model_selection.xml"
+            line="44"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Search models&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_model_selection.xml"
+            line="68"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;No models found&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_model_selection.xml"
+            line="106"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Download some models to get started&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_model_selection.xml"
+            line="115"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;You can download models from the Download section&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_model_selection.xml"
+            line="124"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Loading models...&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_model_selection.xml"
+            line="152"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Download models&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_model_selection.xml"
+            line="165"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Read Aloud&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_options.xml"
+            line="26"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Copy&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_options.xml"
+            line="48"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Regenerate&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_options.xml"
+            line="70"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Report&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_options.xml"
+            line="92"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Select Text&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_options.xml"
+            line="114"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Model Name&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_recommended_model.xml"
+            line="14"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Model description...&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_recommended_model.xml"
+            line="25"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Download&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_recommended_model.xml"
+            line="34"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Terms and Privacy&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_terms.xml"
+            line="23"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Terms&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_terms.xml"
+            line="49"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Privacy&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_terms.xml"
+            line="54"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;I have read and agree to the Terms and Privacy Policy&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_terms.xml"
+            line="71"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Accept&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_terms.xml"
+            line="82"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Slow&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_tts.xml"
+            line="56"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Fast&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/bottom_sheet_tts.xml"
+            line="67"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Chat Title&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/chat_item.xml"
+            line="27"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;2 hours ago&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/chat_item.xml"
+            line="53"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Last message preview...&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/chat_item.xml"
+            line="63"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;New Chat&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/menu/chat_menu.xml"
+            line="6"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Model Config&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/menu/chat_menu.xml"
+            line="11"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;JAVASCRIPT&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/code_block.xml"
+            line="36"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Copy code&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/code_block.xml"
+            line="50"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;const express = require(&apos;express&apos;);&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/code_block.xml"
+            line="70"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Send Feedback&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/dialog_general_feedback.xml"
+            line="13"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Your feedback&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/dialog_general_feedback.xml"
+            line="20"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Cancel&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/dialog_general_feedback.xml"
+            line="40"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Submit&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/dialog_general_feedback.xml"
+            line="45"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Rate this Model&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/dialog_model_feedback.xml"
+            line="13"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Your feedback (optional)&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/dialog_model_feedback.xml"
+            line="29"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Cancel&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/dialog_model_feedback.xml"
+            line="49"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Submit&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/dialog_model_feedback.xml"
+            line="54"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Font Family Name&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/font_item.xml"
+            line="32"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Locked font&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/font_item.xml"
+            line="54"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Model Name&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/item_model_selection.xml"
+            line="62"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Company&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/item_model_selection.xml"
+            line="74"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Size&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/item_model_selection.xml"
+            line="85"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;200&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/item_styles.xml"
+            line="27"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Buy&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/item_styles.xml"
+            line="37"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Terms content goes here&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/item_terms_page.xml"
+            line="12"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Theme Name&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/item_theme.xml"
+            line="49"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;FREE&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/item_theme.xml"
+            line="64"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Theme description&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/item_theme.xml"
+            line="80"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;✓ Active&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/item_theme.xml"
+            line="96"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Apply&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/item_theme.xml"
+            line="108"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Hindi&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/language_items.xml"
+            line="55"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Model Configuration&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/model_config_dialog.xml"
+            line="13"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Max Tokens&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/model_config_dialog.xml"
+            line="23"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;TopK&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/model_config_dialog.xml"
+            line="60"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;TopP&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/model_config_dialog.xml"
+            line="97"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Temperature&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/model_config_dialog.xml"
+            line="135"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Choose accelerator&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/model_config_dialog.xml"
+            line="174"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;CPU&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/model_config_dialog.xml"
+            line="200"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;GPU&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/model_config_dialog.xml"
+            line="210"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Random Seed (optional)&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/model_config_dialog.xml"
+            line="219"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Cancel&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/model_config_dialog.xml"
+            line="241"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;OK&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/model_config_dialog.xml"
+            line="249"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Gemma 3n E4B IT Int4&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/model_list.xml"
+            line="53"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Google • 4.10 GB&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/model_list.xml"
+            line="62"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Delete&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/model_list.xml"
+            line="71"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Set as Default&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/model_list.xml"
+            line="79"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;0.0&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/model_list.xml"
+            line="137"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Hammer 2.1 1B&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/new_download_ui.xml"
+            line="36"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;TextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextViewTextView&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/new_download_ui.xml"
+            line="48"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Onboarding illustration&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/onboarding_item.xml"
+            line="20"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Onboarding description text.&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/onboarding_item.xml"
+            line="33"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Onboarding Title&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/onboarding_item.xml"
+            line="48"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Model selection header&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/popup_model_selection.xml"
+            line="19"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Model icon&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/popup_model_selection.xml"
+            line="27"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Select Model&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/popup_model_selection.xml"
+            line="33"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Close model selection&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/popup_model_selection.xml"
+            line="45"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;No models found&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/popup_model_selection.xml"
+            line="102"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Download some models to get started&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/popup_model_selection.xml"
+            line="111"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;You can download models from the Download section&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/popup_model_selection.xml"
+            line="120"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Loading models...&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/popup_model_selection.xml"
+            line="148"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;User message&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/usermessage.xml"
+            line="50"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Whats New!!&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/whats_new.xml"
+            line="30"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;TextView&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/whats_new.xml"
+            line="39"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Got It!&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/whats_new.xml"
+            line="58"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Youtube Video Title&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/youtube_api_response.xml"
+            line="45"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;Author&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/youtube_api_response.xml"
+            line="60"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;00:00:00&quot;, should use `@string` resource">
+        <location
+            file="src/main/res/layout/youtube_api_response.xml"
+            line="69"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Use &quot;`end`&quot; instead of &quot;`right`&quot; to ensure correct behavior in right-to-left locales">
+        <location
+            file="src/main/res/layout/activity_chat.xml"
+            line="353"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Use &quot;`end`&quot; instead of &quot;`right`&quot; to ensure correct behavior in right-to-left locales">
+        <location
+            file="src/main/res/layout/activity_chat.xml"
+            line="353"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginLeft` with `android:layout_marginStart=&quot;10dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/activity_chat.xml"
+            line="380"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginLeft` with `android:layout_marginStart=&quot;10dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/activity_chat.xml"
+            line="380"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:drawableLeft` with `android:drawableStart=&quot;@drawable/baseline_person_24&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/activity_login_signup.xml"
+            line="63"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:drawableLeft` with `android:drawableStart=&quot;@drawable/baseline_person_24&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/activity_login_signup.xml"
+            line="63"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:drawableLeft` with `android:drawableStart=&quot;@drawable/baseline_email_24&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/activity_login_signup.xml"
+            line="76"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:drawableLeft` with `android:drawableStart=&quot;@drawable/baseline_email_24&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/activity_login_signup.xml"
+            line="76"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:drawableLeft` with `android:drawableStart=&quot;@drawable/baseline_key_24&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/activity_login_signup.xml"
+            line="89"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:drawableLeft` with `android:drawableStart=&quot;@drawable/baseline_key_24&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/activity_login_signup.xml"
+            line="89"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Use &quot;`end`&quot; instead of &quot;`right`&quot; to ensure correct behavior in right-to-left locales">
+        <location
+            file="src/main/res/layout/activity_login_signup.xml"
+            line="146"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Use &quot;`end`&quot; instead of &quot;`right`&quot; to ensure correct behavior in right-to-left locales">
+        <location
+            file="src/main/res/layout/activity_login_signup.xml"
+            line="146"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginLeft` with `android:layout_marginStart=&quot;10dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/activity_theme_selector.xml"
+            line="30"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginLeft` with `android:layout_marginStart=&quot;10dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/activity_theme_selector.xml"
+            line="30"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginRight` with `android:layout_marginEnd=&quot;10dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/activiy_chat_new.xml"
+            line="261"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginRight` with `android:layout_marginEnd=&quot;10dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/activiy_chat_new.xml"
+            line="261"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginRight` with `android:layout_marginEnd=&quot;10dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/activiy_chat_new.xml"
+            line="398"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginRight` with `android:layout_marginEnd=&quot;10dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/activiy_chat_new.xml"
+            line="398"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginLeft` with `android:layout_marginStart=&quot;10dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="168"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginLeft` with `android:layout_marginStart=&quot;10dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="168"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginLeft` with `android:layout_marginStart=&quot;20dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="216"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginLeft` with `android:layout_marginStart=&quot;20dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="216"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginLeft` with `android:layout_marginStart=&quot;0dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="236"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginLeft` with `android:layout_marginStart=&quot;0dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/airesponse.xml"
+            line="236"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginLeft` with `android:layout_marginStart=&quot;5dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/download_list.xml"
+            line="253"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginLeft` with `android:layout_marginStart=&quot;5dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/download_list.xml"
+            line="253"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginLeft` with `android:layout_marginStart=&quot;5dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/download_list.xml"
+            line="290"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginLeft` with `android:layout_marginStart=&quot;5dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/download_list.xml"
+            line="290"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginLeft` with `android:layout_marginStart=&quot;10dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/item_styles.xml"
+            line="25"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginLeft` with `android:layout_marginStart=&quot;10dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/item_styles.xml"
+            line="25"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginLeft` with `android:layout_marginStart=&quot;10dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/language_items.xml"
+            line="29"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginLeft` with `android:layout_marginStart=&quot;10dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/language_items.xml"
+            line="29"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginLeft` with `android:layout_marginStart=&quot;20dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/language_items.xml"
+            line="53"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginLeft` with `android:layout_marginStart=&quot;20dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/language_items.xml"
+            line="53"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginRight` with `android:layout_marginEnd=&quot;10dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/language_items.xml"
+            line="64"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginRight` with `android:layout_marginEnd=&quot;10dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/language_items.xml"
+            line="64"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginLeft` with `android:layout_marginStart=&quot;10dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/youtube_api_response.xml"
+            line="38"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Consider replacing `android:layout_marginLeft` with `android:layout_marginStart=&quot;10dp&quot;` to better support right-to-left layouts">
+        <location
+            file="src/main/res/layout/youtube_api_response.xml"
+            line="38"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Use &quot;`end`&quot; instead of &quot;`right`&quot; to ensure correct behavior in right-to-left locales">
+        <location
+            file="src/main/res/layout/youtube_api_response.xml"
+            line="68"/>
+    </issue>
+
+    <issue
+        id="RtlHardcoded"
+        message="Use &quot;`end`&quot; instead of &quot;`right`&quot; to ensure correct behavior in right-to-left locales">
+        <location
+            file="src/main/res/layout/youtube_api_response.xml"
+            line="68"/>
+    </issue>
+
+</issues>

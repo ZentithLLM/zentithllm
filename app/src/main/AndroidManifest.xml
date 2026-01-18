@@ -35,36 +35,19 @@
             android:name=".activities.ChatActivity"
             android:exported="false" />
         <activity
-            android:name=".activities.LoginSignupActivity"
-            android:exported="false" />
-        <activity
-            android:name=".activities.FontSelectionActivity"
-            android:exported="false" />
-        <activity
-            android:name=".activities.GlyphLoadingActivity"
-            android:exported="false" />
-        <activity
-            android:name=".activities.LanguageSelectionActivity"
-            android:exported="false" />
-        <activity
-            android:name=".activities.SettingsActivity"
-            android:exported="false" />
-        <activity
-            android:name=".activities.ThemeActivity"
-            android:exported="false" />
-        <activity
-            android:name=".theme.ThemeSelectorActivity"
+            android:name=".activities.ModelBrowserActivity"
             android:exported="false"
-            android:label="Theme Selector"
-            android:theme="@style/Theme.ZentithLLM" />
+            android:label="@string/title_browse_models" />
         <activity
-            android:name=".activities.NewDownloadActivity"
-            android:exported="false" />
+            android:name=".activities.ModelDownloadActivity"
+            android:exported="false"
+            android:label="@string/title_download_models" />
         <activity
-            android:name=".activities.NewUIActivity"
-            android:exported="false" />
+            android:name=".activities.DownloadedModelsActivity"
+            android:exported="false"
+            android:label="@string/title_downloaded_models" />
         <activity
-            android:name=".activities.OnboardingActivity"
+            android:name=".activities.OnBoardingActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -73,59 +56,14 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".activities.LogsActivity"
-            android:exported="false" />
-        <activity
-            android:name=".activities.MainActivity"
-            android:exported="false" /> <!-- Services -->
-        <service
-            android:name=".extras.DownloadService"
+            android:name=".activities.LoggingActivity"
             android:exported="false"
-            android:foregroundServiceType="dataSync" /> <!-- Firebase Messaging Service -->
-        <service
-            android:name=".extras.FCMService"
-            android:exported="false"
-            android:permission="android.permission.BIND_JOB_SERVICE">
-            <intent-filter>
-                <action android:name="com.google.firebase.MESSAGING_EVENT" />
-            </intent-filter>
-        </service> <!-- Metadata -->
-        <meta-data
-            android:name="NothingKey"
-            android:value="test" />
-        <meta-data
-            android:name="preloaded_fonts"
-            android:resource="@array/preloaded_fonts" /> <!-- Startup provider -->
-        <provider
-            android:name="androidx.startup.InitializationProvider"
-            android:authorities="${applicationId}.androidx-startup"
-            android:exported="false"
-            tools:node="merge">
-            <meta-data
-                android:name="in.nishantapps.zentithllmai.extras.AppStartupInitializer"
-                android:value="androidx.startup" />
-        </provider>
+            android:label="Debug Logs" />
 
-        <uses-native-library
-            android:name="libOpenCL.so"
-            android:required="false" />
-        <uses-native-library
-            android:name="libOpenCL-car.so"
-            android:required="false" />
-        <uses-native-library
-            android:name="libOpenCL-pixel.so"
-            android:required="false" />
-
-        <!-- FileProvider for sharing exported files -->
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.provider"
+        <service
+            android:name=".services.ModelDownloadService"
             android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/file_paths" />
-        </provider>
+            android:foregroundServiceType="dataSync" />
     </application>
 
 </manifest>

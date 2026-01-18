@@ -9,9 +9,16 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.provider.MediaStore;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.util.Log;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.animation.AccelerateDecelerateInterpolator;
+import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -28,24 +35,59 @@ import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+<<<<<<< HEAD
+<<<<<<< HEAD
+import androidx.drawerlayout.widget.DrawerLayout;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+=======
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
+>>>>>>> a281e750a969bc8369674b285befb7903c64951b
+=======
+import androidx.core.view.GravityCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
+>>>>>>> a281e750a969bc8369674b285befb7903c64951b
 
 import com.google.android.material.navigation.NavigationView;
 import com.google.android.material.textfield.TextInputEditText;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 import in.nishantapps.zentithllmai.R;
-import in.nishantapps.zentithllmai.views.AudioWaveView;
+import in.nishantapps.zentithllmai.adapters.ChatHistoryAdapter;
+import in.nishantapps.zentithllmai.adapters.ChatAdapter;
+import in.nishantapps.zentithllmai.core.EngineManager;
+import in.nishantapps.zentithllmai.engine.LLMCallback;
+import in.nishantapps.zentithllmai.extra.views.AudioWaveView;
+import in.nishantapps.zentithllmai.managers.ChatManager;
+import in.nishantapps.zentithllmai.models.ChatMessage;
+import in.nishantapps.zentithllmai.models.ChatItem;
+import in.nishantapps.zentithllmai.models.ModelSpec;
 
 public class ChatActivity extends AppCompatActivity {
 
+<<<<<<< HEAD
+<<<<<<< HEAD
+    // Text input and card views
+    private TextInputEditText userPrompt;
+    private CardView messageSendCardView;
+    private CardView modelChooseCardView;
+    private CardView fileAttachmentCardView;
+=======
     // Navigation Drawer
     private DrawerLayout drawerLayout;
     private NavigationView navigationView;
+>>>>>>> a281e750a969bc8369674b285befb7903c64951b
+=======
+    // Navigation Drawer
+    private DrawerLayout drawerLayout;
+    private NavigationView navigationView;
+>>>>>>> a281e750a969bc8369674b285befb7903c64951b
 
     // Attachment expansion views
     private ImageView attachmentsIcon;
@@ -54,15 +96,12 @@ public class ChatActivity extends AppCompatActivity {
     private ImageView recordAttachmentAudio;
     private boolean isAttachmentsExpanded = false;
 
-    // Other views
-    private ImageView menuIcon;
-    private ImageView removeImageIcon;
-    private ImageView selectedImagePreview;
+    // Preview container and cards
     private LinearLayout attachmentsPreviewContainer;
     private CardView imagePreviewCard;
     private CardView audioPreviewCard;
-    private TextView modelNameText;
-    private ImageView modelDropdownIcon;
+    private ImageView selectedImagePreview;
+    private ImageView removeImageIcon;
 
     // Audio playback views
     private ImageView playPauseAudioIcon;
@@ -95,15 +134,34 @@ public class ChatActivity extends AppCompatActivity {
     private ActivityResultLauncher<Intent> imagePickerLauncher;
     private ActivityResultLauncher<String> requestPermissionLauncher;
 
-    // Available models
-    private final String[] availableModels = {
-            "Hugging Face Model",
-            "Gemini Model",
-            "OpenAI Model",
-            "Claude Model",
-            "Local LLaMA Model"
-    };
-    private int selectedModelIndex = 0;
+    // Navigation drawer
+    private DrawerLayout drawerLayout;
+    private RecyclerView chatsRecyclerView;
+    private ChatHistoryAdapter chatHistoryAdapter;
+    private List<ChatItem> chatItems = new ArrayList<>();
+    private ChatManager chatManager;
+    private String currentChatId;
+    private ImageView menuIcon;
+    private EngineManager engineManager;
+    private TextView chatOutput;
+
+    // Chat messages RecyclerView
+    private RecyclerView chatRecycleView;
+    private ChatAdapter chatAdapter;
+
+    // Views to hide on first message
+    private ImageView imageView16;
+    private TextView textView18;
+    private TextView textView21;
+    private CardView cardView4;
+    private boolean isFirstMessageSent = false;
+
+    // AI response tracking
+    private StringBuilder aiResponseBuilder = new StringBuilder();
+    private int currentAiMessageIndex = -1;
+    
+    // Haptic feedback
+    private Vibrator vibrator;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -119,6 +177,98 @@ public class ChatActivity extends AppCompatActivity {
         initializeActivityResultLaunchers();
         initViews();
         setupClickListeners();
+<<<<<<< HEAD
+<<<<<<< HEAD
+        setupTextWatcher();
+        setupChatHistoryDrawer();
+        initChatList();
+
+        // Just an example of AI response
+
+        engineManager = new EngineManager();
+
+// Fake model for now
+        ModelSpec model = new ModelSpec();
+        model.displayName = "Fake Model";
+
+        engineManager.start(model);
+
+        messageSendCardView.setOnClickListener(v -> {
+            String prompt = userPrompt.getText() != null ? userPrompt.getText().toString().trim() : "";
+            if (!prompt.isEmpty()) {
+                // Add message with timestamp
+                chatRecycleView.setVisibility(View.VISIBLE);
+                ChatMessage msg = new ChatMessage(ChatMessage.Role.USER, prompt, System.currentTimeMillis());
+                chatAdapter.addMessage(msg);
+                chatRecycleView.smoothScrollToPosition(chatAdapter.getItemCount() - 1);
+                userPrompt.setText("");
+                updateCardViewBottomGap();
+
+                // Hide views and reposition on first message
+                if (!isFirstMessageSent) {
+                    hideFirstMessageViews();
+                    isFirstMessageSent = true;
+                }
+            }
+
+            engineManager.generate(prompt, new LLMCallback() {
+                @Override
+                public void onToken(String token) {
+                    Log.d("LLM", token);
+                    
+                    // Add token to response builder
+                    aiResponseBuilder.append(token);
+                    
+                    // Trigger haptic feedback based on the token/word letters
+                    if (token.trim().length() > 0) {
+                        performWordHaptic(token.trim());
+                    }
+                    
+                    // Add initial AI message if not already added
+                    if (currentAiMessageIndex == -1) {
+                        ChatMessage aiMsg = new ChatMessage(ChatMessage.Role.ASSISTANT, "", System.currentTimeMillis());
+                        chatAdapter.addMessage(aiMsg);
+                        currentAiMessageIndex = chatAdapter.getItemCount() - 1;
+                    }
+                    
+                    // Update the AI message with accumulated response
+                    runOnUiThread(() -> {
+                        ChatMessage currentMsg = chatAdapter.getMessage(currentAiMessageIndex);
+                        if (currentMsg != null) {
+                            currentMsg.setText(aiResponseBuilder.toString());
+                            chatAdapter.updateMessage(currentAiMessageIndex, currentMsg);
+                            chatRecycleView.smoothScrollToPosition(currentAiMessageIndex);
+                        }
+                    });
+                }
+
+                @Override
+                public void onComplete() {
+                    Log.i("LLM", "Generation complete");
+                    
+                    // Mark the message as complete
+                    aiResponseBuilder.setLength(0);
+                    currentAiMessageIndex = -1;
+                }
+
+                @Override
+                public void onError(Throwable t) {
+                    Log.e("LLM", "Error: ", t);
+                    
+                    // Add error message to chat
+                    runOnUiThread(() -> {
+                        ChatMessage errorMsg = new ChatMessage(ChatMessage.Role.ASSISTANT, 
+                                "Error: " + t.getMessage(), System.currentTimeMillis());
+                        chatAdapter.addMessage(errorMsg);
+                        chatRecycleView.smoothScrollToPosition(chatAdapter.getItemCount() - 1);
+                        aiResponseBuilder.setLength(0);
+                        currentAiMessageIndex = -1;
+                    });
+                }
+            });
+=======
+=======
+>>>>>>> a281e750a969bc8369674b285befb7903c64951b
         setupNavigationDrawer();
         setupBackPressedHandler();
     }
@@ -134,6 +284,10 @@ public class ChatActivity extends AppCompatActivity {
                     getOnBackPressedDispatcher().onBackPressed();
                 }
             }
+<<<<<<< HEAD
+>>>>>>> a281e750a969bc8369674b285befb7903c64951b
+=======
+>>>>>>> a281e750a969bc8369674b285befb7903c64951b
         });
     }
 
@@ -163,12 +317,31 @@ public class ChatActivity extends AppCompatActivity {
     }
 
     private void initViews() {
+        // Initialize ChatManager
+        chatManager = new ChatManager(this);
+        
+        // Initialize vibrator for haptic feedback
+        vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+
+        // Navigation drawer
+        drawerLayout = findViewById(R.id.drawer_layout);
+        chatsRecyclerView = findViewById(R.id.chats_recycler_view);
+        menuIcon = findViewById(R.id.imageView14);
+
+        // Text input and card views
+        userPrompt = findViewById(R.id.userPrompt);
+        messageSendCardView = findViewById(R.id.messageSendCardView);
+        modelChooseCardView = findViewById(R.id.modelChooseCardView);
+        fileAttachmentCardView = findViewById(R.id.fileAttachmentCardView);
+
         // Attachment views
         attachmentsIcon = findViewById(R.id.attachments_icon);
         divider = findViewById(R.id.divider);
         chooseAttachmentImage = findViewById(R.id.choose_attachment_image);
         recordAttachmentAudio = findViewById(R.id.record_attachment_audio);
 
+<<<<<<< HEAD
+=======
         // Menu icon
         menuIcon = findViewById(R.id.imageView14);
 
@@ -176,6 +349,10 @@ public class ChatActivity extends AppCompatActivity {
         drawerLayout = findViewById(R.id.drawer_layout);
         navigationView = findViewById(R.id.nav_view);
 
+<<<<<<< HEAD
+>>>>>>> a281e750a969bc8369674b285befb7903c64951b
+=======
+>>>>>>> a281e750a969bc8369674b285befb7903c64951b
         // Preview container and cards
         attachmentsPreviewContainer = findViewById(R.id.attachmentsPreviewContainer);
         imagePreviewCard = findViewById(R.id.imagePreviewCard);
@@ -194,38 +371,70 @@ public class ChatActivity extends AppCompatActivity {
         recordingTimeText = findViewById(R.id.recordingTimeText);
         stopRecordingIcon = findViewById(R.id.stopRecordingIcon);
 
-        // Model selector views
-        modelNameText = findViewById(R.id.textView20);
-        modelDropdownIcon = findViewById(R.id.imageView20);
+        // Chat messages RecyclerView
+        chatRecycleView = findViewById(R.id.chatRecycleView);
+
+        // Views to hide on first message
+        imageView16 = findViewById(R.id.imageView16);
+        textView18 = findViewById(R.id.textView18);
+        textView21 = findViewById(R.id.textView21);
+        cardView4 = findViewById(R.id.cardView4);
     }
 
     private void setupClickListeners() {
-        // Attachment expansion toggle
-        attachmentsIcon.setOnClickListener(v -> toggleAttachments());
-
-        // Choose image from gallery
-        chooseAttachmentImage.setOnClickListener(v -> openImagePicker());
-
-        // Record audio
-        recordAttachmentAudio.setOnClickListener(v -> startAudioRecording());
-
-        // Stop recording
-        stopRecordingIcon.setOnClickListener(v -> stopAudioRecording());
-
-        // Menu icon
         menuIcon.setOnClickListener(v -> openMenu());
-
-        // Remove selected image
+        modelChooseCardView.setOnClickListener(v -> {
+            Intent intent = new Intent(this, DownloadedModelsActivity.class);
+            startActivity(intent);
+        });
+        attachmentsIcon.setOnClickListener(v -> toggleAttachments());
+        chooseAttachmentImage.setOnClickListener(v -> openImagePicker());
+        recordAttachmentAudio.setOnClickListener(v -> startAudioRecording());
+        stopRecordingIcon.setOnClickListener(v -> stopAudioRecording());
         removeImageIcon.setOnClickListener(v -> removeSelectedImage());
-
-        // Audio playback controls
         playPauseAudioIcon.setOnClickListener(v -> toggleAudioPlayback());
         removeAudioIcon.setOnClickListener(v -> removeAudioAttachment());
-
-        // Model selector
-        modelNameText.setOnClickListener(v -> showModelSelector());
-        modelDropdownIcon.setOnClickListener(v -> showModelSelector());
     }
+
+    private void setupTextWatcher() {
+        userPrompt.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                updateCardViewVisibility();
+                
+                // Check for debug command
+                String text = s.toString().trim();
+                if (text.equalsIgnoreCase("debug:log") || text.equalsIgnoreCase("debug:logs")) {
+                    userPrompt.setText("");
+                    in.nishantapps.zentithllmai.utils.DebugUtils.openDebugLogs(ChatActivity.this);
+                }
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
+    }
+
+    private void updateCardViewVisibility() {
+        String text = userPrompt.getText() != null ? userPrompt.getText().toString().trim() : "";
+
+        if (text.isEmpty()) {
+            // No text: hide messageSendCardView, show modelChooseCardView
+            messageSendCardView.setVisibility(View.GONE);
+            modelChooseCardView.setVisibility(View.VISIBLE);
+        } else {
+            // Text exists: show messageSendCardView, hide modelChooseCardView
+            messageSendCardView.setVisibility(View.VISIBLE);
+            modelChooseCardView.setVisibility(View.GONE);
+        }
+    }
+
+    // ==================== Attachment Expansion ====================
 
     private void toggleAttachments() {
         if (isAttachmentsExpanded) {
@@ -327,7 +536,8 @@ public class ChatActivity extends AppCompatActivity {
                 .start();
     }
 
-    // Image Picker Handler
+    // ==================== Image Picker ====================
+
     private void openImagePicker() {
         if (checkStoragePermission()) {
             Intent intent = new Intent(Intent.ACTION_PICK);
@@ -377,7 +587,6 @@ public class ChatActivity extends AppCompatActivity {
         }
     }
 
-    // Remove Image Handler
     private void removeSelectedImage() {
         if (imagePreviewCard != null) {
             imagePreviewCard.animate()
@@ -400,7 +609,8 @@ public class ChatActivity extends AppCompatActivity {
         }
     }
 
-    // Audio Recording Handler
+    // ==================== Audio Recording ====================
+
     private void startAudioRecording() {
         if (checkAudioPermission()) {
             if (!isRecording) {
@@ -510,14 +720,14 @@ public class ChatActivity extends AppCompatActivity {
             public void run() {
                 if (isRecording) {
                     long elapsedTime = System.currentTimeMillis() - recordingStartTime;
-                    
+
                     // Check if maximum recording duration reached
                     if (elapsedTime >= MAX_RECORDING_DURATION_MS) {
                         stopAudioRecording();
                         Toast.makeText(ChatActivity.this, "Maximum recording duration reached (30 seconds)", Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    
+
                     int seconds = (int) (elapsedTime / 1000);
                     int minutes = seconds / 60;
                     seconds = seconds % 60;
@@ -528,22 +738,17 @@ public class ChatActivity extends AppCompatActivity {
                     if (mediaRecorder != null) {
                         try {
                             // Get the maximum amplitude from the MediaRecorder
-                            // Returns value between 0 and 32767 (max value for 16-bit audio)
                             int maxAmplitude = mediaRecorder.getMaxAmplitude();
-                            
-                            // Normalize to 0.0 - 1.0 range
-                            // Using logarithmic scale for better visual representation
+
+                            // Normalize to 0.0 - 1.0 range using logarithmic scale
                             float normalizedAmplitude = 0f;
                             if (maxAmplitude > 0) {
-                                // Convert to decibels and normalize
-                                // 32767 is max amplitude, we use log scale for better representation
                                 normalizedAmplitude = (float) (Math.log10(maxAmplitude) / Math.log10(32767));
                             }
-                            
+
                             // Update the waveform view
                             audioWaveView.setAmplitude(normalizedAmplitude);
                         } catch (IllegalStateException e) {
-                            // MediaRecorder might not be in the correct state
                             e.printStackTrace();
                         }
                     }
@@ -563,11 +768,48 @@ public class ChatActivity extends AppCompatActivity {
         requestPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO);
     }
 
+<<<<<<< HEAD
+    // ==================== Audio Attachment Display and Playback ====================
+=======
     // Menu Handler
     private void openMenu() {
         if (drawerLayout != null) {
             drawerLayout.openDrawer(GravityCompat.START);
         }
+<<<<<<< HEAD
+=======
+    }
+
+    private void setupNavigationDrawer() {
+        if (navigationView != null) {
+            navigationView.setNavigationItemSelectedListener(item -> {
+                int id = item.getItemId();
+
+                if (id == R.id.nav_new_chat) {
+                    // Start new chat (reload activity for now)
+                    Intent intent = new Intent(this, ChatActivity.class);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(intent);
+                    finish();
+                } else if (id == R.id.nav_settings) {
+                    startActivity(new Intent(this, SettingsActivity.class));
+                } else if (id == R.id.nav_logs) {
+                    startActivity(new Intent(this, LogsActivity.class));
+                } else if (id == R.id.nav_theme) {
+                    startActivity(new Intent(this, ThemeActivity.class));
+                } else if (id == R.id.nav_language) {
+                    startActivity(new Intent(this, LanguageSelectionActivity.class));
+                } else if (id == R.id.nav_fonts) {
+                    startActivity(new Intent(this, FontSelectionActivity.class));
+                }
+
+                if (drawerLayout != null) {
+                    drawerLayout.closeDrawer(GravityCompat.START);
+                }
+                return true;
+            });
+        }
+>>>>>>> a281e750a969bc8369674b285befb7903c64951b
     }
 
     private void setupNavigationDrawer() {
@@ -600,34 +842,8 @@ public class ChatActivity extends AppCompatActivity {
             });
         }
     }
+>>>>>>> a281e750a969bc8369674b285befb7903c64951b
 
-    // Model Selector Handler
-    private void showModelSelector() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("Select AI Model");
-        builder.setSingleChoiceItems(availableModels, selectedModelIndex, (dialog, which) -> {
-            selectedModelIndex = which;
-            modelNameText.setText(availableModels[which]);
-
-            // Animate the model change
-            modelNameText.setScaleX(0.95f);
-            modelNameText.setScaleY(0.95f);
-            modelNameText.animate()
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .setDuration(150)
-                    .start();
-
-            Toast.makeText(ChatActivity.this, "Selected: " + availableModels[which], Toast.LENGTH_SHORT).show();
-            dialog.dismiss();
-        });
-        builder.setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss());
-
-        AlertDialog dialog = builder.create();
-        dialog.show();
-    }
-
-    // Audio Attachment Display and Playback
     private void displayAudioAttachment() {
         if (audioFilePath != null && attachmentsPreviewContainer != null) {
             audioPreviewCard.setVisibility(View.VISIBLE);
@@ -784,6 +1000,317 @@ public class ChatActivity extends AppCompatActivity {
                 })
                 .start();
     }
+
+    // ==================== Navigation Drawer ====================
+
+    /**
+     * Opens the navigation drawer
+     */
+    private void openMenu() {
+        if (drawerLayout != null) {
+            loadChatHistory();
+            drawerLayout.openDrawer(findViewById(R.id.nav_drawer));
+        }
+    }
+
+    /**
+     * Sets up the chat history drawer
+     */
+    private void setupChatHistoryDrawer() {
+        // Setup RecyclerView
+        chatsRecyclerView.setLayoutManager(new LinearLayoutManager(this));
+        chatHistoryAdapter = new ChatHistoryAdapter(this, chatItems);
+        chatsRecyclerView.setAdapter(chatHistoryAdapter);
+
+        // Set up adapter listeners
+        chatHistoryAdapter.setOnChatClickListener(chatItem -> {
+            // Load selected chat
+            loadChatFromFile(chatItem.getChatId());
+            // Close drawer
+            if (drawerLayout != null) {
+                drawerLayout.closeDrawers();
+            }
+        });
+
+        chatHistoryAdapter.setOnChatDeleteListener(chatItem -> {
+            // Show delete confirmation
+            new AlertDialog.Builder(this)
+                    .setTitle("Delete Chat")
+                    .setMessage("Are you sure you want to delete this chat?")
+                    .setPositiveButton("Delete", (dialog, which) -> {
+                        deleteChatFile(chatItem.getChatId());
+                        // Refresh chat list
+                        loadChatHistory();
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        });
+
+        // Setup drawer action buttons
+        Button newChatBtn = findViewById(R.id.new_chat_drawer_btn);
+        Button clearAllChatsBtn = findViewById(R.id.clear_all_chats_btn);
+
+        if (newChatBtn != null) {
+            newChatBtn.setOnClickListener(v -> {
+                // Close drawer
+                if (drawerLayout != null) {
+                    drawerLayout.closeDrawers();
+                }
+                handleNewChat();
+            });
+        }
+
+        if (clearAllChatsBtn != null) {
+            clearAllChatsBtn.setOnClickListener(v -> {
+                new AlertDialog.Builder(this)
+                        .setTitle("Clear All Chats")
+                        .setMessage("Are you sure you want to delete all saved chats? This action cannot be undone.")
+                        .setPositiveButton("Delete All", (dialog, which) -> {
+                            clearAllChats();
+                            // Close drawer
+                            if (drawerLayout != null) {
+                                drawerLayout.closeDrawers();
+                            }
+                        })
+                        .setNegativeButton("Cancel", null)
+                        .show();
+            });
+        }
+
+        // Load initial chat history
+        loadChatHistory();
+    }
+
+    /**
+     * Loads chat history from ChatManager and updates the drawer
+     */
+    private void loadChatHistory() {
+        chatItems.clear();
+        chatItems.addAll(chatManager.loadChatHistory());
+        if (chatHistoryAdapter != null) {
+            chatHistoryAdapter.notifyDataSetChanged();
+        }
+    }
+
+    /**
+     * Loads a specific chat from file
+     */
+    private void loadChatFromFile(String chatId) {
+        // TODO: Implement chat loading functionality
+        currentChatId = chatId;
+        Toast.makeText(this, "Loading chat: " + chatId, Toast.LENGTH_SHORT).show();
+    }
+
+    /**
+     * Deletes a specific chat file
+     */
+    private void deleteChatFile(String chatId) {
+        chatManager.deleteChatFile(chatId);
+        Toast.makeText(this, "Chat deleted", Toast.LENGTH_SHORT).show();
+        loadChatHistory();
+    }
+
+    /**
+     * Clears all saved chats
+     */
+    private void clearAllChats() {
+        chatManager.clearAllChats();
+        currentChatId = null;
+        handleNewChat();
+        Toast.makeText(this, "All chats cleared", Toast.LENGTH_SHORT).show();
+    }
+
+    /**
+     * Handles creating a new chat
+     */
+    private void handleNewChat() {
+        // Clear the input field and any attachments
+        if (userPrompt != null) {
+            userPrompt.setText("");
+        }
+        removeSelectedImage();
+        removeAudioAttachment();
+        currentChatId = null;
+        Toast.makeText(this, "New chat started", Toast.LENGTH_SHORT).show();
+    }
+
+    private void initChatList() {
+        chatRecycleView.setLayoutManager(new LinearLayoutManager(this));
+        chatAdapter = new ChatAdapter(this);
+        chatRecycleView.setAdapter(chatAdapter);
+    }
+
+    private void updateCardViewBottomGap() {
+        CardView inputCard = findViewById(R.id.cardView4);
+        if (inputCard != null) {
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) inputCard.getLayoutParams();
+            lp.bottomMargin = (int) getResources().getDimension(R.dimen.input_bottom_gap);
+            inputCard.setLayoutParams(lp);
+        }
+    }
+
+    /**
+     * Hides welcome screen views and repositions input card to bottom on first message
+     */
+    private void hideFirstMessageViews() {
+        // Hide the views with animation
+        if (imageView16 != null) {
+            imageView16.animate()
+                    .alpha(0f)
+                    .setDuration(300)
+                    .withEndAction(() -> imageView16.setVisibility(View.GONE))
+                    .start();
+        }
+
+        if (textView18 != null) {
+            textView18.animate()
+                    .alpha(0f)
+                    .setDuration(300)
+                    .withEndAction(() -> textView18.setVisibility(View.GONE))
+                    .start();
+        }
+
+        if (textView21 != null) {
+            textView21.animate()
+                    .alpha(0f)
+                    .setDuration(300)
+                    .withEndAction(() -> textView21.setVisibility(View.GONE))
+                    .start();
+        }
+
+        // Reposition cardView4 to bottom by removing top constraint and setting it to parent bottom
+        if (cardView4 != null) {
+            // Animate removal of margins
+            ViewGroup.LayoutParams params = cardView4.getLayoutParams();
+            if (params instanceof androidx.constraintlayout.widget.ConstraintLayout.LayoutParams) {
+                androidx.constraintlayout.widget.ConstraintLayout.LayoutParams clp =
+                        (androidx.constraintlayout.widget.ConstraintLayout.LayoutParams) params;
+                
+                // Animate margin reduction to 0
+                final int initialMargin = clp.bottomMargin;
+                final int initialLeftRightMargin = clp.leftMargin;
+                android.animation.ValueAnimator marginAnimator = android.animation.ValueAnimator.ofInt(initialMargin, 0);
+                marginAnimator.setDuration(300);
+                marginAnimator.addUpdateListener(animation -> {
+                    int animatedValue = (int) animation.getAnimatedValue();
+                    clp.bottomMargin = animatedValue;
+                    clp.topMargin = 0;
+                    clp.leftMargin = (int) (initialLeftRightMargin * (animatedValue / (float) initialMargin));
+                    clp.rightMargin = (int) (initialLeftRightMargin * (animatedValue / (float) initialMargin));
+                    cardView4.setLayoutParams(clp);
+                });
+                
+                // Animate corner radius to only top corners
+                android.animation.ValueAnimator radiusAnimator = android.animation.ValueAnimator.ofFloat(cardView4.getRadius(), 0f);
+                radiusAnimator.setDuration(300);
+                radiusAnimator.addUpdateListener(animation -> {
+                    float animatedRadius = (float) animation.getAnimatedValue();
+                    cardView4.setRadius(animatedRadius);
+                });
+                radiusAnimator.addListener(new android.animation.AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(android.animation.Animator animation) {
+                        // Set only top corners rounded (10dp = original corner radius)
+                        cardView4.setRadius(0);
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+                            float topRadius = 10 * getResources().getDisplayMetrics().density; // 10dp in pixels
+                            cardView4.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                                @Override
+                                public void getOutline(android.view.View view, android.graphics.Outline outline) {
+                                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight() + (int) topRadius, topRadius);
+                                }
+                            });
+                            cardView4.setClipToOutline(true);
+                        }
+                    }
+                });
+                
+                // Remove top constraint
+                clp.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET;
+                clp.bottomToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID;
+                
+                // Start animations
+                marginAnimator.start();
+                radiusAnimator.start();
+            }
+        }
+    }
+
+    // ==================== Lifecycle Methods ====================
+
+    /**
+     * Performs haptic feedback with unique patterns based on the letters in the word
+     */
+    private void performWordHaptic(String word) {
+        if (vibrator == null || !vibrator.hasVibrator() || word.isEmpty()) {
+            return;
+        }
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            // Generate vibration pattern based on word letters
+            // Convert word to lowercase for consistency
+            String lowerWord = word.toLowerCase();
+            
+            // Calculate base characteristics from all letters
+            int totalValue = 0;
+            for (char c : lowerWord.toCharArray()) {
+                if (Character.isLetter(c)) {
+                    totalValue += (c - 'a' + 1); // a=1, b=2, ... z=26
+                }
+            }
+            
+            // Calculate duration (3-8ms - softer and shorter)
+            int duration = 3 + (totalValue % 6);
+            
+            // Calculate amplitude (20-60 - much softer)
+            int amplitude = 20 + ((totalValue * 2) % 41);
+            
+            // For words longer than 3 characters, create a pattern based on each letter
+            if (lowerWord.length() > 3) {
+                // Create waveform pattern
+                int patternLength = Math.min(lowerWord.length(), 6); // Max 6 pulses
+                long[] timings = new long[patternLength * 2];
+                int[] amplitudes = new int[patternLength * 2];
+                
+                for (int i = 0; i < patternLength; i++) {
+                    char c = lowerWord.charAt(i);
+                    int charValue = Character.isLetter(c) ? (c - 'a' + 1) : 13;
+                    
+                    // Pause duration based on character
+                    timings[i * 2] = (i == 0) ? 0 : (1 + (charValue % 3));
+                    // Vibration duration based on character (2-6ms - very soft)
+                    timings[i * 2 + 1] = 2 + (charValue % 5);
+                    
+                    // Pause amplitude (always 0)
+                    amplitudes[i * 2] = 0;
+                    // Vibration amplitude based on character (20-60 - soft)
+                    amplitudes[i * 2 + 1] = 20 + ((charValue * 2) % 41);
+                }
+                
+                VibrationEffect effect = VibrationEffect.createWaveform(timings, amplitudes, -1);
+                vibrator.vibrate(effect);
+            } else {
+                // For short words, single pulse with calculated characteristics
+                VibrationEffect effect = VibrationEffect.createOneShot(duration, amplitude);
+                vibrator.vibrate(effect);
+            }
+        } else {
+            // Fallback for older devices
+            String lowerWord = word.toLowerCase();
+            int totalValue = 0;
+            for (char c : lowerWord.toCharArray()) {
+                if (Character.isLetter(c)) {
+                    totalValue += (c - 'a' + 1);
+                }
+            }
+            
+            // Duration between 3-8ms (softer)
+            long duration = 3 + (totalValue % 6);
+            vibrator.vibrate(duration);
+        }
+    }
+
+    // ==================== Lifecycle Methods ====================
 
     @Override
     protected void onPause() {
