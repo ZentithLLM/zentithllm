@@ -1,13 +1,5 @@
 [versions]
-<<<<<<< HEAD
-<<<<<<< HEAD
-agp = "8.13.2"
-=======
 agp = "9.0.0"
->>>>>>> a281e750a969bc8369674b285befb7903c64951b
-=======
-agp = "9.0.0"
->>>>>>> a281e750a969bc8369674b285befb7903c64951b
 junit = "4.13.2"
 junitVersion = "1.3.0"
 espressoCore = "3.7.0"
