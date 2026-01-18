@@ -115,6 +115,9 @@
     <string name="start_new_chat">Start new chat</string>
     <string name="adjust_model_settings">Adjust model settings</string>
     <string name="back">Back</string>
+<<<<<<< HEAD
+>>>>>>> a281e750a969bc8369674b285befb7903c64951b
+=======
 >>>>>>> a281e750a969bc8369674b285befb7903c64951b
 </resources>
 

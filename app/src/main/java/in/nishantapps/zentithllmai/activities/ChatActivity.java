@@ -36,9 +36,14 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 <<<<<<< HEAD
+<<<<<<< HEAD
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+=======
+import androidx.core.view.GravityCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
+>>>>>>> a281e750a969bc8369674b285befb7903c64951b
 =======
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
@@ -67,11 +72,17 @@ import in.nishantapps.zentithllmai.models.ModelSpec;
 public class ChatActivity extends AppCompatActivity {
 
 <<<<<<< HEAD
+<<<<<<< HEAD
     // Text input and card views
     private TextInputEditText userPrompt;
     private CardView messageSendCardView;
     private CardView modelChooseCardView;
     private CardView fileAttachmentCardView;
+=======
+    // Navigation Drawer
+    private DrawerLayout drawerLayout;
+    private NavigationView navigationView;
+>>>>>>> a281e750a969bc8369674b285befb7903c64951b
 =======
     // Navigation Drawer
     private DrawerLayout drawerLayout;
@@ -167,6 +178,7 @@ public class ChatActivity extends AppCompatActivity {
         initViews();
         setupClickListeners();
 <<<<<<< HEAD
+<<<<<<< HEAD
         setupTextWatcher();
         setupChatHistoryDrawer();
         initChatList();
@@ -255,6 +267,8 @@ public class ChatActivity extends AppCompatActivity {
                 }
             });
 =======
+=======
+>>>>>>> a281e750a969bc8369674b285befb7903c64951b
         setupNavigationDrawer();
         setupBackPressedHandler();
     }
@@ -270,6 +284,9 @@ public class ChatActivity extends AppCompatActivity {
                     getOnBackPressedDispatcher().onBackPressed();
                 }
             }
+<<<<<<< HEAD
+>>>>>>> a281e750a969bc8369674b285befb7903c64951b
+=======
 >>>>>>> a281e750a969bc8369674b285befb7903c64951b
         });
     }
@@ -332,6 +349,9 @@ public class ChatActivity extends AppCompatActivity {
         drawerLayout = findViewById(R.id.drawer_layout);
         navigationView = findViewById(R.id.nav_view);
 
+<<<<<<< HEAD
+>>>>>>> a281e750a969bc8369674b285befb7903c64951b
+=======
 >>>>>>> a281e750a969bc8369674b285befb7903c64951b
         // Preview container and cards
         attachmentsPreviewContainer = findViewById(R.id.attachmentsPreviewContainer);
@@ -756,6 +776,40 @@ public class ChatActivity extends AppCompatActivity {
         if (drawerLayout != null) {
             drawerLayout.openDrawer(GravityCompat.START);
         }
+<<<<<<< HEAD
+=======
+    }
+
+    private void setupNavigationDrawer() {
+        if (navigationView != null) {
+            navigationView.setNavigationItemSelectedListener(item -> {
+                int id = item.getItemId();
+
+                if (id == R.id.nav_new_chat) {
+                    // Start new chat (reload activity for now)
+                    Intent intent = new Intent(this, ChatActivity.class);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(intent);
+                    finish();
+                } else if (id == R.id.nav_settings) {
+                    startActivity(new Intent(this, SettingsActivity.class));
+                } else if (id == R.id.nav_logs) {
+                    startActivity(new Intent(this, LogsActivity.class));
+                } else if (id == R.id.nav_theme) {
+                    startActivity(new Intent(this, ThemeActivity.class));
+                } else if (id == R.id.nav_language) {
+                    startActivity(new Intent(this, LanguageSelectionActivity.class));
+                } else if (id == R.id.nav_fonts) {
+                    startActivity(new Intent(this, FontSelectionActivity.class));
+                }
+
+                if (drawerLayout != null) {
+                    drawerLayout.closeDrawer(GravityCompat.START);
+                }
+                return true;
+            });
+        }
+>>>>>>> a281e750a969bc8369674b285befb7903c64951b
     }
 
     private void setupNavigationDrawer() {

@@ -4,7 +4,10 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/drawer_layout"
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> a281e750a969bc8369674b285befb7903c64951b
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -540,5 +543,8 @@
         android:fitsSystemWindows="true"
         app:menu="@menu/nav_menu" />
 
+<<<<<<< HEAD
+>>>>>>> a281e750a969bc8369674b285befb7903c64951b
+=======
 >>>>>>> a281e750a969bc8369674b285befb7903c64951b
 </androidx.drawerlayout.widget.DrawerLayout>
