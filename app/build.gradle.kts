@@ -203,7 +203,7 @@ dependencies {
 
     implementation("com.google.mediapipe:tasks-genai:0.10.29")
     implementation("com.squareup.picasso:picasso:2.71828")
-    implementation("pl.droidsonroids.gif:android-gif-drawable:1.2.29")
+    implementation("pl.droidsonroids.gif:android-gif-drawable:1.2.30")
     implementation("com.google.code.gson:gson:2.13.2")
     implementation("com.squareup.okhttp3:okhttp:5.2.0")
 
