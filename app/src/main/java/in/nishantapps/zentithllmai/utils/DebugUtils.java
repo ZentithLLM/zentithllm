@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 
 import in.nishantapps.zentithllmai.activities.LoggingActivity;
+import in.nishantapps.zentithllmai.BuildConfig;
 
 /**
  * Debug utility to manage debug features and access
@@ -17,6 +18,11 @@ public class DebugUtils {
      * Open debug logs activity
      */
     public static void openDebugLogs(Context context) {
+        // SECURITY: Only allow debug logs in debug builds
+        if (!BuildConfig.DEBUG) {
+            return;
+        }
+
         Intent intent = new Intent(context, LoggingActivity.class);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         context.startActivity(intent);

@@ -3,6 +3,7 @@ package in.nishantapps.zentithllmai.activities;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import in.nishantapps.zentithllmai.BuildConfig;
 import android.media.MediaPlayer;
 import android.media.MediaRecorder;
 import android.net.Uri;
@@ -347,7 +348,8 @@ public class ChatActivity extends AppCompatActivity {
                 
                 // Check for debug command
                 String text = s.toString().trim();
-                if (text.equalsIgnoreCase("debug:log") || text.equalsIgnoreCase("debug:logs")) {
+                // SECURITY: Only allow debug commands in debug builds
+                if (BuildConfig.DEBUG && (text.equalsIgnoreCase("debug:log") || text.equalsIgnoreCase("debug:logs"))) {
                     userPrompt.setText("");
                     in.nishantapps.zentithllmai.utils.DebugUtils.openDebugLogs(ChatActivity.this);
                 }
