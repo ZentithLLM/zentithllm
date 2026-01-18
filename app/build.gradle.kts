@@ -166,7 +166,7 @@ android {
 }
 
 dependencies {
-    implementation(project(":llama"))
+    implementation(project(":llama_feature"))
 
     implementation(libs.appcompat)
     implementation(libs.material)
