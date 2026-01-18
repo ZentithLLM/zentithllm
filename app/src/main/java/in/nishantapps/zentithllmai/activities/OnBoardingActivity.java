@@ -4,6 +4,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 
+import in.nishantapps.zentithllmai.BuildConfig;
+
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.viewpager2.widget.ViewPager2;
@@ -54,6 +56,9 @@ public class OnBoardingActivity extends AppCompatActivity implements OnboardingA
     }
     
     private void handleDebugTap() {
+        // SECURITY: Only allow debug tap in debug builds
+        if (!BuildConfig.DEBUG) return;
+
         long currentTime = System.currentTimeMillis();
         if (currentTime - lastDebugTapTime > 500) {
             debugTapCount = 0;
@@ -68,6 +73,7 @@ public class OnBoardingActivity extends AppCompatActivity implements OnboardingA
     }
     
     private void openDebugLogsActivity() {
+        if (!BuildConfig.DEBUG) return;
         Intent intent = new Intent(this, LoggingActivity.class);
         startActivity(intent);
     }
