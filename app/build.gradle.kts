@@ -238,6 +238,6 @@ configurations.all {
     exclude(group = "org.jetbrains", module = "annotations-java5")
 
     resolutionStrategy {
-        force("org.jetbrains:annotations:23.0.0")
+        force("org.jetbrains:annotations:26.0.2-1")
     }
 }
