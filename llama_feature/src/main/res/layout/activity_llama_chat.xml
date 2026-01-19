@@ -238,7 +238,7 @@
                                 app:srcCompat="@drawable/baseline_mic_24"
                                 app:tint="@android:color/holo_red_dark" />
 
-                            <android.llama.cpp.extra.views.AudioWaveView
+                            <in.nishantapps.llama_feature.extra.views.AudioWaveView
                                 android:id="@+id/audioWaveView"
                                 android:layout_width="0dp"
                                 android:layout_height="match_parent"
@@ -377,7 +377,7 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_gravity="center"
-                                    android:tint="@color/text_color"
+                                    app:tint="@color/text_color"
                                     app:srcCompat="@drawable/outline_send_24" />
                             </LinearLayout>
                         </androidx.cardview.widget.CardView>
@@ -418,7 +418,7 @@
                                     android:layout_weight="1"
                                     android:foregroundGravity="center"
                                     android:rotation="90"
-                                    android:tint="@color/text_color"
+                                    app:tint="@color/text_color"
                                     app:srcCompat="@drawable/outline_keyboard_arrow_right_24" />
 
                             </LinearLayout>

@@ -12,7 +12,7 @@ android {
         applicationId = "in.nishantapps.zentithllmai"
         minSdk = 29
         targetSdk = 36
-        versionCode = 17
+        versionCode = 18
         versionName = "2.0.6.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -22,14 +22,15 @@ android {
 
         manifestPlaceholders["enableColdStartup"] = true
 
-        proguardFiles(
-            getDefaultProguardFile("proguard-android-optimize.txt"),
-            "proguard-obf-a1b2c3.pro",
-            "proguard-keep-x9y8z7.pro",
-            "proguard-libs-q7w6e5.pro",
-            "proguard-models-m3n4b5.pro",
-            "proguard-adv-u8v7t6.pro"
-        )
+        // ProGuard/R8 configuration disabled to prevent code minification.
+        // proguardFiles(
+        //     getDefaultProguardFile("proguard-android-optimize.txt"),
+        //     "proguard-obf-a1b2c3.pro",
+        //     "proguard-keep-x9y8z7.pro",
+        //     "proguard-libs-q7w6e5.pro",
+        //     "proguard-models-m3n4b5.pro",
+        //     "proguard-adv-u8v7t6.pro"
+        // )
 
         ndk {
             abiFilters += setOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
@@ -46,20 +47,20 @@ android {
 
     /* ---------------- SIGNING (CI SAFE) ---------------- */
 
-    signingConfigs {
-        create("release") {
-            storeFile = file(
-                System.getenv("KEYSTORE_FILE")
-                    ?: throw GradleException("KEYSTORE_FILE not set")
-            )
-            storePassword = System.getenv("KEYSTORE_PASSWORD")
-                ?: throw GradleException("KEYSTORE_PASSWORD not set")
-            keyAlias = System.getenv("KEY_ALIAS")
-                ?: throw GradleException("KEY_ALIAS not set")
-            keyPassword = System.getenv("KEY_PASSWORD")
-                ?: throw GradleException("KEY_PASSWORD not set")
-        }
-    }
+//    signingConfigs {
+//        create("release") {
+//            storeFile = file(
+//                System.getenv("KEYSTORE_FILE")
+//                    ?: throw GradleException("KEYSTORE_FILE not set")
+//            )
+//            storePassword = System.getenv("KEYSTORE_PASSWORD")
+//                ?: throw GradleException("KEYSTORE_PASSWORD not set")
+//            keyAlias = System.getenv("KEY_ALIAS")
+//                ?: throw GradleException("KEY_ALIAS not set")
+//            keyPassword = System.getenv("KEY_PASSWORD")
+//                ?: throw GradleException("KEY_PASSWORD not set")
+//        }
+//    }
 
     sourceSets {
         getByName("main") {
@@ -81,13 +82,17 @@ android {
         release {
             isDebuggable = false
             isProfileable = true
+            // Explicitly disable code minification and resource shrinking for release builds
+            isMinifyEnabled = false
+            isShrinkResources = false
 
-            signingConfig = signingConfigs.getByName("release")
+//            signingConfig = signingConfigs.getByName("release")
 
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
+            // ProGuard/R8 files intentionally commented out to keep minification off.
+//            proguardFiles(
+//                getDefaultProguardFile("proguard-android-optimize.txt"),
+//                "proguard-rules.pro"
+//            )
 
             packaging {
                 resources {
@@ -118,19 +123,19 @@ android {
 
     /* ---------------- FLAVORS ---------------- */
 
-    flavorDimensions += "env"
-
-    productFlavors {
-        create("beta") {
-            dimension = "env"
-            applicationIdSuffix = ".beta"
-            versionNameSuffix = "-beta"
-        }
-
-        create("prod") {
-            dimension = "env"
-        }
-    }
+//    flavorDimensions += "env"
+//
+//    productFlavors {
+//        create("beta") {
+//            dimension = "env"
+//            applicationIdSuffix = ".beta"
+//            versionNameSuffix = "-beta"
+//        }
+//
+//        create("prod") {
+//            dimension = "env"
+//        }
+//    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -162,11 +167,11 @@ android {
         javaMaxHeapSize = "4g"
     }
 
-    // dynamicFeatures += setOf(":offlinetranslation")
+    dynamicFeatures += setOf(":llama_feature")
 }
 
 dependencies {
-    implementation(project(":llama_feature"))
+
 
     implementation(libs.appcompat)
     implementation(libs.material)

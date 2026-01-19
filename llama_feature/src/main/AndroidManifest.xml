@@ -15,7 +15,7 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <application>
         <activity
-            android:name=".activities.LlamaChatActivity"
+            android:name="in.nishantapps.llama_feature.activities.LlamaChatActivity"
             android:exported="false" />
     </application>
 

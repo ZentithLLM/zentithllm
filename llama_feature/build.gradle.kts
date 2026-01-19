@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.android)
 }
 android {
-    namespace = "android.llama.cpp"
+    namespace = "in.nishantapps.llama_feature"
     compileSdk = 36
 
     defaultConfig {
@@ -60,4 +60,5 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
+    implementation("com.google.android.play:feature-delivery:2.1.0")
 }
