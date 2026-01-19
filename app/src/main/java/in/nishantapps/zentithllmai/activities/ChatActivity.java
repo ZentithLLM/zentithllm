@@ -35,21 +35,11 @@ import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
-<<<<<<< HEAD
-<<<<<<< HEAD
+import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-=======
-import androidx.core.view.GravityCompat;
-import androidx.drawerlayout.widget.DrawerLayout;
->>>>>>> a281e750a969bc8369674b285befb7903c64951b
-=======
-import androidx.core.view.GravityCompat;
-import androidx.drawerlayout.widget.DrawerLayout;
->>>>>>> a281e750a969bc8369674b285befb7903c64951b
 
-import com.google.android.material.navigation.NavigationView;
 import com.google.android.material.textfield.TextInputEditText;
 
 import java.io.File;
@@ -58,6 +48,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import in.nishantapps.zentithllmai.BuildConfig;
 import in.nishantapps.zentithllmai.R;
 import in.nishantapps.zentithllmai.adapters.ChatHistoryAdapter;
 import in.nishantapps.zentithllmai.adapters.ChatAdapter;
@@ -71,23 +62,11 @@ import in.nishantapps.zentithllmai.models.ModelSpec;
 
 public class ChatActivity extends AppCompatActivity {
 
-<<<<<<< HEAD
-<<<<<<< HEAD
     // Text input and card views
     private TextInputEditText userPrompt;
     private CardView messageSendCardView;
     private CardView modelChooseCardView;
     private CardView fileAttachmentCardView;
-=======
-    // Navigation Drawer
-    private DrawerLayout drawerLayout;
-    private NavigationView navigationView;
->>>>>>> a281e750a969bc8369674b285befb7903c64951b
-=======
-    // Navigation Drawer
-    private DrawerLayout drawerLayout;
-    private NavigationView navigationView;
->>>>>>> a281e750a969bc8369674b285befb7903c64951b
 
     // Attachment expansion views
     private ImageView attachmentsIcon;
@@ -177,11 +156,10 @@ public class ChatActivity extends AppCompatActivity {
         initializeActivityResultLaunchers();
         initViews();
         setupClickListeners();
-<<<<<<< HEAD
-<<<<<<< HEAD
         setupTextWatcher();
         setupChatHistoryDrawer();
         initChatList();
+        setupBackPressedHandler();
 
         // Just an example of AI response
 
@@ -214,7 +192,8 @@ public class ChatActivity extends AppCompatActivity {
             engineManager.generate(prompt, new LLMCallback() {
                 @Override
                 public void onToken(String token) {
-                    Log.d("LLM", token);
+                    // SENTINEL SECURITY FIX: Removed insecure logging of generated tokens
+                    // Log.d("LLM", token);
                     
                     // Add token to response builder
                     aiResponseBuilder.append(token);
@@ -244,7 +223,9 @@ public class ChatActivity extends AppCompatActivity {
 
                 @Override
                 public void onComplete() {
-                    Log.i("LLM", "Generation complete");
+                    if (BuildConfig.DEBUG) {
+                        Log.i("LLM", "Generation complete");
+                    }
                     
                     // Mark the message as complete
                     aiResponseBuilder.setLength(0);
@@ -253,7 +234,9 @@ public class ChatActivity extends AppCompatActivity {
 
                 @Override
                 public void onError(Throwable t) {
-                    Log.e("LLM", "Error: ", t);
+                    if (BuildConfig.DEBUG) {
+                        Log.e("LLM", "Error: ", t);
+                    }
                     
                     // Add error message to chat
                     runOnUiThread(() -> {
@@ -266,11 +249,7 @@ public class ChatActivity extends AppCompatActivity {
                     });
                 }
             });
-=======
-=======
->>>>>>> a281e750a969bc8369674b285befb7903c64951b
-        setupNavigationDrawer();
-        setupBackPressedHandler();
+        });
     }
 
     private void setupBackPressedHandler() {
@@ -284,10 +263,6 @@ public class ChatActivity extends AppCompatActivity {
                     getOnBackPressedDispatcher().onBackPressed();
                 }
             }
-<<<<<<< HEAD
->>>>>>> a281e750a969bc8369674b285befb7903c64951b
-=======
->>>>>>> a281e750a969bc8369674b285befb7903c64951b
         });
     }
 
@@ -340,19 +315,6 @@ public class ChatActivity extends AppCompatActivity {
         chooseAttachmentImage = findViewById(R.id.choose_attachment_image);
         recordAttachmentAudio = findViewById(R.id.record_attachment_audio);
 
-<<<<<<< HEAD
-=======
-        // Menu icon
-        menuIcon = findViewById(R.id.imageView14);
-
-        // Navigation Drawer
-        drawerLayout = findViewById(R.id.drawer_layout);
-        navigationView = findViewById(R.id.nav_view);
-
-<<<<<<< HEAD
->>>>>>> a281e750a969bc8369674b285befb7903c64951b
-=======
->>>>>>> a281e750a969bc8369674b285befb7903c64951b
         // Preview container and cards
         attachmentsPreviewContainer = findViewById(R.id.attachmentsPreviewContainer);
         imagePreviewCard = findViewById(R.id.imagePreviewCard);
@@ -768,81 +730,7 @@ public class ChatActivity extends AppCompatActivity {
         requestPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO);
     }
 
-<<<<<<< HEAD
     // ==================== Audio Attachment Display and Playback ====================
-=======
-    // Menu Handler
-    private void openMenu() {
-        if (drawerLayout != null) {
-            drawerLayout.openDrawer(GravityCompat.START);
-        }
-<<<<<<< HEAD
-=======
-    }
-
-    private void setupNavigationDrawer() {
-        if (navigationView != null) {
-            navigationView.setNavigationItemSelectedListener(item -> {
-                int id = item.getItemId();
-
-                if (id == R.id.nav_new_chat) {
-                    // Start new chat (reload activity for now)
-                    Intent intent = new Intent(this, ChatActivity.class);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(intent);
-                    finish();
-                } else if (id == R.id.nav_settings) {
-                    startActivity(new Intent(this, SettingsActivity.class));
-                } else if (id == R.id.nav_logs) {
-                    startActivity(new Intent(this, LogsActivity.class));
-                } else if (id == R.id.nav_theme) {
-                    startActivity(new Intent(this, ThemeActivity.class));
-                } else if (id == R.id.nav_language) {
-                    startActivity(new Intent(this, LanguageSelectionActivity.class));
-                } else if (id == R.id.nav_fonts) {
-                    startActivity(new Intent(this, FontSelectionActivity.class));
-                }
-
-                if (drawerLayout != null) {
-                    drawerLayout.closeDrawer(GravityCompat.START);
-                }
-                return true;
-            });
-        }
->>>>>>> a281e750a969bc8369674b285befb7903c64951b
-    }
-
-    private void setupNavigationDrawer() {
-        if (navigationView != null) {
-            navigationView.setNavigationItemSelectedListener(item -> {
-                int id = item.getItemId();
-
-                if (id == R.id.nav_new_chat) {
-                    // Start new chat (reload activity for now)
-                    Intent intent = new Intent(this, ChatActivity.class);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(intent);
-                    finish();
-                } else if (id == R.id.nav_settings) {
-                    startActivity(new Intent(this, SettingsActivity.class));
-                } else if (id == R.id.nav_logs) {
-                    startActivity(new Intent(this, LogsActivity.class));
-                } else if (id == R.id.nav_theme) {
-                    startActivity(new Intent(this, ThemeActivity.class));
-                } else if (id == R.id.nav_language) {
-                    startActivity(new Intent(this, LanguageSelectionActivity.class));
-                } else if (id == R.id.nav_fonts) {
-                    startActivity(new Intent(this, FontSelectionActivity.class));
-                }
-
-                if (drawerLayout != null) {
-                    drawerLayout.closeDrawer(GravityCompat.START);
-                }
-                return true;
-            });
-        }
-    }
->>>>>>> a281e750a969bc8369674b285befb7903c64951b
 
     private void displayAudioAttachment() {
         if (audioFilePath != null && attachmentsPreviewContainer != null) {

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ZentithLLM</string>
-<<<<<<< HEAD
+
     <!-- Onboarding Screen Strings -->
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_next">Next</string>
@@ -38,7 +38,7 @@
     <string name="filter_text_models">Text Models</string>
     <string name="title_llama_feature">Offline AI Interceptor (GGUF)</string>
 
-=======
+    <!-- Other strings -->
     <string name="first_fragment_label">First Fragment</string>
     <string name="second_fragment_label">Second Fragment</string>
     <string name="next">Next</string>
@@ -115,9 +115,4 @@
     <string name="start_new_chat">Start new chat</string>
     <string name="adjust_model_settings">Adjust model settings</string>
     <string name="back">Back</string>
-<<<<<<< HEAD
->>>>>>> a281e750a969bc8369674b285befb7903c64951b
-=======
->>>>>>> a281e750a969bc8369674b285befb7903c64951b
 </resources>
-
