@@ -16,10 +16,8 @@ android {
                 arguments += "-DGGML_LLAMAFILE=OFF"
                 arguments += "-DLLAMA_CURL=OFF"
                 arguments += "-DCMAKE_BUILD_TYPE=Release"
-                cppFlags += listOf()
-                arguments += listOf()
-
-                cppFlags("")
+                arguments += "-DBUILD_SHARED_LIBS=OFF"
+                arguments += "-DGGML_OPENMP=OFF"
             }
         }
     }

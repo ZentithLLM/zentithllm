@@ -79,10 +79,35 @@ static void log_callback(ggml_log_level level, const char * fmt, void * data) {
     else __android_log_print(ANDROID_LOG_DEFAULT, TAG, fmt, data);
 }
 
+struct android_load_model_progress_callback_data {
+    JNIEnv * env;
+    jobject thiz;
+    jmethodID on_progress_method_id;
+};
+
+static bool android_load_model_progress_callback(float progress, void * data) {
+    android_load_model_progress_callback_data * callback_data = (android_load_model_progress_callback_data *) data;
+    if (callback_data->on_progress_method_id) {
+        callback_data->env->CallVoidMethod(callback_data->thiz, callback_data->on_progress_method_id, progress);
+    }
+    return true;
+}
+
 extern "C"
 JNIEXPORT jlong JNICALL
-Java_in_nishantapps_llama_feature_LLamaAndroid_load_1model(JNIEnv *env, jobject, jstring filename) {
+Java_in_nishantapps_llama_1feature_LLamaAndroid_load_1model(JNIEnv *env, jobject thiz, jstring filename) {
     llama_model_params model_params = llama_model_default_params();
+
+    jclass clazz = env->GetObjectClass(thiz);
+    jmethodID on_progress_method_id = env->GetMethodID(clazz, "onModelLoadProgress", "(F)V");
+
+    android_load_model_progress_callback_data callback_data;
+    callback_data.env = env;
+    callback_data.thiz = thiz;
+    callback_data.on_progress_method_id = on_progress_method_id;
+
+    model_params.progress_callback = android_load_model_progress_callback;
+    model_params.progress_callback_user_data = &callback_data;
 
     auto path_to_model = env->GetStringUTFChars(filename, 0);
     LOGi("Loading model from %s", path_to_model);
@@ -101,13 +126,13 @@ Java_in_nishantapps_llama_feature_LLamaAndroid_load_1model(JNIEnv *env, jobject,
 
 extern "C"
 JNIEXPORT void JNICALL
-Java_in_nishantapps_llama_feature_LLamaAndroid_free_1model(JNIEnv *, jobject, jlong model) {
+Java_in_nishantapps_llama_1feature_LLamaAndroid_free_1model(JNIEnv *, jobject, jlong model) {
     llama_model_free(reinterpret_cast<llama_model *>(model));
 }
 
 extern "C"
 JNIEXPORT jlong JNICALL
-Java_in_nishantapps_llama_feature_LLamaAndroid_new_1context(JNIEnv *env, jobject, jlong jmodel) {
+Java_in_nishantapps_llama_1feature_LLamaAndroid_new_1context(JNIEnv *env, jobject, jlong jmodel) {
     auto model = reinterpret_cast<llama_model *>(jmodel);
 
     if (!model) {
@@ -139,25 +164,25 @@ Java_in_nishantapps_llama_feature_LLamaAndroid_new_1context(JNIEnv *env, jobject
 
 extern "C"
 JNIEXPORT void JNICALL
-Java_in_nishantapps_llama_feature_LLamaAndroid_free_1context(JNIEnv *, jobject, jlong context) {
+Java_in_nishantapps_llama_1feature_LLamaAndroid_free_1context(JNIEnv *, jobject, jlong context) {
     llama_free(reinterpret_cast<llama_context *>(context));
 }
 
 extern "C"
 JNIEXPORT void JNICALL
-Java_in_nishantapps_llama_feature_LLamaAndroid_backend_1free(JNIEnv *, jobject) {
+Java_in_nishantapps_llama_1feature_LLamaAndroid_backend_1free(JNIEnv *, jobject) {
     llama_backend_free();
 }
 
 extern "C"
 JNIEXPORT void JNICALL
-Java_in_nishantapps_llama_feature_LLamaAndroid_log_1to_1android(JNIEnv *, jobject) {
+Java_in_nishantapps_llama_1feature_LLamaAndroid_log_1to_1android(JNIEnv *, jobject) {
     llama_log_set(log_callback, NULL);
 }
 
 extern "C"
 JNIEXPORT jstring JNICALL
-Java_in_nishantapps_llama_feature_LLamaAndroid_bench_1model(
+Java_in_nishantapps_llama_1feature_LLamaAndroid_bench_1model(
         JNIEnv *env,
         jobject,
         jlong context_pointer,
@@ -271,7 +296,7 @@ Java_in_nishantapps_llama_feature_LLamaAndroid_bench_1model(
 
 extern "C"
 JNIEXPORT jlong JNICALL
-Java_in_nishantapps_llama_feature_LLamaAndroid_new_1batch(JNIEnv *, jobject, jint n_tokens, jint embd, jint n_seq_max) {
+Java_in_nishantapps_llama_1feature_LLamaAndroid_new_1batch(JNIEnv *, jobject, jint n_tokens, jint embd, jint n_seq_max) {
 
     // Source: Copy of llama.cpp:llama_batch_init but heap-allocated.
 
@@ -304,7 +329,7 @@ Java_in_nishantapps_llama_feature_LLamaAndroid_new_1batch(JNIEnv *, jobject, jin
 
 extern "C"
 JNIEXPORT void JNICALL
-Java_in_nishantapps_llama_feature_LLamaAndroid_free_1batch(JNIEnv *, jobject, jlong batch_pointer) {
+Java_in_nishantapps_llama_1feature_LLamaAndroid_free_1batch(JNIEnv *, jobject, jlong batch_pointer) {
     //llama_batch_free(*reinterpret_cast<llama_batch *>(batch_pointer));
     const auto batch = reinterpret_cast<llama_batch *>(batch_pointer);
     delete batch;
@@ -312,7 +337,7 @@ Java_in_nishantapps_llama_feature_LLamaAndroid_free_1batch(JNIEnv *, jobject, jl
 
 extern "C"
 JNIEXPORT jlong JNICALL
-Java_in_nishantapps_llama_feature_LLamaAndroid_new_1sampler(JNIEnv *, jobject) {
+Java_in_nishantapps_llama_1feature_LLamaAndroid_new_1sampler(JNIEnv *, jobject) {
     auto sparams = llama_sampler_chain_default_params();
     sparams.no_perf = true;
     llama_sampler * smpl = llama_sampler_chain_init(sparams);
@@ -323,25 +348,25 @@ Java_in_nishantapps_llama_feature_LLamaAndroid_new_1sampler(JNIEnv *, jobject) {
 
 extern "C"
 JNIEXPORT void JNICALL
-Java_in_nishantapps_llama_feature_LLamaAndroid_free_1sampler(JNIEnv *, jobject, jlong sampler_pointer) {
+Java_in_nishantapps_llama_1feature_LLamaAndroid_free_1sampler(JNIEnv *, jobject, jlong sampler_pointer) {
     llama_sampler_free(reinterpret_cast<llama_sampler *>(sampler_pointer));
 }
 
 extern "C"
 JNIEXPORT void JNICALL
-Java_in_nishantapps_llama_feature_LLamaAndroid_backend_1init(JNIEnv *, jobject) {
+Java_in_nishantapps_llama_1feature_LLamaAndroid_backend_1init(JNIEnv *, jobject, jboolean numa) {
     llama_backend_init();
 }
 
 extern "C"
 JNIEXPORT jstring JNICALL
-Java_in_nishantapps_llama_feature_LLamaAndroid_system_1info(JNIEnv *env, jobject) {
+Java_in_nishantapps_llama_1feature_LLamaAndroid_system_1info(JNIEnv *env, jobject) {
     return env->NewStringUTF(llama_print_system_info());
 }
 
 extern "C"
 JNIEXPORT jint JNICALL
-Java_in_nishantapps_llama_feature_LLamaAndroid_completion_1init(
+Java_in_nishantapps_llama_1feature_LLamaAndroid_completion_1init(
         JNIEnv *env,
         jobject,
         jlong context_pointer,
@@ -394,7 +419,7 @@ Java_in_nishantapps_llama_feature_LLamaAndroid_completion_1init(
 
 extern "C"
 JNIEXPORT jstring JNICALL
-Java_in_nishantapps_llama_feature_LLamaAndroid_completion_1loop(
+Java_in_nishantapps_llama_1feature_LLamaAndroid_completion_1loop(
         JNIEnv * env,
         jobject,
         jlong context_pointer,
@@ -447,6 +472,6 @@ Java_in_nishantapps_llama_feature_LLamaAndroid_completion_1loop(
 
 extern "C"
 JNIEXPORT void JNICALL
-Java_in_nishantapps_llama_feature_LLamaAndroid_kv_1cache_1clear(JNIEnv *, jobject, jlong context) {
+Java_in_nishantapps_llama_1feature_LLamaAndroid_kv_1cache_1clear(JNIEnv *, jobject, jlong context) {
     llama_kv_cache_clear(reinterpret_cast<llama_context *>(context));
 }

@@ -15,6 +15,7 @@ class LLMW(private val llamaAndroid: LLamaAndroid = LLamaAndroid.instance()) {
     interface LoadCallback {
         fun onSuccess()
         fun onError(error: Throwable)
+        fun onProgress(progress: Float)
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -25,7 +26,11 @@ class LLMW(private val llamaAndroid: LLamaAndroid = LLamaAndroid.instance()) {
     fun loadModel(path: String, callback: LoadCallback? = null) {
         scope.launch {
             try {
-                llamaAndroid.load(path)
+                llamaAndroid.load(path) { progress ->
+                    scope.launch(Dispatchers.Main) {
+                        callback?.onProgress(progress)
+                    }
+                }
                 withContext(Dispatchers.Main) {
                     callback?.onSuccess()
                 }

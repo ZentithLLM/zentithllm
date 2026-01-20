@@ -19,12 +19,18 @@ public class DownloadedModelsAdapter extends RecyclerView.Adapter<DownloadedMode
         void onModelClick(ModelSpec model);
     }
 
+    public interface OnModelLongClickListener {
+        void onModelLongClick(ModelSpec model);
+    }
+
     private final List<ModelSpec> models;
     private final OnModelClickListener listener;
+    private final OnModelLongClickListener longListener;
 
-    public DownloadedModelsAdapter(List<ModelSpec> models, OnModelClickListener listener) {
+    public DownloadedModelsAdapter(List<ModelSpec> models, OnModelClickListener listener, OnModelLongClickListener longListener) {
         this.models = models;
         this.listener = listener;
+        this.longListener = longListener;
     }
 
     @NonNull
@@ -52,6 +58,14 @@ public class DownloadedModelsAdapter extends RecyclerView.Adapter<DownloadedMode
             if (listener != null) {
                 listener.onModelClick(model);
             }
+        });
+
+        holder.itemView.setOnLongClickListener(v -> {
+            if (longListener != null) {
+                longListener.onModelLongClick(model);
+                return true;
+            }
+            return false;
         });
     }
 

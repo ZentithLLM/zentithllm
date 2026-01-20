@@ -79,6 +79,12 @@ class LLamaAndroid {
 
     private external fun kv_cache_clear(context: Long)
 
+    private fun onModelLoadProgress(progress: Float) {
+        loadProgressCallback?.invoke(progress)
+    }
+
+    private var loadProgressCallback: ((Float) -> Unit)? = null
+
     suspend fun bench(pp: Int, tg: Int, pl: Int, nr: Int = 1): String {
         return withContext(runLoop) {
             when (val state = threadLocalState.get()) {
@@ -92,8 +98,9 @@ class LLamaAndroid {
         }
     }
 
-    suspend fun load(pathToModel: String) {
+    suspend fun load(pathToModel: String, onProgress: ((Float) -> Unit)? = null) {
         withContext(runLoop) {
+            loadProgressCallback = onProgress
             when (threadLocalState.get()) {
                 is State.Idle -> {
                     val model = load_model(pathToModel)

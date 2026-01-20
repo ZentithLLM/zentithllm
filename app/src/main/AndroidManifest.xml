@@ -45,8 +45,17 @@
             android:label="@string/title_download_models" />
         <activity
             android:name=".activities.DownloadedModelsActivity"
-            android:exported="false"
-            android:label="@string/title_downloaded_models" />
+            android:exported="true"
+            android:label="@string/title_downloaded_models">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="file" />
+                <data android:scheme="content" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.gguf" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".activities.OnBoardingActivity"
             android:exported="true">

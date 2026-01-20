@@ -4,6 +4,7 @@ import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.util.Log;
 import in.nishantapps.llama_feature.utils.LLMW;
 import android.media.MediaPlayer;
 import android.media.MediaRecorder;
@@ -177,6 +178,7 @@ public class LlamaChatActivity extends AppCompatActivity {
         messageSendCardView.setOnClickListener(v -> {
             String prompt = userPrompt.getText() != null ? userPrompt.getText().toString().trim() : "";
             if (prompt.isEmpty()) {
+                Toast.makeText(this, "Your Prompt Should Not Be Empty", Toast.LENGTH_SHORT).show();
                 return;
             }
             if (isModelLoading) {
@@ -352,19 +354,40 @@ public class LlamaChatActivity extends AppCompatActivity {
         messageSendCardView.setEnabled(false);
         Toast.makeText(this, "Loading model...", Toast.LENGTH_SHORT).show();
 
+        String originalText = textView21 != null ? textView21.getText().toString() : "";
+        long startTime = System.currentTimeMillis();
+        Log.d("LlamaChatActivity", "Starting model load: " + modelName);
+
         llmw.loadModel(modelLocalPath, new LLMW.LoadCallback() {
             @Override
             public void onSuccess() {
+                long duration = System.currentTimeMillis() - startTime;
+                Log.d("LlamaChatActivity", "Model loaded successfully in " + duration + "ms");
                 isModelLoading = false;
                 messageSendCardView.setEnabled(true);
                 Toast.makeText(LlamaChatActivity.this, "Model loaded", Toast.LENGTH_SHORT).show();
+                if (textView21 != null) {
+                    textView21.setText(originalText);
+                }
             }
 
             @Override
             public void onError(Throwable error) {
+                long duration = System.currentTimeMillis() - startTime;
+                Log.e("LlamaChatActivity", "Model load failed after " + duration + "ms", error);
                 isModelLoading = false;
                 messageSendCardView.setEnabled(true);
                 Toast.makeText(LlamaChatActivity.this, "Failed to load model: " + (modelName != null ? modelName : ""), Toast.LENGTH_LONG).show();
+                if (textView21 != null) {
+                    textView21.setText(originalText);
+                }
+            }
+
+            @Override
+            public void onProgress(float progress) {
+                if (textView21 != null) {
+                    textView21.setText(String.format(Locale.getDefault(), "Loading: %.0f%%", progress * 100));
+                }
             }
         });
     }
