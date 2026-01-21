@@ -403,7 +403,7 @@
                                 android:padding="10dp">
 
                                 <TextView
-                                    android:id="@+id/textView20"
+                                    android:id="@+id/llama_model_name"
                                     android:layout_width="wrap_content"
                                     android:layout_height="match_parent"
                                     android:gravity="center"
@@ -418,8 +418,9 @@
                                     android:layout_weight="1"
                                     android:foregroundGravity="center"
                                     android:rotation="90"
-                                    app:tint="@color/text_color"
-                                    app:srcCompat="@drawable/outline_keyboard_arrow_right_24" />
+                                    android:visibility="gone"
+                                    app:srcCompat="@drawable/outline_keyboard_arrow_right_24"
+                                    app:tint="@color/text_color" />
 
                             </LinearLayout>
                         </androidx.cardview.widget.CardView>

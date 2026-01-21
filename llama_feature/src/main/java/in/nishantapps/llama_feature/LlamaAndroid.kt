@@ -38,6 +38,8 @@ class LLamaAndroid {
 
     private val nlen: Int = 64
 
+    var systemPrompt: String = "You are a helpful assistant."
+
     private external fun log_to_android()
     private external fun load_model(filename: String): Long
     private external fun free_model(model: Long)
@@ -126,7 +128,8 @@ class LLamaAndroid {
     fun send(message: String, formatChat: Boolean = false): Flow<String> = flow {
         when (val state = threadLocalState.get()) {
             is State.Loaded -> {
-                val ncur = IntVar(completion_init(state.context, state.batch, message, formatChat, nlen))
+                val prompt = if (systemPrompt.isNotEmpty()) "$systemPrompt\n\n$message" else message
+                val ncur = IntVar(completion_init(state.context, state.batch, prompt, formatChat, nlen))
                 while (ncur.value <= nlen) {
                     val str = completion_loop(state.context, state.batch, state.sampler, nlen, ncur)
                     if (str == null) {

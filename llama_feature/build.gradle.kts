@@ -18,6 +18,7 @@ android {
                 arguments += "-DCMAKE_BUILD_TYPE=Release"
                 arguments += "-DBUILD_SHARED_LIBS=OFF"
                 arguments += "-DGGML_OPENMP=OFF"
+                arguments += "-DGGML_VULKAN=ON"
             }
         }
     }

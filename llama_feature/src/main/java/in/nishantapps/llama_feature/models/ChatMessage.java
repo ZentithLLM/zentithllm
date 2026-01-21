@@ -11,6 +11,7 @@ public class ChatMessage {
     public final Role role;
     private String content;
     public final long timestamp;
+    private boolean isLoading = false;
 
     // Primary constructor
     public ChatMessage(Role role, String content, long timestamp) {
@@ -39,5 +40,13 @@ public class ChatMessage {
 
     public Role getRole() {
         return role;
+    }
+
+    public boolean isLoading() {
+        return isLoading;
+    }
+
+    public void setLoading(boolean loading) {
+        isLoading = loading;
     }
 }

@@ -128,6 +128,7 @@ public class LlamaChatActivity extends AppCompatActivity {
     private ImageView imageView16;
     private TextView textView18;
     private TextView textView21;
+    private TextView llamaModelName;
     private CardView cardView4;
     private boolean isFirstMessageSent = false;
 
@@ -196,6 +197,7 @@ public class LlamaChatActivity extends AppCompatActivity {
 
             // Prepare assistant "typing" placeholder and stream updates
             ChatMessage aiMsg = new ChatMessage(ChatMessage.Role.ASSISTANT, "Assistant is typing...", System.currentTimeMillis());
+            aiMsg.setLoading(true);
             int aiIndex = chatAdapter.getItemCount();
             chatAdapter.addMessage(aiMsg);
 
@@ -212,6 +214,7 @@ public class LlamaChatActivity extends AppCompatActivity {
                     if (!firstTokenReceived[0]) {
                         // First token replaces the typing placeholder
                         current.setText(token);
+                        current.setLoading(false);
                         firstTokenReceived[0] = true;
                     } else {
                         String updated = (current.getText() == null ? "" : current.getText()) + token;
@@ -298,6 +301,7 @@ public class LlamaChatActivity extends AppCompatActivity {
         imageView16 = findViewById(R.id.imageView16);
         textView18 = findViewById(R.id.textView18);
         textView21 = findViewById(R.id.textView21);
+        llamaModelName = findViewById(R.id.llama_model_name);
         cardView4 = findViewById(R.id.cardView4);
     }
 
@@ -344,6 +348,15 @@ public class LlamaChatActivity extends AppCompatActivity {
             Toast.makeText(this, "No model path provided", Toast.LENGTH_LONG).show();
             return;
         }
+
+        if (llamaModelName != null && modelName != null) {
+            String nameToDisplay = modelName;
+            if (nameToDisplay.length() > 15) {
+                nameToDisplay = nameToDisplay.substring(0, 15) + "...";
+            }
+            llamaModelName.setText(nameToDisplay);
+        }
+
         try{
             llmw.unload();
         }catch(Exception e){

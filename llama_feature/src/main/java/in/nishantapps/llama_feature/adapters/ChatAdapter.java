@@ -39,6 +39,16 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.MessageViewHol
         ChatMessage msg = messages.get(position);
         holder.messageText.setText(msg.getText());
         holder.timestampText.setText(formatTimestamp(msg.getTimestamp()));
+
+        if (holder.loadingIndicator != null) {
+            if (msg.isLoading()) {
+                holder.loadingIndicator.setVisibility(View.VISIBLE);
+                holder.messageText.setVisibility(View.GONE);
+            } else {
+                holder.loadingIndicator.setVisibility(View.GONE);
+                holder.messageText.setVisibility(View.VISIBLE);
+            }
+        }
     }
 
     @Override
@@ -73,12 +83,13 @@ public class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.MessageViewHol
     static class MessageViewHolder extends RecyclerView.ViewHolder {
         TextView messageText;
         TextView timestampText;
+        View loadingIndicator;
 
         MessageViewHolder(@NonNull View itemView) {
             super(itemView);
             messageText = itemView.findViewById(R.id.messageText);
             timestampText = itemView.findViewById(R.id.messageTimestamp);
+            loadingIndicator = itemView.findViewById(R.id.loadingIndicator);
         }
     }
 }
-

@@ -97,6 +97,7 @@ extern "C"
 JNIEXPORT jlong JNICALL
 Java_in_nishantapps_llama_1feature_LLamaAndroid_load_1model(JNIEnv *env, jobject thiz, jstring filename) {
     llama_model_params model_params = llama_model_default_params();
+    model_params.n_gpu_layers = 99;
 
     jclass clazz = env->GetObjectClass(thiz);
     jmethodID on_progress_method_id = env->GetMethodID(clazz, "onModelLoadProgress", "(F)V");
@@ -141,7 +142,7 @@ Java_in_nishantapps_llama_1feature_LLamaAndroid_new_1context(JNIEnv *env, jobjec
         return 0;
     }
 
-    int n_threads = std::max(1, std::min(8, (int) sysconf(_SC_NPROCESSORS_ONLN) - 2));
+    int n_threads = std::max(1, (int) sysconf(_SC_NPROCESSORS_ONLN));
     LOGi("Using %d threads", n_threads);
 
     llama_context_params ctx_params = llama_context_default_params();
@@ -297,41 +298,16 @@ Java_in_nishantapps_llama_1feature_LLamaAndroid_bench_1model(
 extern "C"
 JNIEXPORT jlong JNICALL
 Java_in_nishantapps_llama_1feature_LLamaAndroid_new_1batch(JNIEnv *, jobject, jint n_tokens, jint embd, jint n_seq_max) {
-
-    // Source: Copy of llama.cpp:llama_batch_init but heap-allocated.
-
-    llama_batch *batch = new llama_batch {
-        0,
-        nullptr,
-        nullptr,
-        nullptr,
-        nullptr,
-        nullptr,
-        nullptr,
-    };
-
-    if (embd) {
-        batch->embd = (float *) malloc(sizeof(float) * n_tokens * embd);
-    } else {
-        batch->token = (llama_token *) malloc(sizeof(llama_token) * n_tokens);
-    }
-
-    batch->pos      = (llama_pos *)     malloc(sizeof(llama_pos)      * n_tokens);
-    batch->n_seq_id = (int32_t *)       malloc(sizeof(int32_t)        * n_tokens);
-    batch->seq_id   = (llama_seq_id **) malloc(sizeof(llama_seq_id *) * n_tokens);
-    for (int i = 0; i < n_tokens; ++i) {
-        batch->seq_id[i] = (llama_seq_id *) malloc(sizeof(llama_seq_id) * n_seq_max);
-    }
-    batch->logits   = (int8_t *)        malloc(sizeof(int8_t)         * n_tokens);
-
+    llama_batch *batch = new llama_batch;
+    *batch = llama_batch_init(n_tokens, embd, n_seq_max);
     return reinterpret_cast<jlong>(batch);
 }
 
 extern "C"
 JNIEXPORT void JNICALL
 Java_in_nishantapps_llama_1feature_LLamaAndroid_free_1batch(JNIEnv *, jobject, jlong batch_pointer) {
-    //llama_batch_free(*reinterpret_cast<llama_batch *>(batch_pointer));
     const auto batch = reinterpret_cast<llama_batch *>(batch_pointer);
+    llama_batch_free(*batch);
     delete batch;
 }
 
