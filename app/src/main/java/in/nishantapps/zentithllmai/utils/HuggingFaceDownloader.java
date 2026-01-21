@@ -94,19 +94,38 @@ public class HuggingFaceDownloader {
             conn.setRequestProperty("Connection", "keep-alive");
             conn.connect();
 
-            int code = conn.getResponseCode();
-            if (code / 100 == 3) {
-                // Manual redirect handling for some cases
+            // SECURITY: Handle redirects securely (Sentinel fix)
+            // Limit redirects to prevent infinite loops and enforce HTTPS
+            int redirectCount = 0;
+            while (redirectCount < 5) {
+                int code = conn.getResponseCode();
+                if (code / 100 != 3) break;
+
                 String loc = conn.getHeaderField("Location");
-                if (loc != null) {
-                    conn.disconnect();
-                    url = new URL(loc);
-                    conn = (HttpURLConnection) url.openConnection();
-                    conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
-                    conn.setRequestProperty("Accept-Encoding", "identity");
-                    conn.setRequestProperty("Connection", "keep-alive");
-                    conn.connect();
+                if (loc == null) break;
+
+                conn.disconnect();
+
+                // Handle relative URLs
+                url = new URL(url, loc);
+
+                // Enforce HTTPS to prevent downgrade attacks
+                if (!"https".equalsIgnoreCase(url.getProtocol())) {
+                     throw new SecurityException("Insecure redirect to non-HTTPS URL blocked: " + url);
                 }
+
+                conn = (HttpURLConnection) url.openConnection();
+                // Re-apply headers for the new connection
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
+                conn.setRequestProperty("Accept-Encoding", "identity");
+                conn.setRequestProperty("Connection", "keep-alive");
+                conn.connect();
+
+                redirectCount++;
+            }
+
+            if (conn.getResponseCode() / 100 == 3) {
+                 throw new Exception("Too many redirects or missing Location header");
             }
 
             long total = conn.getContentLengthLong();
