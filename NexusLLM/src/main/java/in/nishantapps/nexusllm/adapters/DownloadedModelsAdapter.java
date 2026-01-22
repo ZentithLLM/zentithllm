@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.adapters;
+package in.nishantapps.nexusllm.adapters;
 
 import android.view.LayoutInflater;
 import android.view.View;
@@ -10,8 +10,8 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.List;
 
-import in.nishantapps.zentithllmai.R;
-import in.nishantapps.zentithllmai.models.ModelSpec;
+import in.nishantapps.nexusllm.R;
+import in.nishantapps.nexusllm.models.ModelSpec;
 
 public class DownloadedModelsAdapter extends RecyclerView.Adapter<DownloadedModelsAdapter.ModelViewHolder> {
 

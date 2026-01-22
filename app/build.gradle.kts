@@ -166,12 +166,11 @@ android {
         maxProcessCount = 8
         javaMaxHeapSize = "4g"
     }
-
-    dynamicFeatures += setOf(":llama_feature")
+    dynamicFeatures += setOf(":NexusLLM")
 }
 
 dependencies {
-
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     implementation(libs.appcompat)
     implementation(libs.material)
@@ -182,67 +181,10 @@ dependencies {
     implementation(libs.firebase.messaging)
     implementation(libs.recyclerview)
     implementation(libs.play.services.tflite.java)
-
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
-    implementation("com.google.j2objc:j2objc-annotations:3.1")
-
-    implementation(libs.firebase.analytics) {
-        exclude(group = "com.google.protobuf", module = "protobuf-javalite")
-    }
-    implementation(libs.firebase.firestore) {
-        exclude(group = "com.google.protobuf", module = "protobuf-javalite")
-    }
-    implementation(libs.firebase.perf) {
-        exclude(group = "com.google.protobuf", module = "protobuf-javalite")
-    }
-    implementation(libs.firebase.database) {
-        exclude(group = "com.google.protobuf", module = "protobuf-javalite")
-    }
-
     implementation(libs.navigation.fragment)
     implementation(libs.navigation.ui)
-
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
-
-    implementation("com.google.mediapipe:tasks-genai:0.10.29")
-    implementation("com.squareup.picasso:picasso:2.71828")
-    implementation("pl.droidsonroids.gif:android-gif-drawable:1.2.29")
-    implementation("com.google.code.gson:gson:2.13.2")
-    implementation("com.squareup.okhttp3:okhttp:5.2.0")
-
-    implementation("io.noties.markwon:core:4.6.2")
-    implementation("io.noties.markwon:ext-tables:4.6.2")
-    implementation("io.noties.markwon:syntax-highlight:4.6.2")
-    implementation("io.noties.markwon:html:4.6.2")
-    implementation("io.noties.markwon:linkify:4.6.2")
-    implementation("io.noties:prism4j:2.0.0")
-    annotationProcessor("io.noties:prism4j-bundler:2.0.0")
-
-    implementation("com.google.android.play:app-update:2.1.0")
-    implementation("com.google.android.material:material:1.13.0")
-    implementation("androidx.startup:startup-runtime:1.2.0")
-    implementation("androidx.tracing:tracing:1.3.0")
-    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
-    implementation("androidx.concurrent:concurrent-futures:1.3.0")
-    implementation("androidx.lifecycle:lifecycle-viewmodel:2.9.4")
-    implementation("androidx.lifecycle:lifecycle-livedata:2.9.4")
-
-    implementation(files("libs/glyph_sdk.jar"))
-
-    implementation("com.google.android.gms:play-services-tflite-java:16.4.0")
-    implementation("com.google.android.gms:play-services-tflite-support:16.4.0")
-    implementation("com.github.pemistahl:lingua:1.2.2")
     implementation("com.google.android.play:feature-delivery:2.1.0")
-    implementation("com.android.billingclient:billing:8.0.0")
-    implementation("org.jsoup:jsoup:1.16.1")
-}
-
-configurations.all {
-    exclude(group = "org.jetbrains", module = "annotations-java5")
-
-    resolutionStrategy {
-        force("org.jetbrains:annotations:23.0.0")
-    }
 }

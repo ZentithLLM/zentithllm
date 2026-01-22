@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.models;
+package in.nishantapps.nexusllm.models;
 
 public class HFModel {
     public String id;           // e.g., "TheBloke/Llama-2-7B-GGUF"

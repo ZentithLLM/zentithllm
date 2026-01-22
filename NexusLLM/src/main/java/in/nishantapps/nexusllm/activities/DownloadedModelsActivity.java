@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.activities;
+package in.nishantapps.nexusllm.activities;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -43,16 +43,15 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.Executors;
 
-import in.nishantapps.zentithllmai.R;
-import in.nishantapps.zentithllmai.adapters.DownloadedModelsAdapter;
-import in.nishantapps.zentithllmai.models.ModelSpec;
-import in.nishantapps.zentithllmai.storage.ModelListCache;
-import in.nishantapps.zentithllmai.storage.ModelStorage;
-import in.nishantapps.zentithllmai.utils.DownloadedModelsManager;
+import in.nishantapps.nexusllm.R;
+import in.nishantapps.nexusllm.adapters.DownloadedModelsAdapter;
+import in.nishantapps.nexusllm.models.ModelSpec;
+import in.nishantapps.nexusllm.storage.ModelListCache;
+import in.nishantapps.nexusllm.storage.ModelStorage;
+import in.nishantapps.nexusllm.utils.DownloadedModelsManager;
 
 public class DownloadedModelsActivity extends AppCompatActivity {
 
@@ -122,21 +121,12 @@ public class DownloadedModelsActivity extends AppCompatActivity {
     // ----------------------------------------------------
 
     private void handleModelClick(ModelSpec model) {
-        if (splitInstallManager.getInstalledModules().contains(LLAMA_MODULE)) {
-            openChat(model);
-        } else {
-            new AlertDialog.Builder(this)
-                    .setTitle("Install Feature")
-                    .setMessage("LLM feature module is not installed. Install now?")
-                    .setPositiveButton("Install", (d, w) -> {
-                        SplitInstallRequest request = SplitInstallRequest.newBuilder().addModule(LLAMA_MODULE).build();
-                        splitInstallManager.startInstall(request)
-                                .addOnSuccessListener(id -> Toast.makeText(this, "Installing...", Toast.LENGTH_SHORT).show())
-                                .addOnFailureListener(e -> Toast.makeText(this, "Failed: " + e.getMessage(), Toast.LENGTH_SHORT).show());
-                    })
-                    .setNegativeButton("Cancel", null)
-                    .show();
-        }
+        Intent intent = new Intent(DownloadedModelsActivity.this, ChatActivity.class);
+        intent.putExtra("model_name",
+                model.displayName != null ? model.displayName : model.modelId);
+        intent.putExtra("model_id", model.modelId);
+        intent.putExtra("model_local_path", model.localPath);
+        startActivity(intent);
     }
 
     private void handleModelLongClick(ModelSpec model) {

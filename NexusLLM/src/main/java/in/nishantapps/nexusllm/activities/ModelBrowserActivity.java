@@ -1,12 +1,10 @@
-package in.nishantapps.zentithllmai.activities;
+package in.nishantapps.nexusllm.activities;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.StatFs;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.util.Log;
 import android.view.View;
 import android.widget.ProgressBar;
@@ -33,18 +31,18 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import in.nishantapps.zentithllmai.R;
-import in.nishantapps.zentithllmai.adapters.HFModelAdapter;
-import in.nishantapps.zentithllmai.fragments.FileSelectionBottomSheet;
-import in.nishantapps.zentithllmai.models.HFModel;
-import in.nishantapps.zentithllmai.models.HFFileInfo;
-import in.nishantapps.zentithllmai.models.FirestoreGGUFModel;
-import in.nishantapps.zentithllmai.models.ModelSpec;
-import in.nishantapps.zentithllmai.utils.HuggingFaceApiClient;
-import in.nishantapps.zentithllmai.utils.HuggingFaceDownloader;
-import in.nishantapps.zentithllmai.utils.DownloadRegistry;
-import in.nishantapps.zentithllmai.models.DownloadItem;
-import in.nishantapps.zentithllmai.storage.ModelListCache;
+import in.nishantapps.nexusllm.R;
+import in.nishantapps.nexusllm.adapters.HFModelAdapter;
+import in.nishantapps.nexusllm.fragments.FileSelectionBottomSheet;
+import in.nishantapps.nexusllm.models.HFModel;
+import in.nishantapps.nexusllm.models.HFFileInfo;
+import in.nishantapps.nexusllm.models.FirestoreGGUFModel;
+import in.nishantapps.nexusllm.models.ModelSpec;
+import in.nishantapps.nexusllm.utils.HuggingFaceApiClient;
+import in.nishantapps.nexusllm.utils.HuggingFaceDownloader;
+import in.nishantapps.nexusllm.utils.DownloadRegistry;
+import in.nishantapps.nexusllm.models.DownloadItem;
+import in.nishantapps.nexusllm.storage.ModelListCache;
 
 public class ModelBrowserActivity extends AppCompatActivity implements HFModelAdapter.OnModelSelectListener {
 

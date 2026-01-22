@@ -1,6 +1,6 @@
-package in.nishantapps.zentithllmai.engine;
+package in.nishantapps.nexusllm.engine;
 
-import in.nishantapps.zentithllmai.models.ModelSpec;
+import in.nishantapps.nexusllm.models.ModelSpec;
 
 public interface LLMEngine {
     void load(ModelSpec model);

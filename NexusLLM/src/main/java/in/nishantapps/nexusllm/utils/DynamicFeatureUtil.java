@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.utils;
+package in.nishantapps.nexusllm.utils;
 
 import android.content.Context;
 import com.google.android.play.core.splitinstall.SplitInstallManager;

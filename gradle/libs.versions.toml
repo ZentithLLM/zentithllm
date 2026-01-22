@@ -1,9 +1,23 @@
 [versions]
 agp = "8.13.2"
+androidGifDrawable = "1.2.30"
+appUpdate = "2.1.0"
+billing = "8.3.0"
+concurrentFutures = "1.3.0"
+core = "4.6.2"
+desugar_jdk_libs = "2.1.5"
+extTables = "4.6.2"
+gson = "2.13.2"
+html = "4.6.2"
+j2objcAnnotations = "3.1"
+jsoup = "1.22.1"
 junit = "4.13.2"
 junitVersion = "1.3.0"
 espressoCore = "3.7.0"
 appcompat = "1.7.1"
+lifecycleViewmodel = "2.10.0"
+lingua = "1.2.2"
+linkify = "4.6.2"
 material = "1.13.0"
 activity = "1.11.0"
 constraintlayout = "2.2.1"
@@ -17,6 +31,12 @@ navigationFragment = "2.9.5"
 navigationUi = "2.9.5"
 firebaseConfig = "23.0.1"
 cardview = "1.0.0"
+okhttp = "5.3.2"
+picasso = "2.71828"
+playServicesTfliteSupport = "16.4.0"
+prism4j = "2.0.0"
+prism4jBundler = "2.0.0"
+profileinstaller = "1.4.1"
 recyclerview = "1.4.0"
 firebaseCrashlytics = "20.0.2"
 googleFirebaseCrashlytics = "3.0.6"
@@ -25,12 +45,32 @@ playServicesTfliteJava = "16.4.0"
 kotlin = "2.0.21"
 coreKtx = "1.17.0"
 featureDelivery = "2.1.0"
+startupRuntime = "1.2.0"
+syntaxHighlight = "4.6.2"
+tasksGenai = "0.10.29"
+tracing = "1.3.0"
 
 [libraries]
+android-gif-drawable = { module = "pl.droidsonroids.gif:android-gif-drawable", version.ref = "androidGifDrawable" }
+billing = { module = "com.android.billingclient:billing", version.ref = "billing" }
+concurrent-futures = { module = "androidx.concurrent:concurrent-futures", version.ref = "concurrentFutures" }
+core = { module = "io.noties.markwon:core", version.ref = "core" }
+desugar_jdk_libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar_jdk_libs" }
+gms-play-services-tflite-support = { module = "com.google.android.gms:play-services-tflite-support", version.ref = "playServicesTfliteSupport" }
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+j2objc-annotations = { module = "com.google.j2objc:j2objc-annotations", version.ref = "j2objcAnnotations" }
+jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
+lifecycle-livedata = { module = "androidx.lifecycle:lifecycle-livedata", version.ref = "lifecycleViewmodel" }
+lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel", version.ref = "lifecycleViewmodel" }
+lingua = { module = "com.github.pemistahl:lingua", version.ref = "lingua" }
+markwon-ext-tables = { module = "io.noties.markwon:ext-tables", version.ref = "extTables" }
+markwon-html = { module = "io.noties.markwon:html", version.ref = "html" }
+markwon-linkify = { module = "io.noties.markwon:linkify", version.ref = "linkify" }
+markwon-syntax-highlight = { module = "io.noties.markwon:syntax-highlight", version.ref = "syntaxHighlight" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 activity = { group = "androidx.activity", name = "activity", version.ref = "activity" }
 constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
@@ -42,12 +82,21 @@ navigation-fragment = { group = "androidx.navigation", name = "navigation-fragme
 navigation-ui = { group = "androidx.navigation", name = "navigation-ui", version.ref = "navigationUi" }
 firebase-config = { group = "com.google.firebase", name = "firebase-config", version.ref = "firebaseConfig" }
 cardview = { group = "androidx.cardview", name = "cardview", version.ref = "cardview" }
+noties-prism4j-bundler = { module = "io.noties:prism4j-bundler", version.ref = "prism4jBundler" }
+okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
+picasso = { module = "com.squareup.picasso:picasso", version.ref = "picasso" }
+play-app-update = { module = "com.google.android.play:app-update", version.ref = "appUpdate" }
+prism4j = { module = "io.noties:prism4j", version.ref = "prism4j" }
+profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileinstaller" }
 recyclerview = { group = "androidx.recyclerview", name = "recyclerview", version.ref = "recyclerview" }
 firebase-crashlytics = { group = "com.google.firebase", name = "firebase-crashlytics", version.ref = "firebaseCrashlytics" }
 firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging", version.ref = "firebaseMessaging" }
 play-services-tflite-java = { group = "com.google.android.gms", name = "play-services-tflite-java", version.ref = "playServicesTfliteJava" }
 core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 feature-delivery = { group = "com.google.android.play", name = "feature-delivery", version.ref = "featureDelivery" }
+startup-runtime = { module = "androidx.startup:startup-runtime", version.ref = "startupRuntime" }
+tasks-genai = { module = "com.google.mediapipe:tasks-genai", version.ref = "tasksGenai" }
+tracing = { module = "androidx.tracing:tracing", version.ref = "tracing" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

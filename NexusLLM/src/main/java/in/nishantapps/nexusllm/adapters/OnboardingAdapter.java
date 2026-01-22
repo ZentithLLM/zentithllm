@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.adapters;
+package in.nishantapps.nexusllm.adapters;
 
 import android.view.LayoutInflater;
 import android.view.View;
@@ -14,8 +14,8 @@ import com.google.android.material.button.MaterialButton;
 
 import java.util.List;
 
-import in.nishantapps.zentithllmai.R;
-import in.nishantapps.zentithllmai.models.OnboardingItem;
+import in.nishantapps.nexusllm.R;
+import in.nishantapps.nexusllm.models.OnboardingItem;
 
 public class OnboardingAdapter extends RecyclerView.Adapter<OnboardingAdapter.OnboardingViewHolder> {
 

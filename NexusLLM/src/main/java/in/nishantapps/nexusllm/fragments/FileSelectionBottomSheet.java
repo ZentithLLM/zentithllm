@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.fragments;
+package in.nishantapps.nexusllm.fragments;
 
 import android.app.ActivityManager;
 import android.content.BroadcastReceiver;
@@ -23,12 +23,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
 
-import in.nishantapps.zentithllmai.R;
-import in.nishantapps.zentithllmai.adapters.FileSelectionAdapter;
-import in.nishantapps.zentithllmai.models.HFFileInfo;
-import in.nishantapps.zentithllmai.services.ModelDownloadService;
-import in.nishantapps.zentithllmai.services.ModelDownloadService;
-import in.nishantapps.zentithllmai.utils.DownloadRegistry;
+import in.nishantapps.nexusllm.R;
+import in.nishantapps.nexusllm.adapters.FileSelectionAdapter;
+import in.nishantapps.nexusllm.models.HFFileInfo;
+import in.nishantapps.nexusllm.services.ModelDownloadService;
+import in.nishantapps.nexusllm.utils.DownloadRegistry;
 
 public class FileSelectionBottomSheet extends BottomSheetDialogFragment implements 
         FileSelectionAdapter.OnFileSelectedListener {

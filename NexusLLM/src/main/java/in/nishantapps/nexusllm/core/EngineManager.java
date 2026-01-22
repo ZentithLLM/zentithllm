@@ -1,12 +1,10 @@
-package in.nishantapps.zentithllmai.core;
+package in.nishantapps.nexusllm.core;
 
-import in.nishantapps.zentithllmai.engine.FakeEngine;
-import in.nishantapps.zentithllmai.engine.LLMCallback;
-import in.nishantapps.zentithllmai.engine.LLMEngine;
-import in.nishantapps.zentithllmai.models.ModelSpec;
-import in.nishantapps.zentithllmai.core.ChatHistory;
-import in.nishantapps.zentithllmai.core.PromptNormalizer;
-import in.nishantapps.zentithllmai.models.ChatMessage;
+import in.nishantapps.nexusllm.engine.FakeEngine;
+import in.nishantapps.nexusllm.engine.LLMCallback;
+import in.nishantapps.nexusllm.engine.LLMEngine;
+import in.nishantapps.nexusllm.models.ModelSpec;
+import in.nishantapps.nexusllm.models.ChatMessage;
 
 public class EngineManager {
 

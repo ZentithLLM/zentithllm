@@ -1,4 +1,6 @@
-package in.nishantapps.zentithllmai.activities;
+package in.nishantapps.nexusllm.activities;
+
+import static kotlinx.serialization.descriptors.ContextAwareKt.withContext;
 
 import android.Manifest;
 import android.content.Intent;
@@ -27,6 +29,7 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.cardview.widget.CardView;
@@ -46,16 +49,23 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import in.nishantapps.zentithllmai.R;
-import in.nishantapps.zentithllmai.adapters.ChatHistoryAdapter;
-import in.nishantapps.zentithllmai.adapters.ChatAdapter;
-import in.nishantapps.zentithllmai.core.EngineManager;
-import in.nishantapps.zentithllmai.engine.LLMCallback;
-import in.nishantapps.zentithllmai.extra.views.AudioWaveView;
-import in.nishantapps.zentithllmai.managers.ChatManager;
-import in.nishantapps.zentithllmai.models.ChatMessage;
-import in.nishantapps.zentithllmai.models.ChatItem;
-import in.nishantapps.zentithllmai.models.ModelSpec;
+import in.nishantapps.nexusllm.R;
+import in.nishantapps.nexusllm.utils.DebugUtils;
+import in.nishantapps.nexusllm.adapters.ChatHistoryAdapter;
+import in.nishantapps.nexusllm.adapters.ChatAdapter;
+import in.nishantapps.nexusllm.core.EngineManager;
+import in.nishantapps.nexusllm.engine.LLMCallback;
+import in.nishantapps.nexusllm.extra.views.AudioWaveView;
+import in.nishantapps.nexusllm.managers.ChatManager;
+import in.nishantapps.nexusllm.models.ChatMessage;
+import in.nishantapps.nexusllm.models.ChatItem;
+import in.nishantapps.nexusllm.models.ModelSpec;
+import io.aatricks.llmedge.LLMEdgeManager;
+import io.aatricks.llmedge.SmolLM.ThinkingMode;
+import kotlin.Unit;
+import kotlin.coroutines.Continuation;
+import kotlin.coroutines.CoroutineContext;
+import kotlin.jvm.functions.Function1;
 
 public class ChatActivity extends AppCompatActivity {
 
@@ -131,6 +141,7 @@ public class ChatActivity extends AppCompatActivity {
     private TextView textView21;
     private CardView cardView4;
     private boolean isFirstMessageSent = false;
+    private boolean isModelLoaded = false;
 
     // AI response tracking
     private StringBuilder aiResponseBuilder = new StringBuilder();
@@ -156,90 +167,60 @@ public class ChatActivity extends AppCompatActivity {
         setupTextWatcher();
         setupChatHistoryDrawer();
         initChatList();
+        String modelId, modelLocalPath, modelFileName;
+        Intent intent = getIntent();
+        if(intent != null) {
+            modelId = intent.getStringExtra("model_id");
+            modelLocalPath = intent.getStringExtra("model_local_path");
+            //get model file name from path
+            modelFileName = modelLocalPath.substring(modelLocalPath.lastIndexOf(File.separator) + 1);
+        } else {
+            modelLocalPath = "";
+            modelFileName = "";
+            modelId = "";
+        }
 
-        // Just an example of AI response
-
-        engineManager = new EngineManager();
-
-// Fake model for now
-        ModelSpec model = new ModelSpec();
-        model.displayName = "Fake Model";
-
-        engineManager.start(model);
 
         messageSendCardView.setOnClickListener(v -> {
             String prompt = userPrompt.getText() != null ? userPrompt.getText().toString().trim() : "";
-            if (!prompt.isEmpty()) {
-                // Add message with timestamp
-                chatRecycleView.setVisibility(View.VISIBLE);
-                ChatMessage msg = new ChatMessage(ChatMessage.Role.USER, prompt, System.currentTimeMillis());
-                chatAdapter.addMessage(msg);
-                chatRecycleView.smoothScrollToPosition(chatAdapter.getItemCount() - 1);
-                userPrompt.setText("");
-                updateCardViewBottomGap();
+//                if (!isFirstMessageSent) {
+//                    hideFirstMessageViews();
+//                    isFirstMessageSent = true;
+//                }
+           LLMEdgeManager.INSTANCE.generateText(
+                   ChatActivity.this,
+                   new LLMEdgeManager.TextGenerationParams(
+                           prompt,
+                           "You are an Offline AI Assistant.",
+                           modelId,
+                           modelFileName,
+                           modelLocalPath,
+                           0.05f,
+                           512,
+                           "greedy",
+                           ThinkingMode.DISABLED,
+                           1000
+                   ),
+                   new Function1<String, Unit>() {
+                       @Override
+                       public Unit invoke(String s) {
+                           Log.d("ChatActivity", "Generated text: " + s);
+                            return null;
+                       }
+                   },
+                   new Continuation<String>() {
+                       @NonNull
+                       @Override
+                       public CoroutineContext getContext() {
+                           return null;
+                       }
 
-                // Hide views and reposition on first message
-                if (!isFirstMessageSent) {
-                    hideFirstMessageViews();
-                    isFirstMessageSent = true;
-                }
-            }
+                       @Override
+                       public void resumeWith(@NonNull Object o) {
 
-            engineManager.generate(prompt, new LLMCallback() {
-                @Override
-                public void onToken(String token) {
-                    Log.d("LLM", token);
-
-                    // Add token to response builder
-                    aiResponseBuilder.append(token);
-
-                    // Trigger haptic feedback based on the token/word letters
-                    if (token.trim().length() > 0) {
-                        performWordHaptic(token.trim());
-                    }
-
-                    // Add initial AI message if not already added
-                    if (currentAiMessageIndex == -1) {
-                        ChatMessage aiMsg = new ChatMessage(ChatMessage.Role.ASSISTANT, "", System.currentTimeMillis());
-                        chatAdapter.addMessage(aiMsg);
-                        currentAiMessageIndex = chatAdapter.getItemCount() - 1;
-                    }
-
-                    // Update the AI message with accumulated response
-                    runOnUiThread(() -> {
-                        ChatMessage currentMsg = chatAdapter.getMessage(currentAiMessageIndex);
-                        if (currentMsg != null) {
-                            currentMsg.setText(aiResponseBuilder.toString());
-                            chatAdapter.updateMessage(currentAiMessageIndex, currentMsg);
-                            chatRecycleView.smoothScrollToPosition(currentAiMessageIndex);
-                        }
-                    });
-                }
-
-                @Override
-                public void onComplete() {
-                    Log.i("LLM", "Generation complete");
-
-                    // Mark the message as complete
-                    aiResponseBuilder.setLength(0);
-                    currentAiMessageIndex = -1;
-                }
-
-                @Override
-                public void onError(Throwable t) {
-                    Log.e("LLM", "Error: ", t);
-
-                    // Add error message to chat
-                    runOnUiThread(() -> {
-                        ChatMessage errorMsg = new ChatMessage(ChatMessage.Role.ASSISTANT,
-                                "Error: " + t.getMessage(), System.currentTimeMillis());
-                        chatAdapter.addMessage(errorMsg);
-                        chatRecycleView.smoothScrollToPosition(chatAdapter.getItemCount() - 1);
-                        aiResponseBuilder.setLength(0);
-                        currentAiMessageIndex = -1;
-                    });
-                }
-            });
+                       }
+                   }
+           );
         });
     }
 
@@ -349,7 +330,7 @@ public class ChatActivity extends AppCompatActivity {
                 String text = s.toString().trim();
                 if (text.equalsIgnoreCase("debug:log") || text.equalsIgnoreCase("debug:logs")) {
                     userPrompt.setText("");
-                    in.nishantapps.zentithllmai.utils.DebugUtils.openDebugLogs(ChatActivity.this);
+                    DebugUtils.openDebugLogs(ChatActivity.this);
                 }
             }
 
@@ -497,7 +478,6 @@ public class ChatActivity extends AppCompatActivity {
                     == PackageManager.PERMISSION_GRANTED;
         }
     }
-
     private void requestStoragePermission() {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             requestPermissionLauncher.launch(Manifest.permission.READ_MEDIA_IMAGES);

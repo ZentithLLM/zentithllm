@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.api;
+package in.nishantapps.nexusllm.api;
 
 import android.os.Handler;
 import android.os.Looper;
@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-import in.nishantapps.zentithllmai.models.HuggingFaceModel;
+import in.nishantapps.nexusllm.models.HuggingFaceModel;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;

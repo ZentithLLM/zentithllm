@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.activities;
+package in.nishantapps.nexusllm.activities;
 
 import android.os.Bundle;
 import android.widget.Button;
@@ -12,8 +12,8 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import in.nishantapps.zentithllmai.R;
-import in.nishantapps.zentithllmai.utils.HFModelScraper;
+import in.nishantapps.nexusllm.R;
+import in.nishantapps.nexusllm.utils.HFModelScraper;
 
 public class LoggingActivity extends AppCompatActivity {
     

@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.adapters;
+package in.nishantapps.nexusllm.adapters;
 
 import android.view.LayoutInflater;
 import android.view.View;
@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import in.nishantapps.zentithllmai.R;
-import in.nishantapps.zentithllmai.models.DownloadItem;
+import in.nishantapps.nexusllm.models.DownloadItem;
 
 public class DownloadAdapter extends RecyclerView.Adapter<DownloadAdapter.DownloadViewHolder> {
 

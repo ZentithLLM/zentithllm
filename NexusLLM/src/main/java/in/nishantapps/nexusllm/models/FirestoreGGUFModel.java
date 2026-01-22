@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.models;
+package in.nishantapps.nexusllm.models;
 
 import com.google.firebase.Timestamp;
 import java.util.List;

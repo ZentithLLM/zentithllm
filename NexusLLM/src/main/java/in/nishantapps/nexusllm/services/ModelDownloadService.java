@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.services;
+package in.nishantapps.nexusllm.services;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -14,9 +14,9 @@ import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 
-import in.nishantapps.zentithllmai.R;
-import in.nishantapps.zentithllmai.models.DownloadItem;
-import in.nishantapps.zentithllmai.utils.HuggingFaceDownloader;
+import in.nishantapps.nexusllm.R;
+import in.nishantapps.nexusllm.models.DownloadItem;
+import in.nishantapps.nexusllm.utils.HuggingFaceDownloader;
 
 /**
  * Foreground service that downloads a model file and broadcasts progress updates.

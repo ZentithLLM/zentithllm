@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.utils;
+package in.nishantapps.nexusllm.utils;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -15,8 +15,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import in.nishantapps.zentithllmai.models.FirestoreGGUFModel;
-import in.nishantapps.zentithllmai.models.GGUFModelFile;
+import in.nishantapps.nexusllm.models.FirestoreGGUFModel;
+import in.nishantapps.nexusllm.models.GGUFModelFile;
 
 /**
  * Scrapes HuggingFace models and collects at least 400 model files

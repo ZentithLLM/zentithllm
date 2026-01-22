@@ -1,9 +1,9 @@
-package in.nishantapps.zentithllmai.utils;
+package in.nishantapps.nexusllm.utils;
 
 import android.content.Context;
 import android.content.Intent;
 
-import in.nishantapps.zentithllmai.activities.LoggingActivity;
+import in.nishantapps.nexusllm.activities.LoggingActivity;
 
 /**
  * Debug utility to manage debug features and access

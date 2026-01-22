@@ -1,15 +1,14 @@
-package in.nishantapps.zentithllmai.utils;
+package in.nishantapps.nexusllm.utils;
 
 import android.os.Handler;
 import android.os.Looper;
 
 import java.io.File;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-import in.nishantapps.zentithllmai.models.ModelSpec;
+import in.nishantapps.nexusllm.models.ModelSpec;
 
 /**
  * Utility class to calculate file sizes for models in the background

@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.adapters;
+package in.nishantapps.nexusllm.adapters;
 
 import android.content.Context;
 import android.view.LayoutInflater;
@@ -15,8 +15,8 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-import in.nishantapps.zentithllmai.R;
-import in.nishantapps.zentithllmai.models.ChatItem;
+import in.nishantapps.nexusllm.R;
+import in.nishantapps.nexusllm.models.ChatItem;
 
 public class ChatHistoryAdapter extends RecyclerView.Adapter<ChatHistoryAdapter.ChatViewHolder> {
 

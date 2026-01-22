@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.activities;
+package in.nishantapps.nexusllm.activities;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -14,9 +14,9 @@ import androidx.core.view.WindowInsetsCompat;
 import java.util.ArrayList;
 import java.util.List;
 
-import in.nishantapps.zentithllmai.R;
-import in.nishantapps.zentithllmai.adapters.OnboardingAdapter;
-import in.nishantapps.zentithllmai.models.OnboardingItem;
+import in.nishantapps.nexusllm.R;
+import in.nishantapps.nexusllm.adapters.OnboardingAdapter;
+import in.nishantapps.nexusllm.models.OnboardingItem;
 
 public class OnBoardingActivity extends AppCompatActivity implements OnboardingAdapter.OnboardingListener {
 

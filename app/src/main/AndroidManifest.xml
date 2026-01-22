@@ -33,31 +33,7 @@
         android:theme="@style/Theme.ZentithLLM"
         android:usesCleartextTraffic="false">
         <activity
-            android:name=".activities.ChatActivity"
-            android:exported="false" />
-        <activity
-            android:name=".activities.ModelBrowserActivity"
-            android:exported="false"
-            android:label="@string/title_browse_models" />
-        <activity
-            android:name=".activities.ModelDownloadActivity"
-            android:exported="false"
-            android:label="@string/title_download_models" />
-        <activity
-            android:name=".activities.DownloadedModelsActivity"
-            android:exported="true"
-            android:label="@string/title_downloaded_models">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="file" />
-                <data android:scheme="content" />
-                <data android:mimeType="*/*" />
-                <data android:pathPattern=".*\\.gguf" />
-            </intent-filter>
-        </activity>
-        <activity
-            android:name=".activities.OnBoardingActivity"
+            android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -66,12 +42,47 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".activities.LoggingActivity"
+            android:name="in.nishantapps.nexusllm.activities.ChatActivity"
+            android:exported="false" />
+        <activity
+            android:name="in.nishantapps.nexusllm.activities.ModelBrowserActivity"
+            android:exported="false"
+            android:label="@string/title_browse_models" />
+        <activity
+            android:name="in.nishantapps.nexusllm.activities.ModelDownloadActivity"
+            android:exported="false"
+            android:label="@string/title_download_models" />
+        <activity
+            android:name="in.nishantapps.nexusllm.activities.DownloadedModelsActivity"
+            android:exported="true"
+            android:label="@string/title_downloaded_models">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:scheme="file" />
+                <data android:scheme="content" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.gguf" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name="in.nishantapps.nexusllm.activities.OnBoardingActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name="in.nishantapps.nexusllm.activities.LoggingActivity"
             android:exported="false"
             android:label="Debug Logs" />
 
         <service
-            android:name=".services.ModelDownloadService"
+            android:name="in.nishantapps.nexusllm.services.ModelDownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
     </application>

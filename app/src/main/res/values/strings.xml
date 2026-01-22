@@ -37,7 +37,7 @@
     <string name="filter_text_models">Text Models</string>
     <string name="title_llama_feature">Offline AI Interceptor (GGUF)</string>
 
-=======
+    =======
     <string name="first_fragment_label">First Fragment</string>
     <string name="second_fragment_label">Second Fragment</string>
     <string name="next">Next</string>
@@ -114,5 +114,6 @@
     <string name="start_new_chat">Start new chat</string>
     <string name="adjust_model_settings">Adjust model settings</string>
     <string name="back">Back</string>
+    <string name="title_nexusllm">NexusLLM</string>
 </resources>
 

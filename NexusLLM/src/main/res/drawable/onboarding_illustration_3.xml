@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Gradient background -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="135"
+                android:startColor="@color/onboarding_gradient_3_start"
+                android:centerColor="@color/onboarding_gradient_3_center"
+                android:endColor="@color/onboarding_gradient_3_end"
+                android:type="linear" />
+        </shape>
+    </item>
+
+    <!-- Icon overlay -->
+    <item
+        android:gravity="center"
+        android:width="160dp"
+        android:height="160dp">
+        <rotate
+            android:fromDegrees="45"
+            android:toDegrees="45"
+            android:pivotX="50%"
+            android:pivotY="50%">
+            <shape android:shape="rectangle">
+                <solid android:color="#40FFFFFF" />
+                <corners android:radius="16dp" />
+            </shape>
+        </rotate>
+    </item>
+</layer-list>
+

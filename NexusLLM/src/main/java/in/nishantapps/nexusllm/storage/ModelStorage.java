@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.storage;
+package in.nishantapps.nexusllm.storage;
 
 import android.content.Context;
 import java.io.File;
@@ -7,8 +7,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import in.nishantapps.zentithllmai.models.ModelSpec;
-import in.nishantapps.zentithllmai.utils.DownloadedModelsManager;
+import in.nishantapps.nexusllm.models.ModelSpec;
+import in.nishantapps.nexusllm.utils.DownloadedModelsManager;
 
 public class ModelStorage {
 

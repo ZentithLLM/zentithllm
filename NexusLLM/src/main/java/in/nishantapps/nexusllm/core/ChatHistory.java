@@ -1,9 +1,9 @@
-package in.nishantapps.zentithllmai.core;
+package in.nishantapps.nexusllm.core;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import in.nishantapps.zentithllmai.models.ChatMessage;
+import in.nishantapps.nexusllm.models.ChatMessage;
 
 public class ChatHistory {
 

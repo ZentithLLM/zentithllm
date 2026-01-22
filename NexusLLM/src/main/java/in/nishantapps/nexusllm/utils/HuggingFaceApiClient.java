@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.utils;
+package in.nishantapps.nexusllm.utils;
 
 import android.util.Log;
 
@@ -11,8 +11,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-import in.nishantapps.zentithllmai.models.HFModel;
-import in.nishantapps.zentithllmai.models.HFFileInfo;
+import in.nishantapps.nexusllm.models.HFModel;
+import in.nishantapps.nexusllm.models.HFFileInfo;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;

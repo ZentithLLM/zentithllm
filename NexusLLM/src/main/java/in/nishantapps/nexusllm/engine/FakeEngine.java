@@ -1,9 +1,9 @@
-package in.nishantapps.zentithllmai.engine;
+package in.nishantapps.nexusllm.engine;
 
 import android.os.Handler;
 import android.os.Looper;
 
-import in.nishantapps.zentithllmai.models.ModelSpec;
+import in.nishantapps.nexusllm.models.ModelSpec;
 
 public class FakeEngine implements LLMEngine {
 

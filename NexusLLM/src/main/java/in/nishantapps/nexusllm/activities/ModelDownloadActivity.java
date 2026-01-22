@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.activities;
+package in.nishantapps.nexusllm.activities;
 
 import android.app.AlertDialog;
 import android.content.Intent;
@@ -16,13 +16,10 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import in.nishantapps.zentithllmai.R;
-import in.nishantapps.zentithllmai.adapters.DownloadAdapter;
-import in.nishantapps.zentithllmai.models.DownloadItem;
-import in.nishantapps.zentithllmai.utils.HuggingFaceDownloader;
+import in.nishantapps.nexusllm.R;
+import in.nishantapps.nexusllm.adapters.DownloadAdapter;
+import in.nishantapps.nexusllm.models.DownloadItem;
+import in.nishantapps.nexusllm.utils.HuggingFaceDownloader;
 
 public class ModelDownloadActivity extends AppCompatActivity implements DownloadAdapter.OnDownloadActionListener {
 

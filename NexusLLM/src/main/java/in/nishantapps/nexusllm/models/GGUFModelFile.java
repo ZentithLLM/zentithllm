@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.models;
+package in.nishantapps.nexusllm.models;
 
 public class GGUFModelFile {
     public String name;

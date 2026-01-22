@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.engine;
+package in.nishantapps.nexusllm.engine;
 
 public interface LLMCallback {
     void onToken(String token);

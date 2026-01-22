@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.storage;
+package in.nishantapps.nexusllm.storage;
 
 import android.content.Context;
 import android.util.Log;
@@ -10,10 +10,9 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.lang.reflect.Type;
-import java.util.ArrayList;
 import java.util.List;
 
-import in.nishantapps.zentithllmai.models.ModelSpec;
+import in.nishantapps.nexusllm.models.ModelSpec;
 
 /**
  * Persists the complete model list to model_list.json in app files directory.

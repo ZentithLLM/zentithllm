@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.utils;
+package in.nishantapps.nexusllm.utils;
 
 import android.content.Context;
 import android.os.Handler;
@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
-import in.nishantapps.zentithllmai.models.DownloadItem;
+import in.nishantapps.nexusllm.models.DownloadItem;
 
 public class HuggingFaceDownloader {
     private static final String TAG = "HFDownloader";

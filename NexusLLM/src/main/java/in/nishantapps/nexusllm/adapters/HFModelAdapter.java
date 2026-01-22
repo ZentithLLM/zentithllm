@@ -1,6 +1,5 @@
-package in.nishantapps.zentithllmai.adapters;
+package in.nishantapps.nexusllm.adapters;
 
-import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,9 +19,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import in.nishantapps.zentithllmai.R;
-import in.nishantapps.zentithllmai.models.HFModel;
-import in.nishantapps.zentithllmai.models.DownloadItem;
+import in.nishantapps.nexusllm.R;
+import in.nishantapps.nexusllm.models.HFModel;
+import in.nishantapps.nexusllm.models.DownloadItem;
 
 public class HFModelAdapter extends RecyclerView.Adapter<HFModelAdapter.ModelViewHolder> {
 

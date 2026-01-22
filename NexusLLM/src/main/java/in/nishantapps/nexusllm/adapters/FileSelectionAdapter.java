@@ -1,4 +1,4 @@
-package in.nishantapps.zentithllmai.adapters;
+package in.nishantapps.nexusllm.adapters;
 
 import android.view.LayoutInflater;
 import android.view.View;
@@ -20,7 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import in.nishantapps.zentithllmai.R;
+import in.nishantapps.nexusllm.R;
 
 public class FileSelectionAdapter extends RecyclerView.Adapter<FileSelectionAdapter.FileViewHolder> {
 
