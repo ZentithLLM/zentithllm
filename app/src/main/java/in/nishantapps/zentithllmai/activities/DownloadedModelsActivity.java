@@ -202,7 +202,16 @@ public class DownloadedModelsActivity extends AppCompatActivity {
 
                 File destDir = new File(getFilesDir(), "models");
                 if (!destDir.exists()) destDir.mkdirs();
+
+                // SECURITY: Prevent path traversal vulnerabilities (Sentinel fix)
                 File destFile = new File(destDir, fileName);
+                String canonicalDestDir = destDir.getCanonicalPath();
+                if (!canonicalDestDir.endsWith(File.separator)) {
+                    canonicalDestDir += File.separator;
+                }
+                if (!destFile.getCanonicalPath().startsWith(canonicalDestDir)) {
+                    throw new SecurityException("Path traversal attempt detected: " + fileName);
+                }
 
                 try (InputStream in = getContentResolver().openInputStream(uri);
                      OutputStream out = new FileOutputStream(destFile)) {
