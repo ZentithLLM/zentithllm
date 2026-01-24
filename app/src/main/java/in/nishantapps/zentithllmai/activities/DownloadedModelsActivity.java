@@ -53,6 +53,7 @@ import in.nishantapps.zentithllmai.models.ModelSpec;
 import in.nishantapps.zentithllmai.storage.ModelListCache;
 import in.nishantapps.zentithllmai.storage.ModelStorage;
 import in.nishantapps.zentithllmai.utils.DownloadedModelsManager;
+import in.nishantapps.zentithllmai.utils.SecurityUtils;
 
 public class DownloadedModelsActivity extends AppCompatActivity {
 
@@ -202,7 +203,13 @@ public class DownloadedModelsActivity extends AppCompatActivity {
 
                 File destDir = new File(getFilesDir(), "models");
                 if (!destDir.exists()) destDir.mkdirs();
-                File destFile = new File(destDir, fileName);
+
+                // Security Fix: Sanitize filename and validate path
+                String safeName = SecurityUtils.getSafeFilename(fileName);
+                File destFile = SecurityUtils.validateFileDestination(destDir, safeName);
+
+                // Update fileName to the safe version for registration
+                fileName = safeName;
 
                 try (InputStream in = getContentResolver().openInputStream(uri);
                      OutputStream out = new FileOutputStream(destFile)) {
