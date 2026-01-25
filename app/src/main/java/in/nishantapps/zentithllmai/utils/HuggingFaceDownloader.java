@@ -119,21 +119,9 @@ public class HuggingFaceDownloader {
 
             // SECURITY: Prevent path traversal vulnerabilities (Sentinel fix)
             // Ensure that the resulting file path is within the models directory
-            File finalFile = new File(modelsDir, fileName);
-            String canonicalModelsDir = modelsDir.getCanonicalPath();
-            // Ensure directory path ends with separator for correct prefix check
-            if (!canonicalModelsDir.endsWith(File.separator)) {
-                canonicalModelsDir += File.separator;
-            }
+            File finalFile = SecurityUtils.validateFileDestination(modelsDir, fileName);
 
-            if (!finalFile.getCanonicalPath().startsWith(canonicalModelsDir)) {
-                throw new SecurityException("Path traversal attempt detected: " + fileName);
-            }
-
-            tmpFile = new File(modelsDir, fileName + ".part");
-            if (!tmpFile.getCanonicalPath().startsWith(canonicalModelsDir)) {
-                 throw new SecurityException("Path traversal attempt detected in temp file: " + fileName);
-            }
+            tmpFile = SecurityUtils.validateFileDestination(modelsDir, fileName + ".part");
 
             if (tmpFile.exists()) tmpFile.delete();
 
