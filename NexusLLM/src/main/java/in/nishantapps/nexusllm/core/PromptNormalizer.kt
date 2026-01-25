@@ -1,36 +1,27 @@
-package in.nishantapps.nexusllm.core;
+package `in`.nishantapps.nexusllm.core
 
-import java.util.List;
+import `in`.nishantapps.nexusllm.models.ChatMessage
 
-import in.nishantapps.nexusllm.models.ChatMessage;
+object PromptNormalizer {
+    val SYSTEM_PROMPT: String = "You are ZentithLLM, an offline and private AI assistant. " +
+            "Be helpful, concise, and accurate."
 
-public class PromptNormalizer {
+    fun buildPrompt(history: MutableList<ChatMessage>): String {
+        val sb = StringBuilder()
 
-    public static final String SYSTEM_PROMPT =
-            "You are ZentithLLM, an offline and private AI assistant. " +
-                    "Be helpful, concise, and accurate.";
+        sb.append("System:\n")
+        sb.append(SYSTEM_PROMPT).append("\n\n")
 
-    public static String buildPrompt(List<ChatMessage> history) {
-        StringBuilder sb = new StringBuilder();
-
-        sb.append("System:\n");
-        sb.append(SYSTEM_PROMPT).append("\n\n");
-
-        for (ChatMessage msg : history) {
-            switch (msg.role) {
-                case USER:
-                    sb.append("User:\n");
-                    break;
-                case ASSISTANT:
-                    sb.append("Assistant:\n");
-                    break;
-                default:
-                    continue;
+        for (msg in history) {
+            when (msg.role) {
+                ChatMessage.Role.USER -> sb.append("User:\n")
+                ChatMessage.Role.ASSISTANT -> sb.append("Assistant:\n")
+                else -> continue
             }
-            sb.append(msg.getText()).append("\n\n");
+            sb.append(msg.text).append("\n\n")
         }
 
-        sb.append("Assistant:\n");
-        return sb.toString();
+        sb.append("Assistant:\n")
+        return sb.toString()
     }
 }

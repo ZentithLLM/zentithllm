@@ -1,321 +1,349 @@
-package in.nishantapps.nexusllm.activities;
+package `in`.nishantapps.nexusllm.activities
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
-import android.animation.ObjectAnimator;
-import android.content.Intent;
-import android.database.Cursor;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.RotateDrawable;
-import android.net.Uri;
-import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
-import android.provider.OpenableColumns;
-import android.util.Log;
-import android.view.View;
-import android.widget.TextView;
-import android.widget.Toast;
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ObjectAnimator
+import android.content.Context
+import android.content.DialogInterface
+import android.content.Intent
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.RotateDrawable
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.OpenableColumns
+import android.util.Log
+import android.view.View
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.ActivityResult
+import androidx.activity.result.ActivityResultCallback
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.view.OnApplyWindowInsetsListener
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.android.play.core.splitcompat.SplitCompat
+import com.google.android.play.core.splitinstall.SplitInstallManager
+import com.google.android.play.core.splitinstall.SplitInstallManagerFactory
+import com.google.android.play.core.splitinstall.SplitInstallStateUpdatedListener
+import `in`.nishantapps.nexusllm.R
+import `in`.nishantapps.nexusllm.adapters.DownloadedModelsAdapter
+import `in`.nishantapps.nexusllm.models.ModelSpec
+import `in`.nishantapps.nexusllm.storage.ModelListCache
+import `in`.nishantapps.nexusllm.storage.ModelStorage
+import `in`.nishantapps.nexusllm.utils.DownloadedModelsManager
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.util.concurrent.Executors
 
-import androidx.activity.EdgeToEdge;
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.content.res.AppCompatResources;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
+class DownloadedModelsActivity : AppCompatActivity() {
+    private var splitInstallManager: SplitInstallManager? = null
 
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
-import com.google.android.play.core.splitinstall.SplitInstallManager;
-import com.google.android.play.core.splitinstall.SplitInstallManagerFactory;
-import com.google.android.play.core.splitinstall.SplitInstallRequest;
-import com.google.android.play.core.splitinstall.SplitInstallSessionState;
-import com.google.android.play.core.splitinstall.SplitInstallStateUpdatedListener;
-import com.google.android.play.core.splitinstall.model.SplitInstallSessionStatus;
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        SplitCompat.installActivity(this)
+    }
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.util.List;
-import java.util.concurrent.Executors;
-
-import in.nishantapps.nexusllm.R;
-import in.nishantapps.nexusllm.adapters.DownloadedModelsAdapter;
-import in.nishantapps.nexusllm.models.ModelSpec;
-import in.nishantapps.nexusllm.storage.ModelListCache;
-import in.nishantapps.nexusllm.storage.ModelStorage;
-import in.nishantapps.nexusllm.utils.DownloadedModelsManager;
-
-public class DownloadedModelsActivity extends AppCompatActivity {
-
-    // ---- Dynamic Feature ----
-    private static final String LLAMA_MODULE = "llama_feature";
-    private static final String CHAT_ACTIVITY =
-            "in.nishantapps.llama_feature.activities.LlamaChatActivity";
-
-    private SplitInstallManager splitInstallManager;
-    private SplitInstallStateUpdatedListener splitListener;
-    private int splitSessionId = 0;
-    private boolean installInProgress = false;
-
-    private ActivityResultLauncher<Intent> exportLauncher;
-    private ModelSpec modelToExport;
+    private var exportLauncher: ActivityResultLauncher<Intent>? = null
+    private var modelToExport: ModelSpec? = null
 
     // ---- UI ----
-    private FloatingActionButton fabMain, fabDownload, fabRefresh;
-    private TextView fabDownloadLabel, fabRefreshLabel;
-    private View fabOverlay;
-    private boolean isFabMenuOpen = false;
-    private Drawable originalFabIcon;
+    private var fabMain: FloatingActionButton? = null
+    private var fabDownload: FloatingActionButton? = null
+    private var fabRefresh: FloatingActionButton? = null
+    private var fabDownloadLabel: TextView? = null
+    private var fabRefreshLabel: TextView? = null
+    private var fabOverlay: View? = null
+    private var isFabMenuOpen = false
+    private var originalFabIcon: Drawable? = null
 
-    private DownloadedModelsAdapter adapter;
+    private var adapter: DownloadedModelsAdapter? = null
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
-        setContentView(R.layout.activity_downloaded_models);
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        this.enableEdgeToEdge()
+        setContentView(R.layout.activity_downloaded_models)
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
-        });
+        ViewCompat.setOnApplyWindowInsetsListener(
+            findViewById<View>(R.id.main)
+        ) { v: View?, insets: WindowInsetsCompat? ->
+            val systemBars = insets!!.getInsets(
+                WindowInsetsCompat.Type.systemBars()
+            )
+            v!!.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }
 
-        exportLauncher = registerForActivityResult(
-                new ActivityResultContracts.StartActivityForResult(),
-                result -> {
-                    if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                        Uri uri = result.getData().getData();
-                        if (uri != null && modelToExport != null) {
-                            performExport(modelToExport, uri);
-                        }
-                    }
+        exportLauncher = registerForActivityResult<Intent, ActivityResult>(
+            StartActivityForResult()
+        ) { result: ActivityResult? ->
+            if (result!!.resultCode == RESULT_OK && result.data != null) {
+                val uri = result.data!!.getData()
+                if (uri != null && modelToExport != null) {
+                    performExport(modelToExport!!, uri)
                 }
-        );
+            }
+        }
 
-        handleIncomingIntent(getIntent());
+        handleIncomingIntent(getIntent())
 
-        splitInstallManager = SplitInstallManagerFactory.create(this);
+        splitInstallManager = SplitInstallManagerFactory.create(this)
 
-        RecyclerView recyclerView = findViewById(R.id.downloaded_models_recycler);
-        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+        val recyclerView = findViewById<RecyclerView>(R.id.downloaded_models_recycler)
+        recyclerView.setLayoutManager(LinearLayoutManager(this))
 
-        List<ModelSpec> models = ModelStorage.getDownloadedModels(this);
+        val models = ModelStorage.getDownloadedModels(this).filterNotNull().toMutableList()
 
-        adapter = new DownloadedModelsAdapter(models, this::handleModelClick, this::handleModelLongClick);
-        recyclerView.setAdapter(adapter);
+        adapter = DownloadedModelsAdapter(
+            models,
+            { model: ModelSpec? ->
+                this.handleModelClick(
+                    model!!
+                )
+            },
+            { model: ModelSpec? -> this.handleModelLongClick(model!!) })
+        recyclerView.setAdapter(adapter)
 
-        initializeFabMenu();
+        initializeFabMenu()
     }
 
     // ----------------------------------------------------
     // Dynamic Feature handling
     // ----------------------------------------------------
-
-    private void handleModelClick(ModelSpec model) {
-        Intent intent = new Intent(DownloadedModelsActivity.this, ChatActivity.class);
-        intent.putExtra("model_name",
-                model.displayName != null ? model.displayName : model.modelId);
-        intent.putExtra("model_id", model.modelId);
-        intent.putExtra("model_local_path", model.localPath);
-        startActivity(intent);
+    private fun handleModelClick(model: ModelSpec) {
+        val intent = Intent(this@DownloadedModelsActivity, ChatActivity::class.java)
+        intent.putExtra(
+            "model_name",
+            if (model.modelName != null) model.modelName else model.modelId
+        )
+        intent.putExtra("model_id", model.modelId)
+        intent.putExtra("model_local_path", model.localPath)
+        startActivity(intent)
     }
 
-    private void handleModelLongClick(ModelSpec model) {
-        new AlertDialog.Builder(this)
-                .setTitle("Model Options")
-                .setItems(new String[]{"Export Model"}, (dialog, which) -> {
-                    if (which == 0) {
-                        modelToExport = model;
-                        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-                        intent.addCategory(Intent.CATEGORY_OPENABLE);
-                        intent.setType("application/octet-stream");
-                        intent.putExtra(Intent.EXTRA_TITLE, new File(model.localPath).getName());
-                        exportLauncher.launch(intent);
-                    }
-                })
-                .show();
-    }
-
-    private void performExport(ModelSpec model, Uri destUri) {
-        Toast.makeText(this, "Exporting...", Toast.LENGTH_SHORT).show();
-        Executors.newSingleThreadExecutor().execute(() -> {
-            try (InputStream in = new FileInputStream(new File(model.localPath));
-                 OutputStream out = getContentResolver().openOutputStream(destUri)) {
-                byte[] buffer = new byte[8192];
-                int len;
-                while ((len = in.read(buffer)) > 0) {
-                    out.write(buffer, 0, len);
+    private fun handleModelLongClick(model: ModelSpec) {
+        AlertDialog.Builder(this)
+            .setTitle("Model Options")
+            .setItems(
+                arrayOf<String>("Export Model")
+            ) { dialog: DialogInterface?, which: Int ->
+                if (which == 0) {
+                    modelToExport = model
+                    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
+                    intent.addCategory(Intent.CATEGORY_OPENABLE)
+                    intent.setType("application/octet-stream")
+                    intent.putExtra(Intent.EXTRA_TITLE, File(model.localPath!!).getName())
+                    exportLauncher!!.launch(intent)
                 }
-                new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(this, "Export complete", Toast.LENGTH_SHORT).show());
-            } catch (Exception e) {
-                Log.e("Export", "Failed", e);
-                new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(this, "Export failed: " + e.getMessage(), Toast.LENGTH_SHORT).show());
             }
-        });
+            .show()
     }
 
-    private void handleIncomingIntent(Intent intent) {
-        if ((Intent.ACTION_VIEW.equals(intent.getAction()) || Intent.ACTION_SEND.equals(intent.getAction())) && intent.getData() != null) {
-            importModelFromUri(intent.getData());
+    private fun performExport(model: ModelSpec, destUri: Uri) {
+        Toast.makeText(this, "Exporting...", Toast.LENGTH_SHORT).show()
+        Executors.newSingleThreadExecutor().execute {
+            try {
+                FileInputStream(File(model.localPath!!)).use { `in` ->
+                    getContentResolver().openOutputStream(destUri).use { out ->
+                        val buffer = ByteArray(8192)
+                        var len: Int
+                        while ((`in`.read(buffer).also { len = it }) > 0) {
+                            out!!.write(buffer, 0, len)
+                        }
+                        Handler(Looper.getMainLooper()).post {
+                            Toast.makeText(
+                                this,
+                                "Export complete",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e("Export", "Failed", e)
+                Handler(Looper.getMainLooper()).post {
+                    Toast.makeText(
+                        this,
+                        "Export failed: " + e.message,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
         }
     }
 
-    private void importModelFromUri(Uri uri) {
-        new AlertDialog.Builder(this)
-                .setTitle("Import Model")
-                .setMessage("Do you want to import this file as a model?")
-                .setPositiveButton("Import", (d, w) -> startImport(uri))
-                .setNegativeButton("Cancel", null)
-                .show();
+    private fun handleIncomingIntent(intent: Intent) {
+        if ((Intent.ACTION_VIEW == intent.getAction() || Intent.ACTION_SEND == intent.getAction()) && intent.getData() != null) {
+            importModelFromUri(intent.getData()!!)
+        }
     }
 
-    private void startImport(Uri uri) {
-        Toast.makeText(this, "Importing...", Toast.LENGTH_SHORT).show();
-        Executors.newSingleThreadExecutor().execute(() -> {
+    private fun importModelFromUri(uri: Uri) {
+        AlertDialog.Builder(this)
+            .setTitle("Import Model")
+            .setMessage("Do you want to import this file as a model?")
+            .setPositiveButton(
+                "Import"
+            ) { d: DialogInterface?, w: Int -> startImport(uri) }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun startImport(uri: Uri) {
+        Toast.makeText(this, "Importing...", Toast.LENGTH_SHORT).show()
+        Executors.newSingleThreadExecutor().execute {
             try {
-                String fileName = "imported_model.gguf";
-                try (Cursor cursor = getContentResolver().query(uri, null, null, null, null)) {
+                var fileName = "imported_model.gguf"
+                getContentResolver().query(uri, null, null, null, null).use { cursor ->
                     if (cursor != null && cursor.moveToFirst()) {
-                        int nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-                        if (nameIndex != -1) fileName = cursor.getString(nameIndex);
+                        val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        if (nameIndex != -1) fileName = cursor.getString(nameIndex)
                     }
                 }
+                val destDir = File(getFilesDir(), "models")
+                if (!destDir.exists()) destDir.mkdirs()
+                val destFile = File(destDir, fileName)
 
-                File destDir = new File(getFilesDir(), "models");
-                if (!destDir.exists()) destDir.mkdirs();
-                File destFile = new File(destDir, fileName);
-
-                try (InputStream in = getContentResolver().openInputStream(uri);
-                     OutputStream out = new FileOutputStream(destFile)) {
-                    byte[] buffer = new byte[8192];
-                    int len;
-                    while ((len = in.read(buffer)) > 0) {
-                        out.write(buffer, 0, len);
+                getContentResolver().openInputStream(uri).use { `in` ->
+                    FileOutputStream(destFile).use { out ->
+                        val buffer = ByteArray(8192)
+                        var len: Int
+                        while ((`in`!!.read(buffer).also { len = it }) > 0) {
+                            out.write(buffer, 0, len)
+                        }
                     }
                 }
+                val manager = DownloadedModelsManager(this)
+                val info = DownloadedModelsManager.ModelInfo()
+                info.modelId = fileName
+                info.repo = "Imported"
+                info.filePath = destFile.getAbsolutePath()
+                info.fileSize = destFile.length()
+                info.format = if (fileName.endsWith(".task")) "task" else "gguf"
+                info.displayName = fileName
+                info.quantization = "unknown"
+                manager.addOrUpdateModel(info)
 
-                DownloadedModelsManager manager = new DownloadedModelsManager(this);
-                DownloadedModelsManager.ModelInfo info = new DownloadedModelsManager.ModelInfo();
-                info.modelId = fileName;
-                info.repo = "Imported";
-                info.filePath = destFile.getAbsolutePath();
-                info.fileSize = destFile.length();
-                info.format = fileName.endsWith(".task") ? "task" : "gguf";
-                info.displayName = fileName;
-                info.quantization = "unknown";
-                manager.addOrUpdateModel(info);
-
-                new Handler(Looper.getMainLooper()).post(() -> {
-                    Toast.makeText(this, "Import successful", Toast.LENGTH_SHORT).show();
-                    refreshModelList();
-                });
-
-            } catch (Exception e) {
-                Log.e("Import", "Failed", e);
-                new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(this, "Import failed: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+                Handler(Looper.getMainLooper()).post {
+                    Toast.makeText(this, "Import successful", Toast.LENGTH_SHORT).show()
+                    refreshModelList()
+                }
+            } catch (e: Exception) {
+                Log.e("Import", "Failed", e)
+                Handler(Looper.getMainLooper()).post {
+                    Toast.makeText(
+                        this,
+                        "Import failed: " + e.message,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             }
-        });
+        }
     }
 
-    private void openChat(ModelSpec model) {
-        Intent intent = new Intent();
-        intent.setClassName(getPackageName(), CHAT_ACTIVITY);
-        intent.putExtra("model_id", model.modelId);
-        intent.putExtra("model_name",
-                model.displayName != null ? model.displayName : model.modelId);
-        intent.putExtra("model_local_path", model.localPath);
-        startActivity(intent);
-    }
 
     // ----------------------------------------------------
     // FAB UI (unchanged logic, just cleaned)
     // ----------------------------------------------------
+    private fun initializeFabMenu() {
+        fabMain = findViewById<FloatingActionButton>(R.id.fab_main)
+        fabDownload = findViewById<FloatingActionButton>(R.id.fab_download)
+        fabRefresh = findViewById<FloatingActionButton>(R.id.fab_refresh)
+        fabDownloadLabel = findViewById<TextView>(R.id.fab_download_label)
+        fabRefreshLabel = findViewById<TextView>(R.id.fab_refresh_label)
+        fabOverlay = findViewById<View>(R.id.fab_overlay)
 
-    private void initializeFabMenu() {
-        fabMain = findViewById(R.id.fab_main);
-        fabDownload = findViewById(R.id.fab_download);
-        fabRefresh = findViewById(R.id.fab_refresh);
-        fabDownloadLabel = findViewById(R.id.fab_download_label);
-        fabRefreshLabel = findViewById(R.id.fab_refresh_label);
-        fabOverlay = findViewById(R.id.fab_overlay);
+        originalFabIcon = fabMain!!.getDrawable()
 
-        originalFabIcon = fabMain.getDrawable();
+        fabMain!!.setOnClickListener { v: View? -> toggleFabMenu() }
+        fabOverlay!!.setOnClickListener { v: View? -> closeFabMenu() }
 
-        fabMain.setOnClickListener(v -> toggleFabMenu());
-        fabOverlay.setOnClickListener(v -> closeFabMenu());
+        fabDownload!!.setOnClickListener { v: View? ->
+            closeFabMenu()
+            startActivity(Intent(this, ModelBrowserActivity::class.java))
+        }
 
-        fabDownload.setOnClickListener(v -> {
-            closeFabMenu();
-            startActivity(new Intent(this, ModelBrowserActivity.class));
-        });
-
-        fabRefresh.setOnClickListener(v -> {
-            refreshModelList();
-            closeFabMenu();
-        });
-    }
-
-    private void toggleFabMenu() {
-        if (isFabMenuOpen) closeFabMenu();
-        else openFabMenu();
-    }
-
-    private void openFabMenu() {
-        isFabMenuOpen = true;
-        fabOverlay.setVisibility(View.VISIBLE);
-        fabDownload.setVisibility(View.VISIBLE);
-        fabDownloadLabel.setVisibility(View.VISIBLE);
-        fabRefresh.setVisibility(View.VISIBLE);
-        fabRefreshLabel.setVisibility(View.VISIBLE);
-
-        rotateFabIconForward();
-    }
-
-    private void closeFabMenu() {
-        isFabMenuOpen = false;
-        rotateFabIconBack();
-        fabOverlay.setVisibility(View.GONE);
-    }
-
-    private void rotateFabIconForward() {
-        Drawable rotate = AppCompatResources.getDrawable(this, R.drawable.fab_main_rotate);
-        if (rotate == null) return;
-        fabMain.setImageDrawable(rotate);
-        ObjectAnimator.ofInt(rotate, "level", 0, 10000).setDuration(200).start();
-    }
-
-    private void rotateFabIconBack() {
-        Drawable current = fabMain.getDrawable();
-        if (current instanceof RotateDrawable) {
-            ObjectAnimator anim =
-                    ObjectAnimator.ofInt(current, "level", 10000, 0);
-            anim.setDuration(200);
-            anim.addListener(new AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationEnd(Animator animation) {
-                    fabMain.setImageDrawable(originalFabIcon);
-                }
-            });
-            anim.start();
-        } else {
-            fabMain.setImageDrawable(originalFabIcon);
+        fabRefresh!!.setOnClickListener { v: View? ->
+            refreshModelList()
+            closeFabMenu()
         }
     }
 
-    private void refreshModelList() {
-        new ModelListCache(this).clearCache();
-        List<ModelSpec> models = ModelStorage.getDownloadedModels(this);
-        adapter = new DownloadedModelsAdapter(models, this::handleModelClick, this::handleModelLongClick);
-        RecyclerView recyclerView = findViewById(R.id.downloaded_models_recycler);
-        recyclerView.setAdapter(adapter);
+    private fun toggleFabMenu() {
+        if (isFabMenuOpen) closeFabMenu()
+        else openFabMenu()
+    }
+
+    private fun openFabMenu() {
+        isFabMenuOpen = true
+        fabOverlay!!.setVisibility(View.VISIBLE)
+        fabDownload!!.setVisibility(View.VISIBLE)
+        fabDownloadLabel!!.setVisibility(View.VISIBLE)
+        fabRefresh!!.setVisibility(View.VISIBLE)
+        fabRefreshLabel!!.setVisibility(View.VISIBLE)
+
+        rotateFabIconForward()
+    }
+
+    private fun closeFabMenu() {
+        isFabMenuOpen = false
+        rotateFabIconBack()
+        fabOverlay!!.setVisibility(View.GONE)
+    }
+
+    private fun rotateFabIconForward() {
+        val rotate = AppCompatResources.getDrawable(this, R.drawable.fab_main_rotate)
+        if (rotate == null) return
+        fabMain!!.setImageDrawable(rotate)
+        ObjectAnimator.ofInt(rotate, "level", 0, 10000).setDuration(200).start()
+    }
+
+    private fun rotateFabIconBack() {
+        val current = fabMain!!.getDrawable()
+        if (current is RotateDrawable) {
+            val anim =
+                ObjectAnimator.ofInt(current, "level", 10000, 0)
+            anim.setDuration(200)
+            anim.addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    fabMain!!.setImageDrawable(originalFabIcon)
+                }
+            })
+            anim.start()
+        } else {
+            fabMain!!.setImageDrawable(originalFabIcon)
+        }
+    }
+
+    private fun refreshModelList() {
+        ModelListCache(this).clearCache()
+        val models = ModelStorage.getDownloadedModels(this).filterNotNull().toMutableList()
+        adapter = DownloadedModelsAdapter(
+            models,
+            { model: ModelSpec? ->
+                this.handleModelClick(
+                    model!!
+                )
+            },
+            { model: ModelSpec? -> this.handleModelLongClick(model!!) })
+        val recyclerView = findViewById<RecyclerView>(R.id.downloaded_models_recycler)
+        recyclerView.setAdapter(adapter)
+    }
+
+    companion object {
+        // ---- Dynamic Feature ----
+        private const val LLAMA_MODULE = "llama_feature"
+        private const val CHAT_ACTIVITY =
+            "in.nishantapps.llama_feature.activities.LlamaChatActivity"
     }
 }

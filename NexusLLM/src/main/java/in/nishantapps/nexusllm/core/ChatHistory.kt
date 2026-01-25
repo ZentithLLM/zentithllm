@@ -1,23 +1,19 @@
-package in.nishantapps.nexusllm.core;
+package `in`.nishantapps.nexusllm.core
 
-import java.util.ArrayList;
-import java.util.List;
+import `in`.nishantapps.nexusllm.models.ChatMessage
 
-import in.nishantapps.nexusllm.models.ChatMessage;
+class ChatHistory {
+    private val messages: MutableList<ChatMessage?> = ArrayList<ChatMessage?>()
 
-public class ChatHistory {
-
-    private final List<ChatMessage> messages = new ArrayList<>();
-
-    public void add(ChatMessage.Role role, String content) {
-        messages.add(new ChatMessage(role, content));
+    fun add(role: ChatMessage.Role?, content: String?) {
+        messages.add(ChatMessage(role, content))
     }
 
-    public List<ChatMessage> getMessages() {
-        return messages;
+    fun getMessages(): MutableList<ChatMessage?> {
+        return messages
     }
 
-    public void clear() {
-        messages.clear();
+    fun clear() {
+        messages.clear()
     }
 }

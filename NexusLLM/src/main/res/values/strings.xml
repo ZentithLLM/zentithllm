@@ -114,6 +114,5 @@
     <string name="start_new_chat">Start new chat</string>
     <string name="adjust_model_settings">Adjust model settings</string>
     <string name="back">Back</string>
-    <string name="title_nexusllm">NexusLLM</string>
 </resources>
 

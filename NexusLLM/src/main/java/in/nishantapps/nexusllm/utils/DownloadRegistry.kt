@@ -1,153 +1,150 @@
-package in.nishantapps.nexusllm.utils;
+package `in`.nishantapps.nexusllm.utils
 
-import android.content.Context;
-import android.content.SharedPreferences;
-import android.util.Log;
-
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
-
-import java.lang.reflect.Type;
-import java.util.HashMap;
-import java.util.Map;
+import android.content.Context
+import android.content.SharedPreferences
+import android.util.Log
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import java.util.Locale
 
 /**
  * Registry to track downloaded models and their metadata
  */
-public class DownloadRegistry {
-    private static final String TAG = "DownloadRegistry";
-    private static final String PREFS_NAME = "DownloadRegistry";
-    private static final String KEY_DOWNLOADS = "downloaded_models";
-    
-    private SharedPreferences prefs;
-    private Gson gson;
-    private Map<String, DownloadRecord> records;
-    
-    public static class DownloadRecord {
-        public String repo;           // e.g., "TheBloke/Llama-2-7B-GGUF"
-        public String fileName;       // e.g., "llama-2-7b.Q4_K_M.gguf"
-        public String filePath;       // Full file path in app storage
-        public long fileSize;         // Size in bytes
-        public long downloadTime;     // Timestamp of download
-        public String status;         // "completed", "failed", etc.
-        public String quantization;   // e.g., "Q4_K_M"
-        
-        public DownloadRecord(String repo, String fileName, String filePath) {
-            this.repo = repo;
-            this.fileName = fileName;
-            this.filePath = filePath;
-            this.downloadTime = System.currentTimeMillis();
-            this.status = "completed";
+class DownloadRegistry(context: Context) {
+    private val prefs: SharedPreferences
+    private val gson: Gson
+    private val records: MutableMap<String?, DownloadRecord?>
+
+    class DownloadRecord(// e.g., "TheBloke/Llama-2-7B-GGUF"
+        var repo: String?, // e.g., "llama-2-7b.Q4_K_M.gguf"
+        var fileName: String?, // Full file path in app storage
+        var filePath: String?
+    ) {
+        var fileSize: Long = 0 // Size in bytes
+        var downloadTime: Long // Timestamp of download
+        var status: String? = "completed" // "completed", "failed", etc.
+        var quantization: String? = null // e.g., "Q4_K_M"
+
+        init {
+            this.downloadTime = System.currentTimeMillis()
         }
     }
-    
-    public DownloadRegistry(Context context) {
-        this.prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        this.gson = new Gson();
-        this.records = loadRecords();
+
+    init {
+        this.prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        this.gson = Gson()
+        this.records = loadRecords()
     }
-    
+
     /**
      * Load all download records from SharedPreferences
      */
-    private Map<String, DownloadRecord> loadRecords() {
+    private fun loadRecords(): MutableMap<String?, DownloadRecord?> {
         try {
-            String json = prefs.getString(KEY_DOWNLOADS, "{}");
-            Type mapType = new TypeToken<Map<String, DownloadRecord>>(){}.getType();
-            Map<String, DownloadRecord> loaded = gson.fromJson(json, mapType);
-            return loaded != null ? loaded : new HashMap<>();
-        } catch (Exception e) {
-            Log.e(TAG, "Error loading records", e);
-            return new HashMap<>();
+            val json: String = prefs.getString(KEY_DOWNLOADS, "{}")!!
+            val mapType = object : TypeToken<MutableMap<String?, DownloadRecord?>?>() {}.getType()
+            val loaded = gson.fromJson<MutableMap<String?, DownloadRecord?>?>(json, mapType)
+            return if (loaded != null) loaded else HashMap<String?, DownloadRecord?>()
+        } catch (e: Exception) {
+            Log.e(TAG, "Error loading records", e)
+            return HashMap<String?, DownloadRecord?>()
         }
     }
-    
+
     /**
      * Save all records to SharedPreferences
      */
-    private void saveRecords() {
+    private fun saveRecords() {
         try {
-            String json = gson.toJson(records);
-            prefs.edit().putString(KEY_DOWNLOADS, json).apply();
-            Log.d(TAG, "Saved " + records.size() + " download records");
-        } catch (Exception e) {
-            Log.e(TAG, "Error saving records", e);
+            val json = gson.toJson(records)
+            prefs.edit().putString(KEY_DOWNLOADS, json).apply()
+            Log.d(TAG, "Saved " + records.size + " download records")
+        } catch (e: Exception) {
+            Log.e(TAG, "Error saving records", e)
         }
     }
-    
+
     /**
      * Register a downloaded model
      */
-    public void registerDownload(String repo, String fileName, String filePath, long fileSize) {
-        DownloadRecord record = new DownloadRecord(repo, fileName, filePath);
-        record.fileSize = fileSize;
-        
+    fun registerDownload(repo: String?, fileName: String, filePath: String?, fileSize: Long) {
+        val record = DownloadRecord(repo, fileName, filePath)
+        record.fileSize = fileSize
+
+
         // Extract quantization from filename
-        record.quantization = extractQuantization(fileName);
-        
-        String key = repo + "|" + fileName;
-        records.put(key, record);
-        saveRecords();
-        
-        Log.d(TAG, "Registered download: " + key);
+        record.quantization = extractQuantization(fileName)
+
+        val key = repo + "|" + fileName
+        records.put(key, record)
+        saveRecords()
+
+        Log.d(TAG, "Registered download: " + key)
     }
-    
+
     /**
      * Check if a model is downloaded
      */
-    public boolean isDownloaded(String repo, String fileName) {
-        String key = repo + "|" + fileName;
-        return records.containsKey(key);
+    fun isDownloaded(repo: String?, fileName: String?): Boolean {
+        val key = repo + "|" + fileName
+        return records.containsKey(key)
     }
-    
+
     /**
      * Get download record for a model
      */
-    public DownloadRecord getRecord(String repo, String fileName) {
-        String key = repo + "|" + fileName;
-        return records.get(key);
+    fun getRecord(repo: String?, fileName: String?): DownloadRecord? {
+        val key = repo + "|" + fileName
+        return records.get(key)
     }
-    
-    /**
-     * Get all downloaded records
-     */
-    public Map<String, DownloadRecord> getAllRecords() {
-        return new HashMap<>(records);
-    }
-    
+
+    val allRecords: MutableMap<String?, DownloadRecord?>
+        /**
+         * Get all downloaded records
+         */
+        get() = HashMap<String?, DownloadRecord?>(records)
+
     /**
      * Remove a download record
      */
-    public void removeRecord(String repo, String fileName) {
-        String key = repo + "|" + fileName;
-        records.remove(key);
-        saveRecords();
-        Log.d(TAG, "Removed record: " + key);
+    fun removeRecord(repo: String?, fileName: String?) {
+        val key = repo + "|" + fileName
+        records.remove(key)
+        saveRecords()
+        Log.d(TAG, "Removed record: " + key)
     }
-    
+
     /**
      * Extract quantization from filename (e.g., "Q4_K_M" from "model.Q4_K_M.gguf")
      */
-    private String extractQuantization(String fileName) {
-        String[] quants = {"Q2_K", "Q3_K_S", "Q3_K_M", "Q3_K_L", "Q4_0", "Q4_K_S", "Q4_K_M", 
-                         "Q5_0", "Q5_K_S", "Q5_K_M", "Q6_K", "Q8_0", "IQ1_S", "IQ2_XXS", 
-                         "IQ2_XS", "IQ3_XXS", "IQ3_XS", "IQ4_XS"};
-        
-        String upper = fileName.toUpperCase();
-        for (String quant : quants) {
-            if (upper.contains(quant)) {
-                return quant;
+    private fun extractQuantization(fileName: String): String {
+        val quants = arrayOf<String?>(
+            "Q2_K", "Q3_K_S", "Q3_K_M", "Q3_K_L", "Q4_0", "Q4_K_S", "Q4_K_M",
+            "Q5_0", "Q5_K_S", "Q5_K_M", "Q6_K", "Q8_0", "IQ1_S", "IQ2_XXS",
+            "IQ2_XS", "IQ3_XXS", "IQ3_XS", "IQ4_XS"
+        )
+
+        val upper = fileName.uppercase(Locale.getDefault())
+        for (quant in quants) {
+            if (upper.contains(quant!!)) {
+                return quant
             }
         }
-        return "Q4_K_M"; // Default
+        return "Q4_K_M" // Default
     }
-    
+
     /**
      * Clear all records (for reset/cleanup)
      */
-    public void clearAll() {
-        records.clear();
-        saveRecords();
-        Log.d(TAG, "Cleared all download records");
+    fun clearAll() {
+        records.clear()
+        saveRecords()
+        Log.d(TAG, "Cleared all download records")
+    }
+
+    companion object {
+        private const val TAG = "DownloadRegistry"
+        private const val PREFS_NAME = "DownloadRegistry"
+        private const val KEY_DOWNLOADS = "downloaded_models"
     }
 }

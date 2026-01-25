@@ -1,119 +1,100 @@
-package in.nishantapps.nexusllm.adapters;
+package `in`.nishantapps.nexusllm.adapters
 
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.ProgressBar;
-import android.widget.TextView;
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ProgressBar
+import android.widget.TextView
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.button.MaterialButton
+import `in`.nishantapps.nexusllm.models.DownloadItem
+import `in`.nishantapps.nexusllm.R
 
-import androidx.annotation.NonNull;
-import androidx.recyclerview.widget.RecyclerView;
+class DownloadAdapter(private val listener: OnDownloadActionListener?) :
+    RecyclerView.Adapter<DownloadAdapter.DownloadViewHolder>() {
+    private val downloads: MutableList<DownloadItem>
 
-import com.google.android.material.button.MaterialButton;
-
-import java.util.ArrayList;
-import java.util.List;
-
-import in.nishantapps.zentithllmai.R;
-import in.nishantapps.nexusllm.models.DownloadItem;
-
-public class DownloadAdapter extends RecyclerView.Adapter<DownloadAdapter.DownloadViewHolder> {
-
-    private List<DownloadItem> downloads;
-    private OnDownloadActionListener listener;
-
-    public interface OnDownloadActionListener {
-        void onCancelDownload(DownloadItem item);
+    interface OnDownloadActionListener {
+        fun onCancelDownload(item: DownloadItem?)
     }
 
-    public DownloadAdapter(OnDownloadActionListener listener) {
-        this.downloads = new ArrayList<>();
-        this.listener = listener;
+    init {
+        this.downloads = ArrayList<DownloadItem>()
     }
 
-    @NonNull
-    @Override
-    public DownloadViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.item_download, parent, false);
-        return new DownloadViewHolder(view);
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): DownloadViewHolder {
+        val view: View = LayoutInflater.from(parent.getContext())
+            .inflate(R.layout.item_download, parent, false)
+        return DownloadViewHolder(view)
     }
 
-    @Override
-    public void onBindViewHolder(@NonNull DownloadViewHolder holder, int position) {
-        DownloadItem item = downloads.get(position);
-        holder.bind(item, listener);
+    override fun onBindViewHolder(holder: DownloadViewHolder, position: Int) {
+        val item: DownloadItem = downloads.get(position)
+        holder.bind(item, listener)
     }
 
-    @Override
-    public int getItemCount() {
-        return downloads.size();
+    override fun getItemCount(): Int {
+        return downloads.size
     }
 
-    public void addDownload(DownloadItem item) {
-        downloads.add(item);
-        notifyItemInserted(downloads.size() - 1);
+    fun addDownload(item: DownloadItem) {
+        downloads.add(item)
+        notifyItemInserted(downloads.size - 1)
     }
 
-    public void updateDownload(int position, DownloadItem item) {
-        if (position >= 0 && position < downloads.size()) {
-            downloads.set(position, item);
-            notifyItemChanged(position);
+    fun updateDownload(position: Int, item: DownloadItem) {
+        if (position >= 0 && position < downloads.size) {
+            downloads.set(position, item)
+            notifyItemChanged(position)
         }
     }
 
-    public void removeDownload(int position) {
-        if (position >= 0 && position < downloads.size()) {
-            downloads.remove(position);
-            notifyItemRemoved(position);
+    fun removeDownload(position: Int) {
+        if (position >= 0 && position < downloads.size) {
+            downloads.removeAt(position)
+            notifyItemRemoved(position)
         }
     }
 
-    public int findDownloadPosition(long downloadId) {
-        for (int i = 0; i < downloads.size(); i++) {
+    fun findDownloadPosition(downloadId: Long): Int {
+        for (i in downloads.indices) {
             if (downloads.get(i).downloadId == downloadId) {
-                return i;
+                return i
             }
         }
-        return -1;
+        return -1
     }
 
-    public DownloadItem getDownload(int position) {
-        if (position >= 0 && position < downloads.size()) {
-            return downloads.get(position);
-        }
-        return null;
-    }
+    class DownloadViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        var fileName: TextView
+        var repo: TextView
+        var status: TextView
+        var speed: TextView
+        var size: TextView
+        var progressBar: ProgressBar
+        var cancelButton: MaterialButton
 
-    static class DownloadViewHolder extends RecyclerView.ViewHolder {
-        TextView fileName, repo, status, speed, size;
-        ProgressBar progressBar;
-        MaterialButton cancelButton;
-
-        public DownloadViewHolder(@NonNull View itemView) {
-            super(itemView);
-            fileName = itemView.findViewById(R.id.download_file_name);
-            repo = itemView.findViewById(R.id.download_repo);
-            status = itemView.findViewById(R.id.download_status);
-            speed = itemView.findViewById(R.id.download_speed);
-            size = itemView.findViewById(R.id.download_size);
-            progressBar = itemView.findViewById(R.id.download_progress);
-            cancelButton = itemView.findViewById(R.id.btn_cancel);
+        init {
+            fileName = itemView.findViewById<TextView>(R.id.download_file_name)
+            repo = itemView.findViewById<TextView>(R.id.download_repo)
+            status = itemView.findViewById<TextView>(R.id.download_status)
+            speed = itemView.findViewById<TextView>(R.id.download_speed)
+            size = itemView.findViewById<TextView>(R.id.download_size)
+            progressBar = itemView.findViewById<ProgressBar>(R.id.download_progress)
+            cancelButton = itemView.findViewById<MaterialButton>(R.id.btn_cancel)
         }
 
-        public void bind(DownloadItem item, OnDownloadActionListener listener) {
-            fileName.setText(item.fileName);
-            repo.setText(item.repo);
-            status.setText(item.status);
-            speed.setText(item.speed);
-            size.setText(item.getFormattedSize());
-            progressBar.setProgress(item.progress);
+        fun bind(item: DownloadItem, listener: OnDownloadActionListener?) {
+            fileName.setText(item.fileName)
+            repo.setText(item.repo)
+            status.setText(item.status)
+            speed.setText(item.formattedSpeed)
+            size.setText(item.formattedSize)
+            progressBar.setProgress(item.progress)
 
-            cancelButton.setOnClickListener(v -> {
-                if (listener != null) {
-                    listener.onCancelDownload(item);
-                }
-            });
+            cancelButton.setOnClickListener {
+                listener?.onCancelDownload(item)
+            }
         }
     }
 }

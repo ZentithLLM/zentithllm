@@ -31,7 +31,7 @@ navigationFragment = "2.9.5"
 navigationUi = "2.9.5"
 firebaseConfig = "23.0.1"
 cardview = "1.0.0"
-okhttp = "5.3.2"
+okhttp = "4.12.0"
 picasso = "2.71828"
 playServicesTfliteSupport = "16.4.0"
 prism4j = "2.0.0"
@@ -49,6 +49,7 @@ startupRuntime = "1.2.0"
 syntaxHighlight = "4.6.2"
 tasksGenai = "0.10.29"
 tracing = "1.3.0"
+coroutines = "1.9.0"
 
 [libraries]
 android-gif-drawable = { module = "pl.droidsonroids.gif:android-gif-drawable", version.ref = "androidGifDrawable" }
@@ -97,6 +98,10 @@ feature-delivery = { group = "com.google.android.play", name = "feature-delivery
 startup-runtime = { module = "androidx.startup:startup-runtime", version.ref = "startupRuntime" }
 tasks-genai = { module = "com.google.mediapipe:tasks-genai", version.ref = "tasksGenai" }
 tracing = { module = "androidx.tracing:tracing", version.ref = "tracing" }
+kotlin-stdlib = { group = "org.jetbrains.kotlin", name = "kotlin-stdlib", version.ref = "kotlin" }
+kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+input-mask-android = { module = "com.redmadrobot:input-mask-android", version = "7.2.4" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

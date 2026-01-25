@@ -1,17 +1,15 @@
-package in.nishantapps.nexusllm.models;
+package `in`.nishantapps.nexusllm.models
 
-public class GGUFModelFile {
-    public String name;
-    public long size_bytes;
-    public double size_mb;
+class GGUFModelFile {
+    var name: String? = null
+    var size_bytes: Long = 0
+    var size_mb: Double = 0.0
 
-    public GGUFModelFile() {
-        // Required empty constructor for Firestore
-    }
+    constructor()
 
-    public GGUFModelFile(String name, long size_bytes, double size_mb) {
-        this.name = name;
-        this.size_bytes = size_bytes;
-        this.size_mb = size_mb;
+    constructor(name: String?, size_bytes: Long, size_mb: Double) {
+        this.name = name
+        this.size_bytes = size_bytes
+        this.size_mb = size_mb
     }
 }

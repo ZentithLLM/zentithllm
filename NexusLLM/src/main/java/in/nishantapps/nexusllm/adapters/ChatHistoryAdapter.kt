@@ -1,141 +1,118 @@
-package in.nishantapps.nexusllm.adapters;
+package `in`.nishantapps.nexusllm.adapters
 
-import android.content.Context;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.ImageView;
-import android.widget.TextView;
+import android.content.Context
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.recyclerview.widget.RecyclerView
+import `in`.nishantapps.nexusllm.R
+import `in`.nishantapps.nexusllm.models.ChatItem
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-import androidx.annotation.NonNull;
-import androidx.recyclerview.widget.RecyclerView;
+class ChatHistoryAdapter(private val context: Context?, chatItems: MutableList<ChatItem>) :
+    RecyclerView.Adapter<ChatHistoryAdapter.ChatViewHolder?>() {
+    private var chatItems: MutableList<ChatItem>
+    private var onChatClickListener: OnChatClickListener? = null
+    private var onChatDeleteListener: OnChatDeleteListener? = null
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.List;
-import java.util.Locale;
-
-import in.nishantapps.nexusllm.R;
-import in.nishantapps.nexusllm.models.ChatItem;
-
-public class ChatHistoryAdapter extends RecyclerView.Adapter<ChatHistoryAdapter.ChatViewHolder> {
-
-    private List<ChatItem> chatItems;
-    private Context context;
-    private OnChatClickListener onChatClickListener;
-    private OnChatDeleteListener onChatDeleteListener;
-
-    public interface OnChatClickListener {
-        void onChatClick(ChatItem chatItem);
+    interface OnChatClickListener {
+        fun onChatClick(chatItem: ChatItem?)
     }
 
-    public interface OnChatDeleteListener {
-        void onChatDelete(ChatItem chatItem);
+    interface OnChatDeleteListener {
+        fun onChatDelete(chatItem: ChatItem?)
     }
 
-    public ChatHistoryAdapter(Context context, List<ChatItem> chatItems) {
-        this.context = context;
-        this.chatItems = chatItems;
+    init {
+        this.chatItems = chatItems
     }
 
-    public void setOnChatClickListener(OnChatClickListener listener) {
-        this.onChatClickListener = listener;
+    fun setOnChatClickListener(listener: OnChatClickListener?) {
+        this.onChatClickListener = listener
     }
 
-    public void setOnChatDeleteListener(OnChatDeleteListener listener) {
-        this.onChatDeleteListener = listener;
+    fun setOnChatDeleteListener(listener: OnChatDeleteListener?) {
+        this.onChatDeleteListener = listener
     }
 
-    @NonNull
-    @Override
-    public ChatViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(context).inflate(R.layout.chat_item, parent, false);
-        return new ChatViewHolder(view);
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ChatViewHolder {
+        val view: View = LayoutInflater.from(context).inflate(R.layout.chat_item, parent, false)
+        return ChatViewHolder(view)
     }
 
-    @Override
-    public void onBindViewHolder(@NonNull ChatViewHolder holder, int position) {
-        ChatItem chatItem = chatItems.get(position);
+    override fun onBindViewHolder(holder: ChatViewHolder, position: Int) {
+        val chatItem: ChatItem = chatItems[position]
 
         // Set chat title
-        holder.chatTitle.setText(chatItem.getTitle().isEmpty() ? "New Chat" : chatItem.getTitle());
+        val title = chatItem.title
+        holder.chatTitle.text = if (title.isNullOrEmpty()) "New Chat" else title
 
         // Set chat preview
-        String preview = chatItem.getPreview();
-        if (preview.length() > 50) {
-            preview = preview.substring(0, 50) + "...";
+        var preview: String = chatItem.preview ?: ""
+        if (preview.length > 50) {
+            preview = preview.substring(0, 50) + "..."
         }
-        holder.chatPreview.setText(preview.isEmpty() ? "No messages" : preview);
+        holder.chatPreview.text = if (preview.isEmpty()) "No messages" else preview
 
         // Set timestamp
-        holder.chatTimestamp.setText(formatTimestamp(chatItem.getTimestamp()));
+        holder.chatTimestamp.text = formatTimestamp(chatItem.timestamp)
 
         // Set click listeners
-        holder.itemView.setOnClickListener(v -> {
-            if (onChatClickListener != null) {
-                onChatClickListener.onChatClick(chatItem);
-            }
-        });
+        holder.itemView.setOnClickListener {
+            onChatClickListener?.onChatClick(chatItem)
+        }
 
-        holder.deleteChat.setOnClickListener(v -> {
-            if (onChatDeleteListener != null) {
-                onChatDeleteListener.onChatDelete(chatItem);
-            }
-        });
+        holder.deleteChat.setOnClickListener {
+            onChatDeleteListener?.onChatDelete(chatItem)
+        }
     }
 
-    @Override
-    public int getItemCount() {
-        return chatItems.size();
+    override fun getItemCount(): Int {
+        return chatItems.size
     }
 
-    private String formatTimestamp(long timestamp) {
-        long now = System.currentTimeMillis();
-        long diff = now - timestamp;
+    private fun formatTimestamp(timestamp: Long): String {
+        val now = System.currentTimeMillis()
+        val diff = now - timestamp
 
         // Less than 1 minute
         if (diff < 60000) {
-            return "Just now";
-        }
-        // Less than 1 hour
-        else if (diff < 3600000) {
-            long minutes = diff / 60000;
-            return minutes + (minutes == 1 ? " minute ago" : " minutes ago");
-        }
-        // Less than 1 day
-        else if (diff < 86400000) {
-            long hours = diff / 3600000;
-            return hours + (hours == 1 ? " hour ago" : " hours ago");
-        }
-        // Less than 1 week
-        else if (diff < 604800000) {
-            long days = diff / 86400000;
-            return days + (days == 1 ? " day ago" : " days ago");
-        }
-        // Older than a week
-        else {
-            SimpleDateFormat sdf = new SimpleDateFormat("MMM dd, yyyy", Locale.getDefault());
-            return sdf.format(new Date(timestamp));
+            return "Just now"
+        } else if (diff < 3600000) {
+            val minutes = diff / 60000
+            return minutes.toString() + (if (minutes == 1L) " minute ago" else " minutes ago")
+        } else if (diff < 86400000) {
+            val hours = diff / 3600000
+            return hours.toString() + (if (hours == 1L) " hour ago" else " hours ago")
+        } else if (diff < 604800000) {
+            val days = diff / 86400000
+            return days.toString() + (if (days == 1L) " day ago" else " days ago")
+        } else {
+            val sdf = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
+            return sdf.format(Date(timestamp))
         }
     }
 
-    public void updateChatItems(List<ChatItem> newChatItems) {
-        this.chatItems = newChatItems;
-        notifyDataSetChanged();
+    fun updateChatItems(newChatItems: MutableList<ChatItem>) {
+        this.chatItems = newChatItems
+        notifyDataSetChanged()
     }
 
-    static class ChatViewHolder extends RecyclerView.ViewHolder {
-        TextView chatTitle;
-        TextView chatTimestamp;
-        TextView chatPreview;
-        ImageView deleteChat;
+    public class ChatViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        var chatTitle: TextView
+        var chatTimestamp: TextView
+        var chatPreview: TextView
+        var deleteChat: ImageView
 
-        ChatViewHolder(View itemView) {
-            super(itemView);
-            chatTitle = itemView.findViewById(R.id.chat_title);
-            chatTimestamp = itemView.findViewById(R.id.chat_timestamp);
-            chatPreview = itemView.findViewById(R.id.chat_preview);
-            deleteChat = itemView.findViewById(R.id.delete_chat);
+        init {
+            chatTitle = itemView.findViewById<TextView>(R.id.chat_title)
+            chatTimestamp = itemView.findViewById<TextView>(R.id.chat_timestamp)
+            chatPreview = itemView.findViewById<TextView>(R.id.chat_preview)
+            deleteChat = itemView.findViewById<ImageView>(R.id.delete_chat)
         }
     }
 }

@@ -1,356 +1,362 @@
-package in.nishantapps.nexusllm.managers;
+package `in`.nishantapps.nexusllm.managers
 
-import static android.content.ContentValues.TAG;
-
-import android.content.Context;
-import android.os.Handler;
-import android.os.Looper;
-import android.util.Log;
-import android.widget.TextView;
-
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
-
-import in.nishantapps.nexusllm.models.ChatItem;
-import in.nishantapps.nexusllm.models.Message;
+import android.content.ContentValues
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import android.widget.TextView
+import `in`.nishantapps.nexusllm.models.ChatItem
+import `in`.nishantapps.nexusllm.models.Message
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.File
+import java.io.FileReader
+import java.io.FileWriter
+import java.io.FilenameFilter
+import java.io.IOException
+import kotlin.Boolean
+import kotlin.Comparator
+import kotlin.Exception
+import kotlin.String
+import kotlin.also
+import kotlin.plus
 
 /**
  * Manages chat persistence, history, and title animations
  */
-public class ChatManager {
-    private static final String CHAT_STORAGE_DIR = "saved_chats";
-
-    private final Context context;
-    private String currentChatId = null;
-    private boolean chatModified = false;
+class ChatManager(private val context: Context) {
+    // Getters and setters
+    var currentChatId: String? = null
+        private set
+    var isChatModified: Boolean = false
 
     // Chat title typing animation
-    private Handler typingHandler = new Handler(Looper.getMainLooper());
-    private Runnable typingRunnable;
-    private String fullChatTitle = "";
-    private int typingIndex = 0;
-    private boolean showCursor = false;
-    private TextView chatTitle;
+    private val typingHandler: Handler? = Handler(Looper.getMainLooper())
+    private var typingRunnable: Runnable? = null
+    var fullChatTitle: String = ""
+        private set
+    private var typingIndex = 0
+    private var showCursor = false
+    private var chatTitle: TextView? = null
 
-    private ChatChangeCallback callback;
+    private var callback: ChatChangeCallback? = null
 
-    public interface ChatChangeCallback {
-        void onChatSaved(String chatId);
-        void onChatLoaded(String chatId, List<Message> messages, String title);
-        void onChatCleared();
-        void onChatTitleUpdated(String title);
+    interface ChatChangeCallback {
+        fun onChatSaved(chatId: String?)
+        fun onChatLoaded(chatId: String?, messages: MutableList<Message?>?, title: String?)
+        fun onChatCleared()
+        fun onChatTitleUpdated(title: String?)
     }
 
-    public ChatManager(Context context) {
-        this.context = context;
+    fun setCallback(callback: ChatChangeCallback?) {
+        this.callback = callback
     }
 
-    public void setCallback(ChatChangeCallback callback) {
-        this.callback = callback;
-    }
-
-    public void setChatTitleView(TextView chatTitle) {
-        this.chatTitle = chatTitle;
+    fun setChatTitleView(chatTitle: TextView?) {
+        this.chatTitle = chatTitle
     }
 
     /**
      * Creates a new chat session with unique ID
      */
-    public void createNewChat() {
+    fun createNewChat() {
         // Save current chat if it exists
-        if (currentChatId != null && chatModified) {
-            saveCurrentChat(null);
+        if (currentChatId != null && this.isChatModified) {
+            saveCurrentChat(null)
         }
 
         // Generate new chat ID
-        currentChatId = "chat_" + System.currentTimeMillis();
-        chatModified = false;
+        currentChatId = "chat_" + System.currentTimeMillis()
+        this.isChatModified = false
     }
 
     /**
      * Saves current chat to a JSON file
      */
-    public void saveCurrentChat(List<Message> messages) {
+    fun saveCurrentChat(messages: MutableList<Message>?) {
         if (currentChatId == null || messages == null || messages.isEmpty()) {
-            return;
+            return
         }
 
         try {
             // Create chat storage directory
-            File chatDir = new File(context.getFilesDir(), CHAT_STORAGE_DIR);
+            val chatDir = File(context.getFilesDir(), CHAT_STORAGE_DIR)
             if (!chatDir.exists()) {
-                chatDir.mkdirs();
+                chatDir.mkdirs()
             }
 
             // Create JSON object for chat
-            JSONObject chatData = new JSONObject();
-            chatData.put("chatId", currentChatId);
-            chatData.put("timestamp", System.currentTimeMillis());
-            chatData.put("title", fullChatTitle.isEmpty() ? "New Chat" : fullChatTitle);
+            val chatData = JSONObject()
+            chatData.put("chatId", currentChatId)
+            chatData.put("timestamp", System.currentTimeMillis())
+            chatData.put("title", if (fullChatTitle.isEmpty()) "New Chat" else fullChatTitle)
 
             // Convert messages to JSON array
-            JSONArray messagesArray = new JSONArray();
-            for (Message message : messages) {
-                JSONObject messageObj = new JSONObject();
-                messageObj.put("text", message.getText());
-                messageObj.put("isUser", message.isUser());
-                messageObj.put("timestamp", System.currentTimeMillis());
+            val messagesArray = JSONArray()
+            for (message in messages) {
+                val messageObj = JSONObject()
+                messageObj.put("text", message.text)
+                messageObj.put("isUser", message.isUser)
+                messageObj.put("timestamp", System.currentTimeMillis())
 
                 // Add AI response metadata if available
-                if (!message.isUser()) {
-                    messageObj.put("responseTime", message.getResponseTime());
-                    messageObj.put("firstTokenTime", message.getFirstTokenTime());
-                    messageObj.put("prefillSpeed", message.getPrefillSpeed());
-                    messageObj.put("decodeSpeed", message.getDecodeSpeed());
-                    messageObj.put("latency", message.getLatency());
+                if (!message.isUser) {
+                    messageObj.put("responseTime", message.responseTime)
+                    messageObj.put("firstTokenTime", message.firstTokenTime)
+                    messageObj.put("prefillSpeed", message.prefillSpeed)
+                    messageObj.put("decodeSpeed", message.decodeSpeed)
+                    messageObj.put("latency", message.latency)
                 }
 
-                messagesArray.put(messageObj);
+                messagesArray.put(messageObj)
             }
-            chatData.put("messages", messagesArray);
+            chatData.put("messages", messagesArray)
 
             // Save to file
-            File chatFile = new File(chatDir, currentChatId + ".json");
-            FileWriter writer = new FileWriter(chatFile);
-            writer.write(chatData.toString(2)); // Pretty print with 2-space indent
-            writer.close();
+            val chatFile = File(chatDir, currentChatId + ".json")
+            val writer = FileWriter(chatFile)
+            writer.write(chatData.toString(2)) // Pretty print with 2-space indent
+            writer.close()
 
-            chatModified = false;
+            this.isChatModified = false
 
             if (callback != null) {
-                callback.onChatSaved(currentChatId);
+                callback!!.onChatSaved(currentChatId)
             }
-
-        } catch (JSONException | IOException e) {
-            e.printStackTrace();
+        } catch (e: JSONException) {
+            e.printStackTrace()
+        } catch (e: IOException) {
+            e.printStackTrace()
         }
     }
 
     /**
      * Loads a chat from file by chat ID
      */
-    public void loadChatFromFile(String chatId) {
+    fun loadChatFromFile(chatId: String?) {
         try {
-            File chatDir = new File(context.getFilesDir(), CHAT_STORAGE_DIR);
-            File chatFile = new File(chatDir, chatId + ".json");
+            val chatDir = File(context.getFilesDir(), CHAT_STORAGE_DIR)
+            val chatFile = File(chatDir, chatId + ".json")
 
             if (!chatFile.exists()) {
-                return;
+                return
             }
 
             // Read file content
-            StringBuilder content = new StringBuilder();
-            BufferedReader reader = new BufferedReader(new FileReader(chatFile));
-            String line;
-            while ((line = reader.readLine()) != null) {
-                content.append(line);
+            val content = StringBuilder()
+            val reader = BufferedReader(FileReader(chatFile))
+            var line: String?
+            while ((reader.readLine().also { line = it }) != null) {
+                content.append(line)
             }
-            reader.close();
+            reader.close()
 
             // Parse JSON
-            JSONObject chatData = new JSONObject(content.toString());
-            String title = chatData.optString("title", "");
-            JSONArray messagesArray = chatData.getJSONArray("messages");
+            val chatData = JSONObject(content.toString())
+            val title = chatData.optString("title", "")
+            val messagesArray = chatData.getJSONArray("messages")
 
             // Load messages
-            List<Message> messages = new ArrayList<>();
-            for (int i = 0; i < messagesArray.length(); i++) {
-                JSONObject messageObj = messagesArray.getJSONObject(i);
-                String text = messageObj.getString("text");
-                boolean isUser = messageObj.getBoolean("isUser");
+            val messages: MutableList<Message?> = ArrayList<Message?>()
+            for (i in 0..<messagesArray.length()) {
+                val messageObj = messagesArray.getJSONObject(i)
+                val text = messageObj.getString("text")
+                val isUser = messageObj.getBoolean("isUser")
 
-                Message message = new Message(text, isUser);
+                val message = Message(text, isUser)
 
                 // Load AI response metadata if available
                 if (!isUser) {
-                    message.setResponseTime(messageObj.optLong("responseTime", 0));
-                    message.setFirstTokenTime(messageObj.optDouble("firstTokenTime", 0));
-                    message.setPrefillSpeed(messageObj.optDouble("prefillSpeed", 0));
-                    message.setDecodeSpeed(messageObj.optDouble("decodeSpeed", 0));
-                    message.setLatency(messageObj.optDouble("latency", 0));
-                    message.setDone(true); // Loaded messages are complete
+                    message.responseTime = messageObj.optLong("responseTime", 0)
+                    message.firstTokenTime = messageObj.optDouble("firstTokenTime", 0.0)
+                    message.prefillSpeed = messageObj.optDouble("prefillSpeed", 0.0)
+                    message.decodeSpeed = messageObj.optDouble("decodeSpeed", 0.0)
+                    message.latency = messageObj.optDouble("latency", 0.0)
+                    message.isDone = true // Loaded messages are complete
                 }
 
-                messages.add(message);
+                messages.add(message)
             }
 
-            currentChatId = chatId;
-            chatModified = false;
-            fullChatTitle = title;
+            currentChatId = chatId
+            this.isChatModified = false
+            fullChatTitle = title
 
             if (callback != null) {
-                callback.onChatLoaded(chatId, messages, title);
+                callback!!.onChatLoaded(chatId, messages, title)
             }
 
             // Update chat title if available
             if (!title.isEmpty() && chatTitle != null) {
-                chatTitle.post(() -> {
-                    chatTitle.setText(title);
-                    chatTitle.setVisibility(TextView.VISIBLE);
-                });
+                chatTitle!!.post(Runnable {
+                    chatTitle!!.setText(title)
+                    chatTitle!!.setVisibility(TextView.VISIBLE)
+                })
             }
-
-
-        } catch (JSONException | IOException e) {
-            e.printStackTrace();
+        } catch (e: JSONException) {
+            e.printStackTrace()
+        } catch (e: IOException) {
+            e.printStackTrace()
         }
     }
 
-    /**
-     * Gets list of all saved chats
-     */
-    public List<String> getSavedChats() {
-        List<String> chatIds = new ArrayList<>();
+    val savedChats: MutableList<String?>
+        /**
+         * Gets list of all saved chats
+         */
+        get() {
+            val chatIds: MutableList<String?> =
+                ArrayList<String?>()
 
-        File chatDir = new File(context.getFilesDir(), CHAT_STORAGE_DIR);
-        if (chatDir.exists() && chatDir.isDirectory()) {
-            File[] chatFiles = chatDir.listFiles((dir, name) -> name.endsWith(".json"));
-            if (chatFiles != null) {
-                for (File file : chatFiles) {
-                    String chatId = file.getName().replace(".json", "");
-                    chatIds.add(chatId);
+            val chatDir =
+                File(context.getFilesDir(), CHAT_STORAGE_DIR)
+            if (chatDir.exists() && chatDir.isDirectory()) {
+                val chatFiles =
+                    chatDir.listFiles(FilenameFilter { dir: File?, name: String? ->
+                        name!!.endsWith(".json")
+                    })
+                if (chatFiles != null) {
+                    for (file in chatFiles) {
+                        val chatId = file.getName().replace(".json", "")
+                        chatIds.add(chatId)
+                    }
                 }
             }
+
+            // Sort by creation time (newest first)
+            chatIds.sortWith(Comparator { a: String?, b: String? ->
+                val timeA = a!!.substring(5).toLong() // Remove "chat_" prefix
+                val timeB = b!!.substring(5).toLong()
+                // Use compareTo for Long comparison in Kotlin
+                timeB.compareTo(timeA)
+            })
+
+            return chatIds
         }
-
-        // Sort by creation time (newest first)
-        chatIds.sort((a, b) -> {
-            long timeA = Long.parseLong(a.substring(5)); // Remove "chat_" prefix
-            long timeB = Long.parseLong(b.substring(5));
-            return Long.compare(timeB, timeA);
-        });
-
-        return chatIds;
-    }
 
     /**
      * Loads chat history and returns chat items
      */
-    public List<ChatItem> loadChatHistory() {
-        List<ChatItem> chatItems = new ArrayList<>();
+    fun loadChatHistory(): MutableList<ChatItem?> {
+        val chatItems: MutableList<ChatItem?> = ArrayList<ChatItem?>()
 
         try {
-            List<String> savedChats = getSavedChats();
+            val savedChats = this.savedChats
 
-            for (String chatId : savedChats) {
-                File chatDir = new File(context.getFilesDir(), CHAT_STORAGE_DIR);
-                File chatFile = new File(chatDir, chatId + ".json");
+            for (chatId in savedChats) {
+                val chatDir = File(context.getFilesDir(), CHAT_STORAGE_DIR)
+                val chatFile = File(chatDir, chatId + ".json")
 
                 if (chatFile.exists()) {
                     // Read basic chat info
-                    StringBuilder content = new StringBuilder();
-                    BufferedReader reader = new BufferedReader(new FileReader(chatFile));
-                    String line;
-                    while ((line = reader.readLine()) != null) {
-                        content.append(line);
+                    val content = StringBuilder()
+                    val reader = BufferedReader(FileReader(chatFile))
+                    var line: String?
+                    while ((reader.readLine().also { line = it }) != null) {
+                        content.append(line)
                     }
-                    reader.close();
+                    reader.close()
 
-                    JSONObject chatData = new JSONObject(content.toString());
-                    String title = chatData.optString("title", "New Chat");
-                    long timestamp = chatData.optLong("timestamp", 0);
-                    JSONArray messagesArray = chatData.optJSONArray("messages");
+                    val chatData = JSONObject(content.toString())
+                    val title = chatData.optString("title", "New Chat")
+                    val timestamp = chatData.optLong("timestamp", 0)
+                    val messagesArray = chatData.optJSONArray("messages")
 
-                    String preview = "";
-                    int messageCount = 0;
+                    var preview = ""
+                    var messageCount = 0
 
                     if (messagesArray != null && messagesArray.length() > 0) {
-                        messageCount = messagesArray.length();
+                        messageCount = messagesArray.length()
                         // Get first user message as preview
-                        for (int i = 0; i < messagesArray.length(); i++) {
-                            JSONObject msgObj = messagesArray.getJSONObject(i);
+                        for (i in 0..<messagesArray.length()) {
+                            val msgObj = messagesArray.getJSONObject(i)
                             if (msgObj.optBoolean("isUser", false)) {
-                                preview = msgObj.optString("text", "");
-                                break;
+                                preview = msgObj.optString("text", "")
+                                break
                             }
                         }
                     }
 
-                    ChatItem chatItem = new ChatItem(chatId, title, preview, timestamp, messageCount);
-                    chatItems.add(chatItem);
+                    val chatItem: ChatItem =
+                        ChatItem(chatId, title, preview, timestamp, messageCount)
+                    chatItems.add(chatItem)
                 }
             }
-
-        } catch (Exception e) {
+        } catch (e: Exception) {
         }
 
-        return chatItems;
+        return chatItems
     }
 
     /**
      * Deletes a saved chat file
      */
-    public void deleteChatFile(String chatId) {
+    fun deleteChatFile(chatId: String?) {
         try {
-            File chatDir = new File(context.getFilesDir(), CHAT_STORAGE_DIR);
-            File chatFile = new File(chatDir, chatId + ".json");
+            val chatDir = File(context.getFilesDir(), CHAT_STORAGE_DIR)
+            val chatFile = File(chatDir, chatId + ".json")
 
             if (chatFile.exists()) {
-                boolean deleted = chatFile.delete();
+                val deleted = chatFile.delete()
             }
-        } catch (Exception e) {
-            Log.e(TAG, "Error deleting chat file: " + e.getMessage());
+        } catch (e: Exception) {
+            Log.e(ContentValues.TAG, "Error deleting chat file: " + e.message)
         }
     }
 
     /**
      * Clears all saved chats
      */
-    public void clearAllChats() {
+    fun clearAllChats() {
         try {
-            File chatDir = new File(context.getFilesDir(), CHAT_STORAGE_DIR);
+            val chatDir = File(context.getFilesDir(), CHAT_STORAGE_DIR)
             if (chatDir.exists() && chatDir.isDirectory()) {
-                File[] chatFiles = chatDir.listFiles((dir, name) -> name.endsWith(".json"));
+                val chatFiles = chatDir.listFiles(FilenameFilter { dir: File?, name: String? ->
+                    name!!.endsWith(".json")
+                })
                 if (chatFiles != null) {
-                    for (File file : chatFiles) {
-                        file.delete();
+                    for (file in chatFiles) {
+                        file.delete()
                     }
                 }
             }
-
-
-        } catch (Exception e) {
-            Log.e(TAG, "Error clearing all chats: " + e.getMessage());
+        } catch (e: Exception) {
+            Log.e(ContentValues.TAG, "Error clearing all chats: " + e.message)
         }
     }
 
     /**
      * Updates chat title with first message (truncated to 17 characters) with typing animation
      */
-    public void updateChatTitle(String firstMessage) {
-        if (chatTitle != null && firstMessage != null && !firstMessage.trim().isEmpty()) {
+    fun updateChatTitle(firstMessage: String?) {
+        if (chatTitle != null && firstMessage != null && !firstMessage.trim { it <= ' ' }
+                .isEmpty()) {
             // Cancel any existing typing animation
-            stopTypingAnimation();
+            stopTypingAnimation()
 
             // Prepare the title text
-            String title = firstMessage.trim();
-            if (title.length() > 17) {
-                title = title.substring(0, 17) + "...";
+            var title = firstMessage.trim { it <= ' ' }
+            if (title.length > 17) {
+                title = title.substring(0, 17) + "..."
             }
 
-            fullChatTitle = title;
-            typingIndex = 0;
+            fullChatTitle = title
+            typingIndex = 0
 
             // Show the chat title container
-            chatTitle.post(() -> {
-                chatTitle.setVisibility(TextView.VISIBLE);
-                chatTitle.setText(""); // Start with empty text
-            });
+            chatTitle!!.post(Runnable {
+                chatTitle!!.setVisibility(TextView.VISIBLE)
+                chatTitle!!.setText("") // Start with empty text
+            })
 
             // Start typing animation
-            startTypingAnimation();
+            startTypingAnimation()
 
             if (callback != null) {
-                callback.onChatTitleUpdated(fullChatTitle);
+                callback!!.onChatTitleUpdated(fullChatTitle)
             }
         }
     }
@@ -358,103 +364,90 @@ public class ChatManager {
     /**
      * Starts the typing animation for chat title
      */
-    private void startTypingAnimation() {
-        typingRunnable = new Runnable() {
-            @Override
-            public void run() {
-                if (typingIndex <= fullChatTitle.length() && chatTitle != null) {
+    private fun startTypingAnimation() {
+        typingRunnable = object : Runnable {
+            override fun run() {
+                if (typingIndex <= fullChatTitle.length && chatTitle != null) {
                     // Update text with current characters
-                    String currentText = fullChatTitle.substring(0, typingIndex);
+                    var currentText = fullChatTitle.substring(0, typingIndex)
 
                     // Add blinking cursor during typing
-                    if (typingIndex < fullChatTitle.length()) {
-                        showCursor = !showCursor;
-                        currentText += (showCursor ? "|" : "");
+                    if (typingIndex < fullChatTitle.length) {
+                        showCursor = !showCursor
+                        currentText += (if (showCursor) "|" else "")
                     }
 
-                    final String finalText = currentText;
-                    chatTitle.post(() -> chatTitle.setText(finalText));
+                    val finalText = currentText
+                    chatTitle!!.post(Runnable { chatTitle!!.setText(finalText) })
 
-                    if (typingIndex < fullChatTitle.length()) {
+                    if (typingIndex < fullChatTitle.length) {
                         // Still typing - continue animation
                         if (showCursor) {
                             // Just blinked cursor, advance to next character
-                            typingIndex++;
-                            showCursor = false;
+                            typingIndex++
+                            showCursor = false
                             // Vary typing speed slightly for more natural feel
-                            int delay = 100 + (int)(Math.random() * 50); // 100-150ms per character
-                            typingHandler.postDelayed(this, delay);
+                            val delay =
+                                100 + (Math.random() * 50).toInt() // 100-150ms per character
+                            typingHandler!!.postDelayed(this, delay.toLong())
                         } else {
                             // Show cursor for a bit
-                            int blinkDelay = 150;
-                            typingHandler.postDelayed(this, blinkDelay);
+                            val blinkDelay = 150
+                            typingHandler!!.postDelayed(this, blinkDelay.toLong())
                         }
                     } else {
                         // Typing finished, show final text without cursor
-                        chatTitle.post(() -> chatTitle.setText(fullChatTitle));
+                        chatTitle!!.post(Runnable { chatTitle!!.setText(fullChatTitle) })
                     }
                 }
             }
-        };
+        }
 
         // Start with a small initial delay
-        typingHandler.postDelayed(typingRunnable, 300);
+        typingHandler!!.postDelayed(typingRunnable!!, 300)
     }
 
     /**
      * Stops the typing animation and shows full title
      */
-    public void stopTypingAnimation() {
+    fun stopTypingAnimation() {
         if (typingRunnable != null) {
-            typingHandler.removeCallbacks(typingRunnable);
-            typingRunnable = null;
+            typingHandler!!.removeCallbacks(typingRunnable!!)
+            typingRunnable = null
         }
 
         if (chatTitle != null && !fullChatTitle.isEmpty()) {
-            chatTitle.post(() -> chatTitle.setText(fullChatTitle));
+            chatTitle!!.post(Runnable { chatTitle!!.setText(fullChatTitle) })
         }
     }
 
     /**
      * Clears current chat state
      */
-    public void clearCurrentChat() {
-        stopTypingAnimation();
+    fun clearCurrentChat() {
+        stopTypingAnimation()
         if (chatTitle != null) {
-            chatTitle.post(() -> chatTitle.setVisibility(TextView.GONE));
+            chatTitle!!.post(Runnable { chatTitle!!.setVisibility(TextView.GONE) })
         }
-        fullChatTitle = "";
-        typingIndex = 0;
-        showCursor = false;
-        currentChatId = null;
-        chatModified = false;
+        fullChatTitle = ""
+        typingIndex = 0
+        showCursor = false
+        currentChatId = null
+        this.isChatModified = false
 
         if (callback != null) {
-            callback.onChatCleared();
+            callback!!.onChatCleared()
         }
     }
 
-    // Getters and setters
-    public String getCurrentChatId() {
-        return currentChatId;
-    }
-
-    public boolean isChatModified() {
-        return chatModified;
-    }
-
-    public void setChatModified(boolean modified) {
-        this.chatModified = modified;
-    }
-
-    public String getFullChatTitle() {
-        return fullChatTitle;
-    }
-
-    public void cleanup() {
-        stopTypingAnimation();
+    fun cleanup() {
+        stopTypingAnimation()
         if (typingHandler != null) {
-            typingHandler.removeCallbacksAndMessages(null);
+            typingHandler.removeCallbacksAndMessages(null)
         }
+    }
+
+    companion object {
+        private const val CHAT_STORAGE_DIR = "saved_chats"
     }
 }

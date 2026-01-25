@@ -1,19 +1,18 @@
-package in.nishantapps.nexusllm.models;
+package `in`.nishantapps.nexusllm.models
 
-public class HFModel {
-    public String id;           // e.g., "TheBloke/Llama-2-7B-GGUF"
-    public String author;       // e.g., "TheBloke"
-    public String description;  // Model description
-    public long downloads;      // Download count
-    public long likes;          // Like count
-    public String library;      // Library name (e.g., "transformers")
-    public String lastModified; // Last modification date
-    public String createdAt;    // Creation date
-    public String modelType;    // Model type/task
-    public long totalFileSize;  // Total size of all compatible files (bytes)
+class HFModel {
+    var id: String? = null // e.g., "TheBloke/Llama-2-7B-GGUF"
+    var author: String? = null // e.g., "TheBloke"
+    var description: String? = null // Model description
+    var downloads: Long = 0 // Download count
+    var likes: Long = 0 // Like count
+    var library: String? = null // Library name (e.g., "transformers")
+    var lastModified: String? = null // Last modification date
+    var createdAt: String? = null // Creation date
+    var modelType: String? = null // Model type/task
+    var totalFileSize: Long = 0 // Total size of all compatible files (bytes)
 
-    @Override
-    public String toString() {
-        return id;
+    override fun toString(): String {
+        return id!!
     }
 }

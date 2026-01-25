@@ -1,124 +1,121 @@
-package in.nishantapps.nexusllm.adapters;
+package `in`.nishantapps.nexusllm.adapters
 
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.TextView;
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import androidx.recyclerview.widget.RecyclerView
+import `in`.nishantapps.nexusllm.R
+import `in`.nishantapps.nexusllm.models.HuggingFaceModel
+import kotlin.math.min
 
-import androidx.annotation.NonNull;
-import androidx.recyclerview.widget.RecyclerView;
+class ModelBrowserAdapter(private val listener: OnModelClickListener?) :
+    RecyclerView.Adapter<ModelBrowserAdapter.ModelViewHolder?>() {
+    private var models: MutableList<HuggingFaceModel>
 
-import java.util.ArrayList;
-import java.util.List;
-
-import in.nishantapps.nexusllm.R;
-import in.nishantapps.nexusllm.models.HuggingFaceModel;
-
-public class ModelBrowserAdapter extends RecyclerView.Adapter<ModelBrowserAdapter.ModelViewHolder> {
-
-    private List<HuggingFaceModel> models;
-    private OnModelClickListener listener;
-
-    public interface OnModelClickListener {
-        void onModelClick(HuggingFaceModel model);
+    interface OnModelClickListener {
+        fun onModelClick(model: HuggingFaceModel?)
     }
 
-    public ModelBrowserAdapter(OnModelClickListener listener) {
-        this.models = new ArrayList<>();
-        this.listener = listener;
+    init {
+        this.models = ArrayList<HuggingFaceModel>()
     }
 
-    @NonNull
-    @Override
-    public ModelViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.item_model_browser, parent, false);
-        return new ModelViewHolder(view);
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ModelViewHolder {
+        val view: View = LayoutInflater.from(parent.getContext())
+            .inflate(R.layout.item_model_browser, parent, false)
+        return ModelViewHolder(view)
     }
 
-    @Override
-    public void onBindViewHolder(@NonNull ModelViewHolder holder, int position) {
-        HuggingFaceModel model = models.get(position);
-        holder.bind(model, listener);
+    override fun onBindViewHolder(holder: ModelViewHolder, position: Int) {
+        val model: HuggingFaceModel = models.get(position)
+        holder.bind(model, listener)
     }
 
-    @Override
-    public int getItemCount() {
-        return models.size();
+    override fun getItemCount(): Int {
+        return models.size
     }
 
-    public void setModels(List<HuggingFaceModel> models) {
-        this.models = models != null ? models : new ArrayList<>();
-        notifyDataSetChanged();
+    fun setModels(models: List<HuggingFaceModel>?) {
+        this.models = if (models != null) ArrayList(models) else ArrayList<HuggingFaceModel>()
+        notifyDataSetChanged()
     }
 
-    public void clearModels() {
-        this.models.clear();
-        notifyDataSetChanged();
+    fun clearModels() {
+        this.models.clear()
+        notifyDataSetChanged()
     }
 
-    static class ModelViewHolder extends RecyclerView.ViewHolder {
-        TextView modelName, downloads, likes, fileCount, tags;
+    class ModelViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        var modelName: TextView
+        var downloads: TextView
+        var likes: TextView
+        var fileCount: TextView
+        var tags: TextView
 
-        public ModelViewHolder(@NonNull View itemView) {
-            super(itemView);
-            modelName = itemView.findViewById(R.id.model_name);
-            downloads = itemView.findViewById(R.id.model_downloads);
-            likes = itemView.findViewById(R.id.model_likes);
-            fileCount = itemView.findViewById(R.id.file_count);
-            tags = itemView.findViewById(R.id.model_tags);
+        init {
+            modelName = itemView.findViewById<TextView>(R.id.model_name)
+            downloads = itemView.findViewById<TextView>(R.id.model_downloads)
+            likes = itemView.findViewById<TextView>(R.id.model_likes)
+            fileCount = itemView.findViewById<TextView>(R.id.file_count)
+            tags = itemView.findViewById<TextView>(R.id.model_tags)
         }
 
-        public void bind(HuggingFaceModel model, OnModelClickListener listener) {
-            modelName.setText(model.getFullName());
-            
+        fun bind(model: HuggingFaceModel, listener: OnModelClickListener?) {
+            modelName.setText(model.fullName)
+
+
             // Format downloads
-            downloads.setText(formatNumber(model.downloads));
-            
+            downloads.setText(formatNumber(model.downloads))
+
+
             // Format likes
-            likes.setText(String.valueOf(model.likes));
-            
+            likes.setText(model.likes.toString())
+
+
             // File count
-            int ggufCount = model.getGgufFileCount();
-            int taskCount = model.getTaskFileCount();
-            StringBuilder fileText = new StringBuilder();
+            val ggufCount: Int = model.ggufFileCount
+            val taskCount: Int = model.taskFileCount
+            val fileText = StringBuilder()
             if (ggufCount > 0) {
-                fileText.append(ggufCount).append(" .gguf");
+                fileText.append(ggufCount).append(" .gguf")
             }
             if (taskCount > 0) {
-                if (fileText.length() > 0) fileText.append(", ");
-                fileText.append(taskCount).append(" .task");
+                if (fileText.length > 0) fileText.append(", ")
+                fileText.append(taskCount).append(" .task")
             }
-            if (fileText.length() == 0) {
-                fileText.append("No files");
+            if (fileText.length == 0) {
+                fileText.append("No files")
             }
-            fileCount.setText(fileText.toString());
-            
+            fileCount.setText(fileText.toString())
+
+
             // Tags
-            if (model.tags != null && !model.tags.isEmpty()) {
-                StringBuilder tagText = new StringBuilder();
-                int maxTags = Math.min(model.tags.size(), 5);
-                for (int i = 0; i < maxTags; i++) {
-                    if (i > 0) tagText.append(" • ");
-                    tagText.append(model.tags.get(i));
+            val modelTags = model.tags
+            if (modelTags != null && !modelTags.isEmpty()) {
+                val tagText = StringBuilder()
+                val maxTags = min(modelTags.size, 5)
+                for (i in 0..<maxTags) {
+                    if (i > 0) tagText.append(" • ")
+                    tagText.append(modelTags.get(i))
                 }
-                tags.setText(tagText.toString());
-                tags.setVisibility(View.VISIBLE);
+                tags.setText(tagText.toString())
+                tags.setVisibility(View.VISIBLE)
             } else {
-                tags.setVisibility(View.GONE);
+                tags.setVisibility(View.GONE)
             }
 
-            itemView.setOnClickListener(v -> {
+            itemView.setOnClickListener { v: View? ->
                 if (listener != null) {
-                    listener.onModelClick(model);
+                    listener.onModelClick(model)
                 }
-            });
+            }
         }
 
-        private String formatNumber(int number) {
-            if (number < 1000) return String.valueOf(number);
-            if (number < 1000000) return String.format("%.1fK", number / 1000.0);
-            return String.format("%.1fM", number / 1000000.0);
+        private fun formatNumber(number: Int): String {
+            if (number < 1000) return number.toString()
+            if (number < 1000000) return String.format(java.util.Locale.US, "%.1fK", number / 1000.0)
+            return String.format(java.util.Locale.US, "%.1fM", number / 1000000.0)
         }
     }
 }

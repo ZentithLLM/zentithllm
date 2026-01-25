@@ -1,4 +1,3 @@
-package in.nishantapps.nexusllm.extra;
+package `in`.nishantapps.nexusllm.extra
 
-public class ModelStorage {
-}
+class ModelStorage 

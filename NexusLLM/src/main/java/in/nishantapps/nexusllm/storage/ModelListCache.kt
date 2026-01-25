@@ -1,94 +1,94 @@
-package in.nishantapps.nexusllm.storage;
+package `in`.nishantapps.nexusllm.storage
 
-import android.content.Context;
-import android.util.Log;
-
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
-
-import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.lang.reflect.Type;
-import java.util.List;
-
-import in.nishantapps.nexusllm.models.ModelSpec;
+import android.content.Context
+import android.util.Log
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import `in`.nishantapps.nexusllm.models.ModelSpec
+import java.io.File
+import java.io.FileReader
+import java.io.FileWriter
 
 /**
  * Persists the complete model list to model_list.json in app files directory.
  * Includes all model data (name, format, size, path, RAM requirements).
  * Stored permanently—no expiration.
  */
-public class ModelListCache {
-    private static final String TAG = "ModelListCache";
-    private static final String CACHE_FILE_NAME = "model_list.json";
-    
-    private final Context context;
-    private final Gson gson;
-    
-    public ModelListCache(Context context) {
-        this.context = context;
-        this.gson = new Gson();
+class ModelListCache(private val context: Context) {
+    private val gson: Gson
+
+    init {
+        this.gson = Gson()
     }
-    
+
     /**
      * Load models from storage file if it exists (permanent storage, no expiration)
      */
-    public List<ModelSpec> loadFromCache() {
+    fun loadFromCache(): MutableList<ModelSpec?>? {
         try {
-            File cacheFile = getCacheFile();
+            val cacheFile = this.cacheFile
             if (!cacheFile.exists()) {
-                Log.d(TAG, "Storage file does not exist");
-                return null;
+                Log.d(TAG, "Storage file does not exist")
+                return null
             }
-            
-            try (FileReader reader = new FileReader(cacheFile)) {
-                Type listType = new TypeToken<List<ModelSpec>>(){}.getType();
-                List<ModelSpec> models = gson.fromJson(reader, listType);
-                Log.d(TAG, "Loaded " + (models != null ? models.size() : 0) + " models from permanent storage");
-                return models;
+
+            FileReader(cacheFile).use { reader ->
+                val listType = object : TypeToken<MutableList<ModelSpec?>?>() {}.getType()
+                val models = gson.fromJson<MutableList<ModelSpec?>?>(reader, listType)
+                Log.d(
+                    TAG,
+                    "Loaded " + (if (models != null) models.size else 0) + " models from permanent storage"
+                )
+                return models
             }
-        } catch (Exception e) {
-            Log.e(TAG, "Error loading storage", e);
-            return null;
+        } catch (e: Exception) {
+            Log.e(TAG, "Error loading storage", e)
+            return null
         }
     }
-    
+
     /**
      * Save the complete model list to permanent storage file
      */
-    public void saveToCache(List<ModelSpec> models) {
+    fun saveToCache(models: MutableList<ModelSpec?>?) {
         try {
-            File cacheFile = getCacheFile();
+            val cacheFile = this.cacheFile
             if (!cacheFile.getParentFile().exists()) {
-                cacheFile.getParentFile().mkdirs();
+                cacheFile.getParentFile().mkdirs()
             }
-            
-            try (FileWriter writer = new FileWriter(cacheFile)) {
-                gson.toJson(models, writer);
-                Log.d(TAG, "Saved " + (models != null ? models.size() : 0) + " models to permanent storage");
+
+            FileWriter(cacheFile).use { writer ->
+                gson.toJson(models, writer)
+                Log.d(
+                    TAG,
+                    "Saved " + (if (models != null) models.size else 0) + " models to permanent storage"
+                )
             }
-        } catch (Exception e) {
-            Log.e(TAG, "Error saving storage", e);
+        } catch (e: Exception) {
+            Log.e(TAG, "Error saving storage", e)
         }
     }
-    
+
     /**
      * Clear the storage file
      */
-    public void clearCache() {
+    fun clearCache() {
         try {
-            File cacheFile = getCacheFile();
+            val cacheFile = this.cacheFile
             if (cacheFile.exists()) {
-                cacheFile.delete();
-                Log.d(TAG, "Storage cleared");
+                cacheFile.delete()
+                Log.d(TAG, "Storage cleared")
             }
-        } catch (Exception e) {
-            Log.e(TAG, "Error clearing storage", e);
+        } catch (e: Exception) {
+            Log.e(TAG, "Error clearing storage", e)
         }
     }
-    
-    private File getCacheFile() {
-        return new File(context.getFilesDir(), CACHE_FILE_NAME);
+
+    private val cacheFile: File
+        get() = File(context.getFilesDir(), CACHE_FILE_NAME)
+
+    companion object {
+        private const val TAG = "ModelListCache"
+        private const val CACHE_FILE_NAME = "model_list.json"
     }
 }

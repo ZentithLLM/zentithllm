@@ -1,122 +1,113 @@
-package in.nishantapps.nexusllm.adapters;
+package `in`.nishantapps.nexusllm.adapters
 
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.TextView;
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.button.MaterialButton
+import `in`.nishantapps.nexusllm.models.OnboardingItem
+import `in`.nishantapps.nexusllm.R
 
-import androidx.annotation.NonNull;
-import androidx.recyclerview.widget.RecyclerView;
+class OnboardingAdapter(
+    onboardingItems: MutableList<OnboardingItem>,
+    listener: OnboardingListener
+) : RecyclerView.Adapter<OnboardingAdapter.OnboardingViewHolder>() {
+    private val onboardingItems: MutableList<OnboardingItem>
+    private val listener: OnboardingListener
 
-import com.google.android.material.button.MaterialButton;
-
-import java.util.List;
-
-import in.nishantapps.nexusllm.R;
-import in.nishantapps.nexusllm.models.OnboardingItem;
-
-public class OnboardingAdapter extends RecyclerView.Adapter<OnboardingAdapter.OnboardingViewHolder> {
-
-    private final List<OnboardingItem> onboardingItems;
-    private final OnboardingListener listener;
-
-    public interface OnboardingListener {
-        void onNext(int position);
-        void onSkip();
-        void onFinish();
+    interface OnboardingListener {
+        fun onNext(position: Int)
+        fun onSkip()
+        fun onFinish()
     }
 
-    public OnboardingAdapter(List<OnboardingItem> onboardingItems, OnboardingListener listener) {
-        this.onboardingItems = onboardingItems;
-        this.listener = listener;
+    init {
+        this.onboardingItems = onboardingItems
+        this.listener = listener
     }
 
-    @NonNull
-    @Override
-    public OnboardingViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.onboarding_item, parent, false);
-        return new OnboardingViewHolder(view);
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): OnboardingViewHolder {
+        val view: View = LayoutInflater.from(parent.getContext())
+            .inflate(R.layout.onboarding_item, parent, false)
+        return OnboardingViewHolder(view)
     }
 
-    @Override
-    public void onBindViewHolder(@NonNull OnboardingViewHolder holder, int position) {
-        OnboardingItem item = onboardingItems.get(position);
-        holder.bind(item, position);
+    override fun onBindViewHolder(holder: OnboardingViewHolder, position: Int) {
+        val item: OnboardingItem = onboardingItems.get(position)
+        holder.bind(item, position)
     }
 
-    @Override
-    public int getItemCount() {
-        return onboardingItems.size();
+    override fun getItemCount(): Int {
+        return onboardingItems.size
     }
 
-    public class OnboardingViewHolder extends RecyclerView.ViewHolder {
-        private final ImageView imageView;
-        private final TextView titleText;
-        private final TextView descriptionText;
-        private final MaterialButton btnNext;
-        private final MaterialButton btnSkip;
-        private final LinearLayout indicatorLayout;
+    inner class OnboardingViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        private val imageView: ImageView
+        private val titleText: TextView
+        private val descriptionText: TextView
+        private val btnNext: MaterialButton
+        private val btnSkip: MaterialButton
+        private val indicatorLayout: LinearLayout
 
-        public OnboardingViewHolder(@NonNull View itemView) {
-            super(itemView);
-            imageView = itemView.findViewById(R.id.onboardingImage);
-            titleText = itemView.findViewById(R.id.titleText);
-            descriptionText = itemView.findViewById(R.id.descriptionText);
-            btnNext = itemView.findViewById(R.id.btnNext);
-            btnSkip = itemView.findViewById(R.id.btnSkip);
-            indicatorLayout = itemView.findViewById(R.id.indicatorLayout);
+        init {
+            imageView = itemView.findViewById<ImageView>(R.id.onboardingImage)
+            titleText = itemView.findViewById<TextView>(R.id.titleText)
+            descriptionText = itemView.findViewById<TextView>(R.id.descriptionText)
+            btnNext = itemView.findViewById<MaterialButton>(R.id.btnNext)
+            btnSkip = itemView.findViewById<MaterialButton>(R.id.btnSkip)
+            indicatorLayout = itemView.findViewById<LinearLayout>(R.id.indicatorLayout)
         }
 
-        public void bind(OnboardingItem item, int position) {
-            imageView.setImageResource(item.getImageResource());
-            titleText.setText(item.getTitle());
-            descriptionText.setText(item.getDescription());
+        fun bind(item: OnboardingItem, position: Int) {
+            imageView.setImageResource(item.imageResource)
+            titleText.setText(item.title)
+            descriptionText.setText(item.description)
 
             // Update button text for last item
-            boolean isLastItem = position == onboardingItems.size() - 1;
-            btnNext.setText(isLastItem ? R.string.onboarding_get_started : R.string.onboarding_next);
+            val isLastItem = position == onboardingItems.size - 1
+            btnNext.setText(if (isLastItem) R.string.onboarding_get_started else R.string.onboarding_next)
 
             // Show/hide skip button
-            btnSkip.setVisibility(isLastItem ? View.GONE : View.VISIBLE);
+            btnSkip.setVisibility(if (isLastItem) View.GONE else View.VISIBLE)
 
             // Set up click listeners
-            btnNext.setOnClickListener(v -> {
+            btnNext.setOnClickListener {
                 if (isLastItem) {
-                    listener.onFinish();
+                    listener.onFinish()
                 } else {
-                    listener.onNext(position);
+                    listener.onNext(position)
                 }
-            });
+            }
 
-            btnSkip.setOnClickListener(v -> listener.onSkip());
+            btnSkip.setOnClickListener { listener.onSkip() }
 
             // Create indicators
-            updateIndicators(position);
+            updateIndicators(position)
         }
 
-        private void updateIndicators(int currentPosition) {
-            indicatorLayout.removeAllViews();
+        private fun updateIndicators(currentPosition: Int) {
+            indicatorLayout.removeAllViews()
 
-            for (int i = 0; i < onboardingItems.size(); i++) {
-                View indicator = new View(itemView.getContext());
-                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                        i == currentPosition ? 32 : 24,
-                        i == currentPosition ? 32 : 24
-                );
-                params.setMargins(8, 0, 8, 0);
-                indicator.setLayoutParams(params);
+            for (i in onboardingItems.indices) {
+                val indicator = View(itemView.getContext())
+                val params = LinearLayout.LayoutParams(
+                    if (i == currentPosition) 32 else 24,
+                    if (i == currentPosition) 32 else 24
+                )
+                params.setMargins(8, 0, 8, 0)
+                indicator.setLayoutParams(params)
 
                 // Set background drawable
                 if (i == currentPosition) {
-                    indicator.setBackgroundResource(R.drawable.indicator_active);
+                    indicator.setBackgroundResource(R.drawable.indicator_active)
                 } else {
-                    indicator.setBackgroundResource(R.drawable.indicator_inactive);
+                    indicator.setBackgroundResource(R.drawable.indicator_inactive)
                 }
 
-                indicatorLayout.addView(indicator);
+                indicatorLayout.addView(indicator)
             }
         }
     }

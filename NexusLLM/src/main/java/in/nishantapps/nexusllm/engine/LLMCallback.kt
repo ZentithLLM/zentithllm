@@ -1,7 +1,7 @@
-package in.nishantapps.nexusllm.engine;
+package `in`.nishantapps.nexusllm.engine
 
-public interface LLMCallback {
-    void onToken(String token);
-    void onComplete();
-    void onError(Throwable t);
+interface LLMCallback {
+    fun onToken(token: String?)
+    fun onComplete()
+    fun onError(t: Throwable?)
 }

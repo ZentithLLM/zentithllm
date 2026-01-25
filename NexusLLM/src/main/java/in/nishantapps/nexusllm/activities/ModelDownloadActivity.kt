@@ -1,220 +1,236 @@
-package in.nishantapps.nexusllm.activities;
+package `in`.nishantapps.nexusllm.activities
 
-import android.app.AlertDialog;
-import android.content.Intent;
-import android.os.Bundle;
-import android.text.TextUtils;
-import android.view.View;
-import android.widget.TextView;
-import android.widget.Toast;
+import android.app.AlertDialog
+import android.content.DialogInterface
+import android.content.Intent
+import android.os.Bundle
+import android.text.TextUtils
+import android.view.View
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.textfield.TextInputEditText
+import `in`.nishantapps.nexusllm.R
+import `in`.nishantapps.nexusllm.adapters.DownloadAdapter
+import `in`.nishantapps.nexusllm.models.DownloadItem
+import `in`.nishantapps.nexusllm.utils.HuggingFaceDownloader
 
-import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
-
-import com.google.android.material.button.MaterialButton;
-import com.google.android.material.textfield.TextInputEditText;
-
-import in.nishantapps.nexusllm.R;
-import in.nishantapps.nexusllm.adapters.DownloadAdapter;
-import in.nishantapps.nexusllm.models.DownloadItem;
-import in.nishantapps.nexusllm.utils.HuggingFaceDownloader;
-
-public class ModelDownloadActivity extends AppCompatActivity implements DownloadAdapter.OnDownloadActionListener {
-
-    private static final int REQUEST_CODE_BROWSE = 100;
-
-    private TextInputEditText repoInput, fileNameInput;
-    private MaterialButton btnBrowseFiles, btnDownload;
-    private RecyclerView downloadsRecycler;
-    private TextView emptyStateText;
-    
-    private HuggingFaceDownloader downloader;
-    private DownloadAdapter adapter;
-
-    @Override
-    protected void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_model_download);
-
-        initializeViews();
-        setupRecyclerView();
-        setupListeners();
-        
-        downloader = new HuggingFaceDownloader(this);
-    }
-
-    private void initializeViews() {
-        repoInput = findViewById(R.id.model_repo_input);
-        fileNameInput = findViewById(R.id.file_name_input);
-        btnBrowseFiles = findViewById(R.id.btn_browse_files);
-        btnDownload = findViewById(R.id.btn_download);
-        downloadsRecycler = findViewById(R.id.downloads_recycler);
-        emptyStateText = findViewById(R.id.empty_state_text);
-    }
-
-    private void setupRecyclerView() {
-        adapter = new DownloadAdapter(this);
-        downloadsRecycler.setLayoutManager(new LinearLayoutManager(this));
-        downloadsRecycler.setAdapter(adapter);
-        
-        updateEmptyState();
-    }
-
-    private void setupListeners() {
-        btnBrowseFiles.setOnClickListener(v -> showModelBrowser());
-        btnDownload.setOnClickListener(v -> startDownload());
-    }
-
-    private void showModelBrowser() {
-        Intent intent = new Intent(this, ModelBrowserActivity.class);
-        intent.putExtra("inlineDownload", false);
-        startActivityForResult(intent, REQUEST_CODE_BROWSE);
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        
-        if (requestCode == REQUEST_CODE_BROWSE && resultCode == RESULT_OK && data != null) {
-            String repo = data.getStringExtra("repo");
-            String fileName = data.getStringExtra("fileName");
+class ModelDownloadActivity : AppCompatActivity(), DownloadAdapter.OnDownloadActionListener {
+    private val browserLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK && result.data != null) {
+            val data = result.data!!
+            val repo = data.getStringExtra("repo")
+            val fileName = data.getStringExtra("fileName")
             if (repo != null && fileName != null) {
-                repoInput.setText(repo);
-                fileNameInput.setText(fileName);
+                repoInput!!.setText(repo)
+                fileNameInput!!.setText(fileName)
             }
         }
     }
 
-    private void startDownload() {
-        String repo = repoInput.getText() != null ? repoInput.getText().toString().trim() : "";
-        String fileName = fileNameInput.getText() != null ? fileNameInput.getText().toString().trim() : "";
+    private var repoInput: TextInputEditText? = null
+    private var fileNameInput: TextInputEditText? = null
+    private var btnBrowseFiles: MaterialButton? = null
+    private var btnDownload: MaterialButton? = null
+    private var downloadsRecycler: RecyclerView? = null
+    private var emptyStateText: TextView? = null
+
+    private var downloader: HuggingFaceDownloader? = null
+    private var adapter: DownloadAdapter? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_model_download)
+
+        initializeViews()
+        setupRecyclerView()
+        setupListeners()
+
+        downloader = HuggingFaceDownloader(this)
+    }
+
+    private fun initializeViews() {
+        repoInput = findViewById<TextInputEditText>(R.id.model_repo_input)
+        fileNameInput = findViewById<TextInputEditText>(R.id.file_name_input)
+        btnBrowseFiles = findViewById<MaterialButton>(R.id.btn_browse_files)
+        btnDownload = findViewById<MaterialButton>(R.id.btn_download)
+        downloadsRecycler = findViewById<RecyclerView>(R.id.downloads_recycler)
+        emptyStateText = findViewById<TextView>(R.id.empty_state_text)
+    }
+
+    private fun setupRecyclerView() {
+        adapter = DownloadAdapter(this)
+        downloadsRecycler!!.setLayoutManager(LinearLayoutManager(this))
+        downloadsRecycler!!.setAdapter(adapter)
+
+        updateEmptyState()
+    }
+
+    private fun setupListeners() {
+        btnBrowseFiles!!.setOnClickListener { showModelBrowser() }
+        btnDownload!!.setOnClickListener { startDownload() }
+    }
+
+    private fun showModelBrowser() {
+        val intent = Intent(this, ModelBrowserActivity::class.java)
+        intent.putExtra("inlineDownload", false)
+        browserLauncher.launch(intent)
+    }
+
+    private fun startDownload() {
+        val repo = if (repoInput!!.getText() != null) repoInput!!.getText().toString()
+            .trim { it <= ' ' } else ""
+        val fileName = if (fileNameInput!!.getText() != null) fileNameInput!!.getText().toString()
+            .trim { it <= ' ' } else ""
 
         // Validate inputs
         if (TextUtils.isEmpty(repo)) {
-            Toast.makeText(this, "Please enter a HuggingFace repository", Toast.LENGTH_SHORT).show();
-            return;
+            Toast.makeText(this, "Please enter a HuggingFace repository", Toast.LENGTH_SHORT).show()
+            return
         }
 
         if (TextUtils.isEmpty(fileName)) {
-            Toast.makeText(this, "Please enter a file name", Toast.LENGTH_SHORT).show();
-            return;
+            Toast.makeText(this, "Please enter a file name", Toast.LENGTH_SHORT).show()
+            return
         }
 
         // Validate file extension
         if (!fileName.endsWith(".gguf") && !fileName.endsWith(".task")) {
-            Toast.makeText(this, "Only .gguf and .task files are supported", Toast.LENGTH_SHORT).show();
-            return;
+            Toast.makeText(this, "Only .gguf and .task files are supported", Toast.LENGTH_SHORT)
+                .show()
+            return
         }
 
         // Check if file already exists
-        if (downloader.fileExists(fileName)) {
-            new AlertDialog.Builder(this)
+        if (downloader!!.fileExists(fileName)) {
+            AlertDialog.Builder(this)
                 .setTitle("File Exists")
                 .setMessage("A file with this name already exists. Download anyway?")
-                .setPositiveButton("Yes", (dialog, which) -> performDownload(repo, fileName))
+                .setPositiveButton(
+                    "Yes",
+                    { dialog: DialogInterface?, which: Int ->
+                        performDownload(
+                            repo,
+                            fileName
+                        )
+                    })
                 .setNegativeButton("Cancel", null)
-                .show();
-            return;
+                .show()
+            return
         }
 
-        performDownload(repo, fileName);
+        performDownload(repo, fileName)
     }
 
-    private void performDownload(String repo, String fileName) {
+    private fun performDownload(repo: String?, fileName: String?) {
         // Create download item
-        DownloadItem downloadItem = new DownloadItem(fileName, repo, "");
+        val downloadItem = DownloadItem(fileName, repo, "")
 
         // Add to adapter
-        adapter.addDownload(downloadItem);
-        updateEmptyState();
+        adapter?.addDownload(downloadItem)
+        updateEmptyState()
 
         // Start download - using array to allow modification in inner class
-        final long[] downloadIdHolder = new long[1];
-        downloadIdHolder[0] = downloader.downloadModel(repo, fileName, new HuggingFaceDownloader.DownloadProgressListener() {
-            @Override
-            public void onProgress(DownloadItem item) {
-                runOnUiThread(() -> {
-                    int position = adapter.findDownloadPosition(downloadIdHolder[0]);
-                    if (position >= 0) {
-                        adapter.updateDownload(position, item);
+        val downloadIdHolder = LongArray(1)
+        downloadIdHolder[0] = downloader!!.downloadModel(
+            repo,
+            fileName,
+            object : HuggingFaceDownloader.DownloadProgressListener {
+                override fun onProgress(item: DownloadItem?) {
+                    runOnUiThread {
+                        if (item != null) {
+                            val position = adapter?.findDownloadPosition(downloadIdHolder[0]) ?: -1
+                            if (position >= 0) {
+                                adapter?.updateDownload(position, item)
+                            }
+                        }
                     }
-                });
-            }
+                }
 
-            @Override
-            public void onComplete(DownloadItem item, String filePath) {
-                runOnUiThread(() -> {
-                    Toast.makeText(ModelDownloadActivity.this, 
-                        "Download completed: " + item.fileName, Toast.LENGTH_LONG).show();
-                    
-                    // Update final state
-                    int position = adapter.findDownloadPosition(downloadIdHolder[0]);
-                    if (position >= 0) {
-                        adapter.updateDownload(position, item);
+                override fun onComplete(item: DownloadItem?, filePath: String?) {
+                    runOnUiThread {
+                        if (item != null) {
+                            Toast.makeText(
+                                this@ModelDownloadActivity,
+                                "Download completed: " + item.fileName, Toast.LENGTH_LONG
+                            ).show()
+                            // Update final state
+                            val position = adapter?.findDownloadPosition(downloadIdHolder[0]) ?: -1
+                            if (position >= 0) {
+                                adapter?.updateDownload(position, item)
+                            }
+                        }
                     }
+                }
 
-                    // Could refresh the downloaded models list here
-                    // Or save to ModelStorage
-                });
-            }
-
-            @Override
-            public void onError(DownloadItem item, String error) {
-                runOnUiThread(() -> {
-                    Toast.makeText(ModelDownloadActivity.this, 
-                        "Download failed: " + error, Toast.LENGTH_LONG).show();
-                    
-                    int position = adapter.findDownloadPosition(downloadIdHolder[0]);
-                    if (position >= 0) {
-                        item.status = "Failed: " + error;
-                        adapter.updateDownload(position, item);
+                override fun onError(item: DownloadItem?, error: String?) {
+                    runOnUiThread {
+                        Toast.makeText(
+                            this@ModelDownloadActivity,
+                            "Download failed: " + error, Toast.LENGTH_LONG
+                        ).show()
+                        if (item != null) {
+                            val position = adapter?.findDownloadPosition(downloadIdHolder[0]) ?: -1
+                            if (position >= 0) {
+                                item.status = "Failed: " + error
+                                adapter?.updateDownload(position, item)
+                            }
+                        }
                     }
-                });
-            }
-        });
+                }
+            })
 
-        downloadItem.downloadId = downloadIdHolder[0];
+        downloadItem.downloadId = downloadIdHolder[0]
 
-        Toast.makeText(this, "Download started for " + fileName, Toast.LENGTH_SHORT).show();
-        
+        Toast.makeText(this, "Download started for " + fileName, Toast.LENGTH_SHORT).show()
+
+
         // Clear inputs
-        repoInput.setText("");
-        fileNameInput.setText("");
+        repoInput!!.setText("")
+        fileNameInput!!.setText("")
     }
 
-    @Override
-    public void onCancelDownload(DownloadItem item) {
-        new AlertDialog.Builder(this)
+    override fun onCancelDownload(item: DownloadItem?) {
+        if (item == null) return
+        AlertDialog.Builder(this)
             .setTitle("Cancel Download")
             .setMessage("Are you sure you want to cancel downloading " + item.fileName + "?")
-            .setPositiveButton("Yes", (dialog, which) -> {
-                downloader.cancelDownload(item.downloadId);
-                int position = adapter.findDownloadPosition(item.downloadId);
-                if (position >= 0) {
-                    adapter.removeDownload(position);
-                    updateEmptyState();
-                }
-                Toast.makeText(this, "Download cancelled", Toast.LENGTH_SHORT).show();
-            })
+            .setPositiveButton(
+                "Yes",
+                { dialog: DialogInterface?, which: Int ->
+                    downloader!!.cancelDownload(item.downloadId)
+                    val position = adapter?.findDownloadPosition(item.downloadId) ?: -1
+                    if (position >= 0) {
+                        adapter?.removeDownload(position)
+                        updateEmptyState()
+                    }
+                    Toast.makeText(this, "Download cancelled", Toast.LENGTH_SHORT).show()
+                })
             .setNegativeButton("No", null)
-            .show();
+            .show()
     }
 
-    private void updateEmptyState() {
-        if (adapter.getItemCount() == 0) {
-            emptyStateText.setVisibility(View.VISIBLE);
-            downloadsRecycler.setVisibility(View.GONE);
+    private fun updateEmptyState() {
+        if (adapter?.getItemCount() == 0) {
+            emptyStateText!!.setVisibility(View.VISIBLE)
+            downloadsRecycler!!.setVisibility(View.GONE)
         } else {
-            emptyStateText.setVisibility(View.GONE);
-            downloadsRecycler.setVisibility(View.VISIBLE);
+            emptyStateText!!.setVisibility(View.GONE)
+            downloadsRecycler!!.setVisibility(View.VISIBLE)
         }
     }
 
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
+    override fun onDestroy() {
+        super.onDestroy()
         // Downloads will continue in background via DownloadManager
+    }
+
+    companion object {
     }
 }

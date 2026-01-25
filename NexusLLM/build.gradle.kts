@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.dynamic.feature)
+    alias(libs.plugins.kotlin.android)
 }
 android {
     namespace = "in.nishantapps.nexusllm"
@@ -24,11 +25,15 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
-        isCoreLibraryDesugaringEnabled = true
+        isCoreLibraryDesugaringEnabled = false
+    }
+    kotlinOptions {
+        jvmTarget = "11"
     }
 }
 
 dependencies {
+    implementation(libs.core.ktx)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(project(":app"))
     testImplementation(libs.junit)
@@ -61,7 +66,6 @@ dependencies {
     implementation(libs.navigation.fragment)
     implementation(libs.navigation.ui)
     implementation(libs.tasks.genai)
-    implementation(libs.picasso)
     implementation(libs.android.gif.drawable)
     implementation(libs.gson)
     implementation(libs.okhttp)
@@ -70,14 +74,14 @@ dependencies {
     implementation(libs.markwon.syntax.highlight)
     implementation(libs.markwon.html)
     implementation(libs.markwon.linkify)
-    implementation(libs.prism4j)
+    implementation(libs.prism4j) {
+        exclude(group = "org.jetbrains", module = "annotations-java5")
+    }
     annotationProcessor(libs.noties.prism4j.bundler)
     implementation(libs.play.app.update)
     implementation("com.google.android.material:material:1.13.0")
     implementation(libs.startup.runtime)
-    implementation(libs.tracing)
     implementation(libs.profileinstaller)
-    implementation(libs.concurrent.futures)
     implementation(libs.lifecycle.viewmodel)
     implementation(libs.lifecycle.livedata)
     implementation("com.google.android.gms:play-services-tflite-java:16.4.0")
@@ -86,4 +90,6 @@ dependencies {
     implementation("com.google.android.play:feature-delivery:2.1.0")
     implementation(libs.billing)
     implementation(libs.jsoup)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.coroutines.core)
 }

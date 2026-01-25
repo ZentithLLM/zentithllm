@@ -1,61 +1,55 @@
-package in.nishantapps.nexusllm.core;
+package `in`.nishantapps.nexusllm.core
 
-import in.nishantapps.nexusllm.engine.FakeEngine;
-import in.nishantapps.nexusllm.engine.LLMCallback;
-import in.nishantapps.nexusllm.engine.LLMEngine;
-import in.nishantapps.nexusllm.models.ModelSpec;
-import in.nishantapps.nexusllm.models.ChatMessage;
+import `in`.nishantapps.nexusllm.engine.FakeEngine
+import `in`.nishantapps.nexusllm.engine.LLMCallback
+import `in`.nishantapps.nexusllm.engine.LLMEngine
+import `in`.nishantapps.nexusllm.models.ChatMessage
+import `in`.nishantapps.nexusllm.models.ModelSpec
 
-public class EngineManager {
+class EngineManager {
+    private var engine: LLMEngine? = null
+    private val history = ChatHistory()
 
-    private LLMEngine engine;
-    private final ChatHistory history = new ChatHistory();
 
-
-    public void start(ModelSpec model) {
-        release();
-        engine = new FakeEngine();
-        engine.load(model);
+    fun start(model: ModelSpec?) {
+        release()
+        engine = FakeEngine()
+        engine?.load(model)
     }
 
-    public void generate(String userInput, LLMCallback callback) {
-        if (engine == null) return;
+    fun generate(userInput: String?, callback: LLMCallback) {
+        val currentEngine = engine ?: return
 
-        history.add(ChatMessage.Role.USER, userInput);
+        history.add(ChatMessage.Role.USER, userInput)
 
-        String prompt = PromptNormalizer.buildPrompt(history.getMessages());
+        val prompt = PromptNormalizer.buildPrompt(history.getMessages().filterNotNull().toMutableList())
 
-        engine.generate(prompt, new LLMCallback() {
-            StringBuilder assistantReply = new StringBuilder();
+        currentEngine.generate(prompt, object : LLMCallback {
+            var assistantReply: StringBuilder = StringBuilder()
 
-            @Override
-            public void onToken(String token) {
-                assistantReply.append(token);
-                callback.onToken(token);
+            override fun onToken(token: String?) {
+                assistantReply.append(token)
+                callback.onToken(token)
             }
 
-            @Override
-            public void onComplete() {
-                history.add(ChatMessage.Role.ASSISTANT, assistantReply.toString());
-                callback.onComplete();
+            override fun onComplete() {
+                history.add(ChatMessage.Role.ASSISTANT, assistantReply.toString())
+                callback.onComplete()
             }
 
-            @Override
-            public void onError(Throwable t) {
-                callback.onError(t);
+            override fun onError(t: Throwable?) {
+                callback.onError(t)
             }
-        });
+        })
     }
 
 
-    public void stop() {
-        if (engine != null) engine.stop();
+    fun stop() {
+        engine?.stop()
     }
 
-    public void release() {
-        if (engine != null) {
-            engine.release();
-            engine = null;
-        }
+    fun release() {
+        engine?.release()
+        engine = null
     }
 }

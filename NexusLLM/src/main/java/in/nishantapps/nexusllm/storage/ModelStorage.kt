@@ -1,199 +1,209 @@
-package in.nishantapps.nexusllm.storage;
+package `in`.nishantapps.nexusllm.storage
 
-import android.content.Context;
-import java.io.File;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import android.content.Context
+import `in`.nishantapps.nexusllm.models.ModelSpec
+import `in`.nishantapps.nexusllm.utils.DownloadedModelsManager
+import java.io.File
 
-import in.nishantapps.nexusllm.models.ModelSpec;
-import in.nishantapps.nexusllm.utils.DownloadedModelsManager;
 
-public class ModelStorage {
-
+object ModelStorage {
     /**
      * Gets available models from downloaded_models.json and file system
      * Priority: downloaded_models.json > file system scan
      */
-    public static List<ModelSpec> getAvailableModels(Context context) {
-        List<ModelSpec> models = new ArrayList<>();
-        Set<String> addedModelIds = new HashSet<>();
-        
+    fun getAvailableModels(context: Context): MutableList<ModelSpec?> {
+        val models: MutableList<ModelSpec?> = ArrayList<ModelSpec?>()
+        val addedModelIds: MutableSet<String?> = HashSet<String?>()
+
+
         // First, load from downloaded_models.json (primary source)
-        DownloadedModelsManager manager = new DownloadedModelsManager(context);
-        List<DownloadedModelsManager.ModelInfo> downloadedModels = manager.getAllModels();
-        
-        for (DownloadedModelsManager.ModelInfo modelInfo : downloadedModels) {
+        val manager = DownloadedModelsManager(context)
+        val downloadedModels = manager.allModels
+
+        for (modelInfo in downloadedModels) {
             // Verify the file still exists
-            File file = new File(modelInfo.filePath);
-            if (file.exists() && file.isFile() && file.length() > 0) {
-                ModelSpec model = new ModelSpec();
-                model.modelId = modelInfo.modelId;
-                model.displayName = modelInfo.displayName;
-                model.format = modelInfo.format;
-                model.localPath = modelInfo.filePath;
-                models.add(model);
-                addedModelIds.add(modelInfo.modelId);
+            if (modelInfo.filePath == null) continue
+            val file = File(modelInfo.filePath!!)
+            if (file.exists() && file.isFile && file.length() > 0) {
+                val model = ModelSpec()
+                model.modelId = modelInfo.modelId
+                model.displayName = modelInfo.displayName
+                model.format = modelInfo.format
+                model.localPath = modelInfo.filePath
+                models.add(model)
+                addedModelIds.add(modelInfo.modelId)
             }
         }
-        
+
+
         // Try loading from cache
-        ModelListCache cache = new ModelListCache(context);
-        List<ModelSpec> cached = cache.loadFromCache();
+        val cache = ModelListCache(context)
+        val cached = cache.loadFromCache()
         if (cached != null && !cached.isEmpty()) {
             // Filter to only include models not already from JSON
-            for (ModelSpec cachedModel : cached) {
-                if (!addedModelIds.contains(cachedModel.modelId)) {
-                    models.add(cachedModel);
-                    addedModelIds.add(cachedModel.modelId);
+            for (cachedModel in cached) {
+                if (cachedModel != null && !addedModelIds.contains(cachedModel.modelId)) {
+                    models.add(cachedModel)
+                    addedModelIds.add(cachedModel.modelId)
                 }
             }
-            return models;
+            return models
         }
-        
+
+
         // Fallback: scan file system for any models not in JSON
         try {
             // Scan internal app storage "models" directory (flat files)
-            File modelsDir = new File(context.getFilesDir(), "models");
+            val modelsDir = File(context.getFilesDir(), "models")
             if (modelsDir.exists() && modelsDir.isDirectory()) {
-                File[] flatFiles = modelsDir.listFiles((dir, name) -> name.endsWith(".gguf") || name.endsWith(".task"));
+                val flatFiles = modelsDir.listFiles { dir: File?, name: String? ->
+                    name!!.endsWith(".gguf") || name.endsWith(".task")
+                }
                 if (flatFiles != null) {
-                    for (File f : flatFiles) {
+                    for (f in flatFiles) {
                         // Skip the downloaded_models.json file
-                        if (f.getName().equals("downloaded_models.json")) {
-                            continue;
+                        if (f.getName() == "downloaded_models.json") {
+                            continue
                         }
-                        
+
+
                         // Only include files that exist and have content (size > 0)
-                        if (!f.exists() || !f.isFile() || f.length() == 0) {
-                            continue;
+                        if (!f.exists() || !f.isFile() || f.length() == 0L) {
+                            continue
                         }
-                        
+
+
                         // Only add if not already in our list
                         if (addedModelIds.contains(f.getName())) {
-                            continue;
+                            continue
                         }
-                        
-                        ModelSpec model = new ModelSpec();
-                        model.modelId = f.getName();
-                        String base = f.getName();
+
+                        val model = ModelSpec()
+                        model.modelId = f.getName()
+                        val base = f.getName()
                         if (base.endsWith(".gguf")) {
-                            model.displayName = base.replace(".gguf", "") + " (GGUF)";
-                            model.format = "gguf";
+                            model.modelName = base.replace(".gguf", "") + " (GGUF)"
+                            model.format = "gguf"
                         } else if (base.endsWith(".task")) {
-                            model.displayName = base.replace(".task", "") + " (MediaPipe)";
-                            model.format = "task";
+                            model.modelName = base.replace(".task", "") + " (MediaPipe)"
+                            model.format = "task"
                         } else {
-                            model.displayName = base;
-                            model.format = "unknown";
+                            model.modelName = base
+                            model.format = "unknown"
                         }
-                        model.localPath = f.getAbsolutePath();
-                        models.add(model);
-                        addedModelIds.add(f.getName());
+                        model.localPath = f.getAbsolutePath()
+                        models.add(model)
+                        addedModelIds.add(f.getName())
                     }
                 }
             }
 
             // Legacy folder structure: scan "llms/{model}/..."
-            File llmsDir = new File(context.getFilesDir(), "llms");
+            val llmsDir = File(context.getFilesDir(), "llms")
             if (llmsDir.exists() && llmsDir.isDirectory()) {
-                File[] modelDirs = llmsDir.listFiles(File::isDirectory);
+                val modelDirs = llmsDir.listFiles { obj: File? -> obj!!.isDirectory() }
                 if (modelDirs != null) {
-                    for (File modelDir : modelDirs) {
+                    for (modelDir in modelDirs) {
                         // Look for .task and .gguf files
-                        File[] taskFiles = modelDir.listFiles((dir, name) -> name.endsWith(".task"));
-                        File[] ggufFiles = modelDir.listFiles((dir, name) -> name.endsWith(".gguf"));
-                        
+                        val taskFiles =
+                            modelDir.listFiles { dir: File?, name: String? ->
+                                name!!.endsWith(".task")
+                            }
+                        val ggufFiles =
+                            modelDir.listFiles { dir: File?, name: String? ->
+                                name!!.endsWith(".gguf")
+                            }
+
                         if (taskFiles != null) {
-                            for (File taskFile : taskFiles) {
+                            for (taskFile in taskFiles) {
                                 // Only include files that exist and have content (size > 0)
-                                if (!taskFile.exists() || !taskFile.isFile() || taskFile.length() == 0) {
-                                    continue;
+                                if (!taskFile.exists() || !taskFile.isFile() || taskFile.length() == 0L) {
+                                    continue
                                 }
-                                
-                                String modelId = modelDir.getName() + "/" + taskFile.getName();
+
+                                val modelId = modelDir.getName() + "/" + taskFile.getName()
                                 if (addedModelIds.contains(modelId)) {
-                                    continue;
+                                    continue
                                 }
-                                
-                                ModelSpec model = new ModelSpec();
-                                model.modelId = modelId;
-                                model.displayName = modelDir.getName() + " (MediaPipe)";
-                                model.format = "task";
-                                model.localPath = taskFile.getAbsolutePath();
-                                models.add(model);
-                                addedModelIds.add(modelId);
+
+                                val model = ModelSpec()
+                                model.modelId = modelId
+                                model.modelName = modelDir.getName() + " (MediaPipe)"
+                                model.format = "task"
+                                model.localPath = taskFile.getAbsolutePath()
+                                models.add(model)
+                                addedModelIds.add(modelId)
                             }
                         }
-                        
+
                         if (ggufFiles != null) {
-                            for (File ggufFile : ggufFiles) {
+                            for (ggufFile in ggufFiles) {
                                 // Only include files that exist and have content (size > 0)
-                                if (!ggufFile.exists() || !ggufFile.isFile() || ggufFile.length() == 0) {
-                                    continue;
+                                if (!ggufFile.exists() || !ggufFile.isFile() || ggufFile.length() == 0L) {
+                                    continue
                                 }
-                                
-                                String modelId = modelDir.getName() + "/" + ggufFile.getName();
+
+                                val modelId = modelDir.getName() + "/" + ggufFile.getName()
                                 if (addedModelIds.contains(modelId)) {
-                                    continue;
+                                    continue
                                 }
-                                
-                                ModelSpec model = new ModelSpec();
-                                model.modelId = modelId;
-                                model.displayName = modelDir.getName() + " (GGUF)";
-                                model.format = "gguf";
-                                model.localPath = ggufFile.getAbsolutePath();
-                                models.add(model);
-                                addedModelIds.add(modelId);
+
+                                val model = ModelSpec()
+                                model.modelId = modelId
+                                model.modelName = modelDir.getName() + " (GGUF)"
+                                model.format = "gguf"
+                                model.localPath = ggufFile.getAbsolutePath()
+                                models.add(model)
+                                addedModelIds.add(modelId)
                             }
                         }
                     }
                 }
             }
-        } catch (Exception e) {
-            e.printStackTrace();
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
-        
+
+
         // Save to cache after successful scan
         if (!models.isEmpty()) {
-            cache.saveToCache(models);
+            cache.saveToCache(models)
         }
-        
-        return models;
+
+        return models
     }
-    
+
     /**
      * Get only downloaded models from downloaded_models.json
      * This returns models that were explicitly downloaded via HuggingFaceDownloader
      */
-    public static List<ModelSpec> getDownloadedModels(Context context) {
-        List<ModelSpec> models = new ArrayList<>();
-        
-        DownloadedModelsManager manager = new DownloadedModelsManager(context);
-        List<DownloadedModelsManager.ModelInfo> downloadedModels = manager.getAllModels();
-        
-        for (DownloadedModelsManager.ModelInfo modelInfo : downloadedModels) {
+    fun getDownloadedModels(context: Context): MutableList<ModelSpec?> {
+        val models: MutableList<ModelSpec?> = ArrayList<ModelSpec?>()
+
+        val manager = DownloadedModelsManager(context)
+        val downloadedModels = manager.allModels
+
+        for (modelInfo in downloadedModels) {
             // Verify the file still exists
-            File file = new File(modelInfo.filePath);
-            if (file.exists() && file.isFile() && file.length() > 0) {
-                ModelSpec model = new ModelSpec();
-                model.modelId = modelInfo.modelId;
-                model.displayName = modelInfo.displayName;
-                model.format = modelInfo.format;
-                model.localPath = modelInfo.filePath;
-                models.add(model);
+            if (modelInfo.filePath == null) continue
+            val file = File(modelInfo.filePath!!)
+            if (file.exists() && file.isFile && file.length() > 0) {
+                val model = ModelSpec()
+                model.modelId = modelInfo.modelId
+                model.modelName = modelInfo.displayName
+                model.format = modelInfo.format
+                model.localPath = modelInfo.filePath
+                models.add(model)
             }
         }
-        
-        return models;
+
+        return models
     }
-    
-    /**
-     * Legacy method for backward compatibility
-     */
-    public static List<ModelSpec> getAvailableModels() {
-        // Return empty list - caller should use getAvailableModels(Context) instead
-        return new ArrayList<>();
-    }
+
+    val availableModels: MutableList<ModelSpec?>
+        /**
+         * Legacy method for backward compatibility
+         */
+        get() =// Return empty list - caller should use getAvailableModels(Context) instead
+            ArrayList<ModelSpec?>()
 }

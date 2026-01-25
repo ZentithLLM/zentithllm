@@ -1,58 +1,63 @@
-package in.nishantapps.nexusllm.models;
+package `in`.nishantapps.nexusllm.models
 
-import java.util.List;
+import java.util.Locale
 
-public class HuggingFaceModel {
-    public String id;               // e.g., "TheBloke/Mistral-7B-Instruct-v0.2-GGUF"
-    public String modelId;          // same as id
-    public String author;           // e.g., "TheBloke"
-    public String name;             // e.g., "Mistral-7B-Instruct-v0.2-GGUF"
-    public int downloads;
-    public int likes;
-    public List<String> tags;
-    public String lastModified;
-    public boolean gated;
-    public List<FileInfo> siblings;  // Files in the repo
+class HuggingFaceModel {
+    var id: String? = null // e.g., "TheBloke/Mistral-7B-Instruct-v0.2-GGUF"
+    var modelId: String? = null // same as id
+    var author: String? = null // e.g., "TheBloke"
+    var name: String? = null // e.g., "Mistral-7B-Instruct-v0.2-GGUF"
+    var downloads: Int = 0
+    var likes: Int = 0
+    var tags: MutableList<String?>? = null
+    var lastModified: String? = null
+    var gated: Boolean = false
+    var siblings: MutableList<FileInfo>? = null // Files in the repo
 
-    public static class FileInfo {
-        public String rfilename;     // relative filename
-        public long size;            // size in bytes
+    class FileInfo {
+        var rfilename: String? = null // relative filename
+        var size: Long = 0 // size in bytes
 
-        public String getFormattedSize() {
-            if (size < 1024) return size + " B";
-            if (size < 1024 * 1024) return String.format("%.1f KB", size / 1024.0);
-            if (size < 1024 * 1024 * 1024) return String.format("%.1f MB", size / (1024.0 * 1024.0));
-            return String.format("%.2f GB", size / (1024.0 * 1024.0 * 1024.0));
-        }
+        val formattedSize: String
+            get() {
+                if (size < 1024) return size.toString() + " B"
+                if (size < 1024 * 1024) return String.format("%.1f KB", size / 1024.0)
+                if (size < 1024 * 1024 * 1024) return String.format(
+                    "%.1f MB",
+                    size / (1024.0 * 1024.0)
+                )
+                return String.format("%.2f GB", size / (1024.0 * 1024.0 * 1024.0))
+            }
 
-        public boolean isGguf() {
-            return rfilename != null && rfilename.toLowerCase().endsWith(".gguf");
-        }
+        val isGguf: Boolean
+            get() = rfilename != null && rfilename!!.lowercase(Locale.getDefault())
+                .endsWith(".gguf")
 
-        public boolean isTask() {
-            return rfilename != null && rfilename.toLowerCase().endsWith(".task");
-        }
+        val isTask: Boolean
+            get() = rfilename != null && rfilename!!.lowercase(Locale.getDefault())
+                .endsWith(".task")
     }
 
-    public String getFullName() {
-        return id != null ? id : (author + "/" + name);
-    }
+    val fullName: String
+        get() = (if (id != null) id else (author + "/" + name))!!
 
-    public int getGgufFileCount() {
-        if (siblings == null) return 0;
-        int count = 0;
-        for (FileInfo file : siblings) {
-            if (file.isGguf()) count++;
+    val ggufFileCount: Int
+        get() {
+            if (siblings == null) return 0
+            var count = 0
+            for (file in siblings) {
+                if (file.isGguf) count++
+            }
+            return count
         }
-        return count;
-    }
 
-    public int getTaskFileCount() {
-        if (siblings == null) return 0;
-        int count = 0;
-        for (FileInfo file : siblings) {
-            if (file.isTask()) count++;
+    val taskFileCount: Int
+        get() {
+            if (siblings == null) return 0
+            var count = 0
+            for (file in siblings) {
+                if (file.isTask) count++
+            }
+            return count
         }
-        return count;
-    }
 }

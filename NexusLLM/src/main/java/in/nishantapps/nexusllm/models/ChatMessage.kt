@@ -1,43 +1,14 @@
-package in.nishantapps.nexusllm.models;
+package `in`.nishantapps.nexusllm.models
 
-public class ChatMessage {
-
-    public enum Role {
+class ChatMessage // Primary constructor
+// Convenience constructor: uses current time
+@JvmOverloads constructor(
+    val role: Role?, // Accessors for adapter and other code
+    var text: String?, val timestamp: Long = System.currentTimeMillis()
+) {
+    enum class Role {
         SYSTEM,
         USER,
         ASSISTANT
-    }
-
-    public final Role role;
-    private String content;
-    public final long timestamp;
-
-    // Primary constructor
-    public ChatMessage(Role role, String content, long timestamp) {
-        this.role = role;
-        this.content = content;
-        this.timestamp = timestamp;
-    }
-
-    // Convenience constructor: uses current time
-    public ChatMessage(Role role, String content) {
-        this(role, content, System.currentTimeMillis());
-    }
-
-    // Accessors for adapter and other code
-    public String getText() {
-        return content;
-    }
-
-    public void setText(String text) {
-        this.content = text;
-    }
-
-    public long getTimestamp() {
-        return timestamp;
-    }
-
-    public Role getRole() {
-        return role;
     }
 }

@@ -1,15 +1,13 @@
-package in.nishantapps.nexusllm.utils;
+package `in`.nishantapps.nexusllm.utils
 
-import android.content.Context;
-import com.google.android.play.core.splitinstall.SplitInstallManager;
-import com.google.android.play.core.splitinstall.SplitInstallManagerFactory;
+import android.content.Context
+import com.google.android.play.core.splitinstall.SplitInstallManagerFactory
 
-public class DynamicFeatureUtil {
+object DynamicFeatureUtil {
+    fun isFeatureInstalled(context: Context, moduleName: String?): Boolean {
+        val manager =
+            SplitInstallManagerFactory.create(context)
 
-    public static boolean isFeatureInstalled(Context context, String moduleName) {
-        SplitInstallManager manager =
-                SplitInstallManagerFactory.create(context);
-
-        return manager.getInstalledModules().contains(moduleName);
+        return manager.getInstalledModules().contains(moduleName)
     }
 }

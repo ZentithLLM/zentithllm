@@ -140,7 +140,7 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
-        isCoreLibraryDesugaringEnabled = true
+        isCoreLibraryDesugaringEnabled = false
     }
 
     lint {
@@ -187,4 +187,7 @@ dependencies {
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
     implementation("com.google.android.play:feature-delivery:2.1.0")
+    implementation("com.google.guava:guava:32.1.3-android")
+    implementation(libs.tracing)
+    implementation(libs.j2objc.annotations)
 }

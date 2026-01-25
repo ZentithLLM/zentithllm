@@ -2,6 +2,7 @@ package in.nishantapps.zentithllmai;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -29,6 +30,8 @@ public class MainActivity extends AppCompatActivity {
                     // Display loading progress
                     long totalBytes = state.totalBytesToDownload();
                     long progress = state.bytesDownloaded();
+
+                    Log.i("MainActivity", "Downloading: " + progress + "/" + totalBytes);
                     // Update progress bar here
                     break;
                 case SplitInstallSessionStatus.INSTALLED:
@@ -53,6 +56,8 @@ public class MainActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+
+        loadNexusLLMModule();
     }
 
     @Override

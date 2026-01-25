@@ -1,53 +1,48 @@
-package in.nishantapps.nexusllm.engine;
+package `in`.nishantapps.nexusllm.engine
 
-import android.os.Handler;
-import android.os.Looper;
+import android.os.Handler
+import android.os.Looper
+import `in`.nishantapps.nexusllm.models.ModelSpec
 
-import in.nishantapps.nexusllm.models.ModelSpec;
+class FakeEngine : LLMEngine {
+    private val handler = Handler(Looper.getMainLooper())
+    private var stopped = false
 
-public class FakeEngine implements LLMEngine {
-
-    private final Handler handler = new Handler(Looper.getMainLooper());
-    private boolean stopped = false;
-
-    @Override
-    public void load(ModelSpec model) {
+    override fun load(model: ModelSpec?) {
         // Nothing to load
     }
 
-    @Override
-    public void generate(String prompt, LLMCallback callback) {
-        stopped = false;
+    override fun generate(prompt: String?, callback: LLMCallback?) {
+        if (callback == null) return
+        stopped = false
 
-        String fakeResponse =
-                "This is a fake response. " +
-                        "It simulates token streaming. " +
-                        "Your architecture is working.";
+        val fakeResponse =
+            "This is a fake response. " +
+                    "It simulates token streaming. " +
+                    "Your architecture is working."
 
-        String[] tokens = fakeResponse.split(" ");
+        val tokens: Array<String?> =
+            fakeResponse.split(" ".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
 
-        streamTokens(tokens, 0, callback);
+        streamTokens(tokens, 0, callback)
     }
 
-    private void streamTokens(String[] tokens, int index, LLMCallback cb) {
-        if (stopped || index >= tokens.length) {
-            cb.onComplete();
-            return;
+    private fun streamTokens(tokens: Array<String?>, index: Int, cb: LLMCallback) {
+        if (stopped || index >= tokens.size) {
+            cb.onComplete()
+            return
         }
 
-        cb.onToken(tokens[index] + " ");
+        cb.onToken(tokens[index] + " ")
 
-        handler.postDelayed(() ->
-                streamTokens(tokens, index + 1, cb), 120);
+        handler.postDelayed({ streamTokens(tokens, index + 1, cb) }, 120)
     }
 
-    @Override
-    public void stop() {
-        stopped = true;
+    override fun stop() {
+        stopped = true
     }
 
-    @Override
-    public void release() {
-        stopped = true;
+    override fun release() {
+        stopped = true
     }
 }

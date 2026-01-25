@@ -1,173 +1,193 @@
-package in.nishantapps.nexusllm.utils;
+package `in`.nishantapps.nexusllm.utils
 
-import android.content.Context;
-import android.util.Log;
-
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.reflect.TypeToken;
-
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
-import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.IOException;
-import java.lang.reflect.Type;
-import java.util.ArrayList;
-import java.util.List;
+import android.content.Context
+import android.util.Log
+import com.google.gson.Gson
+import com.google.gson.GsonBuilder
+import com.google.gson.reflect.TypeToken
+import java.io.BufferedReader
+import java.io.BufferedWriter
+import java.io.File
+import java.io.FileReader
+import java.io.FileWriter
+import java.io.IOException
 
 /**
  * Manager for storing and retrieving downloaded model information in downloaded_models.json
  */
-public class DownloadedModelsManager {
-    private static final String TAG = "DownloadedModelsManager";
-    private static final String MODELS_FILE = "downloaded_models.json";
-    
-    private Context context;
-    private Gson gson;
-    
-    public static class ModelInfo {
-        public String modelId;          // filename (e.g., "model.gguf")
-        public String repo;             // HuggingFace repo (e.g., "TheBloke/Llama-2-7B-GGUF")
-        public String filePath;         // absolute file path
-        public long fileSize;           // file size in bytes
-        public String format;           // "gguf" or "task"
-        public String displayName;      // human-readable name
-        public long downloadTime;       // timestamp when downloaded
-        public String quantization;     // quantization format (e.g., "Q4_K_M")
-        
-        public ModelInfo() {}
-        
-        public ModelInfo(String modelId, String repo, String filePath, long fileSize, 
-                        String format, String displayName, String quantization) {
-            this.modelId = modelId;
-            this.repo = repo;
-            this.filePath = filePath;
-            this.fileSize = fileSize;
-            this.format = format;
-            this.displayName = displayName;
-            this.downloadTime = System.currentTimeMillis();
-            this.quantization = quantization;
+class DownloadedModelsManager(context: Context) {
+    private val context: Context
+    private val gson: Gson
+
+    class ModelInfo {
+        var modelId: String? = null // filename (e.g., "model.gguf")
+        var repo: String? = null // HuggingFace repo (e.g., "TheBloke/Llama-2-7B-GGUF")
+        var filePath: String? = null // absolute file path
+        var fileSize: Long = 0 // file size in bytes
+        var format: String? = null // "gguf" or "task"
+        var displayName: String? = null // human-readable name
+        var downloadTime: Long = 0 // timestamp when downloaded
+        var quantization: String? = null // quantization format (e.g., "Q4_K_M")
+
+        constructor()
+
+        constructor(
+            modelId: String, repo: String, filePath: String?, fileSize: Long,
+            format: String?, displayName: String?, quantization: String?
+        ) {
+            this.modelId = modelId
+            this.repo = repo
+            this.filePath = filePath
+            this.fileSize = fileSize
+            this.format = format
+            this.displayName = displayName
+            this.downloadTime = System.currentTimeMillis()
+            this.quantization = quantization
         }
     }
-    
-    public DownloadedModelsManager(Context context) {
-        this.context = context.getApplicationContext();
-        this.gson = new GsonBuilder().setPrettyPrinting().create();
+
+    init {
+        this.context = context.getApplicationContext()
+        this.gson = GsonBuilder().setPrettyPrinting().create()
     }
-    
-    /**
-     * Get the file object for downloaded_models.json
-     */
-    private File getModelsFile() {
-        File modelsDir = new File(context.getFilesDir(), "models");
-        if (!modelsDir.exists()) {
-            modelsDir.mkdirs();
+
+    private val modelsFile: File
+        /**
+         * Get the file object for downloaded_models.json
+         */
+        get() {
+            val modelsDir = File(context.getFilesDir(), "models")
+            if (!modelsDir.exists()) {
+                modelsDir.mkdirs()
+            }
+            return File(modelsDir, MODELS_FILE)
         }
-        return new File(modelsDir, MODELS_FILE);
-    }
-    
-    /**
-     * Load all downloaded models from the JSON file
-     */
-    public List<ModelInfo> getAllModels() {
-        File file = getModelsFile();
-        if (!file.exists()) {
-            Log.d(TAG, "downloaded_models.json does not exist yet");
-            return new ArrayList<>();
+
+    val allModels: MutableList<ModelInfo>
+        /**
+         * Load all downloaded models from the JSON file
+         */
+        get() {
+            val file = this.modelsFile
+            if (!file.exists()) {
+                Log.d(
+                    TAG,
+                    "downloaded_models.json does not exist yet"
+                )
+                return ArrayList<ModelInfo>()
+            }
+
+            try {
+                BufferedReader(FileReader(file)).use { reader ->
+                    val listType = object :
+                        TypeToken<MutableList<ModelInfo>>() {}.type
+                    val models =
+                        gson.fromJson<MutableList<ModelInfo>?>(
+                            reader,
+                            listType
+                        )
+                    return models ?: ArrayList<ModelInfo>()
+                }
+            } catch (e: IOException) {
+                Log.e(
+                    TAG,
+                    "Error reading downloaded_models.json",
+                    e
+                )
+                return ArrayList<ModelInfo>()
+            }
         }
-        
-        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
-            Type listType = new TypeToken<List<ModelInfo>>(){}.getType();
-            List<ModelInfo> models = gson.fromJson(reader, listType);
-            return models != null ? models : new ArrayList<>();
-        } catch (IOException e) {
-            Log.e(TAG, "Error reading downloaded_models.json", e);
-            return new ArrayList<>();
-        }
-    }
-    
+
     /**
      * Save all downloaded models to the JSON file
      */
-    private void saveAllModels(List<ModelInfo> models) {
-        File file = getModelsFile();
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(file))) {
-            String json = gson.toJson(models);
-            writer.write(json);
-            Log.d(TAG, "Saved " + models.size() + " models to downloaded_models.json");
-        } catch (IOException e) {
-            Log.e(TAG, "Error writing to downloaded_models.json", e);
+    private fun saveAllModels(models: MutableList<ModelInfo>) {
+        val file = this.modelsFile
+        try {
+            BufferedWriter(FileWriter(file)).use { writer ->
+                val json = gson.toJson(models)
+                writer.write(json)
+                Log.d(TAG, "Saved " + models.size + " models to downloaded_models.json")
+            }
+        } catch (e: IOException) {
+            Log.e(TAG, "Error writing to downloaded_models.json", e)
         }
     }
-    
+
     /**
      * Add or update a downloaded model in the JSON file
      */
-    public void addOrUpdateModel(ModelInfo modelInfo) {
-        List<ModelInfo> models = getAllModels();
-        
+    fun addOrUpdateModel(modelInfo: ModelInfo) {
+        val models =
+            this.allModels
+
+
         // Check if model already exists (by modelId and repo)
-        boolean found = false;
-        for (int i = 0; i < models.size(); i++) {
-            ModelInfo existing = models.get(i);
-            if (existing.modelId.equals(modelInfo.modelId) && 
-                existing.repo.equals(modelInfo.repo)) {
+        var found = false
+        for (i in models.indices) {
+            val existing = models.get(i)
+            if (existing.modelId == modelInfo.modelId &&
+                existing.repo == modelInfo.repo
+            ) {
                 // Update existing model
-                models.set(i, modelInfo);
-                found = true;
-                Log.d(TAG, "Updated model: " + modelInfo.modelId);
-                break;
+                models.set(i, modelInfo)
+                found = true
+                Log.d(TAG, "Updated model: " + modelInfo.modelId)
+                break
             }
         }
-        
+
         if (!found) {
-            models.add(modelInfo);
-            Log.d(TAG, "Added new model: " + modelInfo.modelId);
+            models.add(modelInfo)
+            Log.d(TAG, "Added new model: " + modelInfo.modelId)
         }
-        
-        saveAllModels(models);
+
+        saveAllModels(models)
     }
-    
+
     /**
      * Remove a model from the JSON file
      */
-    public void removeModel(String modelId, String repo) {
-        List<ModelInfo> models = getAllModels();
-        models.removeIf(model -> 
-            model.modelId.equals(modelId) && model.repo.equals(repo)
-        );
-        saveAllModels(models);
-        Log.d(TAG, "Removed model: " + modelId);
+    fun removeModel(modelId: String?, repo: String?) {
+        val models =
+            this.allModels
+        models.removeIf { model: ModelInfo? -> model!!.modelId == modelId && model.repo == repo }
+        saveAllModels(models)
+        Log.d(TAG, "Removed model: " + modelId)
     }
-    
+
     /**
      * Check if a model exists in the JSON file
      */
-    public boolean modelExists(String modelId, String repo) {
-        List<ModelInfo> models = getAllModels();
-        return models.stream().anyMatch(model ->
-            model.modelId.equals(modelId) && model.repo.equals(repo)
-        );
+    fun modelExists(modelId: String?, repo: String?): Boolean {
+        val models =
+            this.allModels
+        return models.stream()
+            .anyMatch { model: ModelInfo? -> model!!.modelId == modelId && model.repo == repo }
     }
-    
+
     /**
      * Get a specific model by modelId and repo
      */
-    public ModelInfo getModel(String modelId, String repo) {
-        List<ModelInfo> models = getAllModels();
+    fun getModel(modelId: String?, repo: String?): ModelInfo? {
+        val models =
+            this.allModels
         return models.stream()
-            .filter(model -> model.modelId.equals(modelId) && model.repo.equals(repo))
+            .filter { model: ModelInfo? -> model!!.modelId == modelId && model.repo == repo }
             .findFirst()
-            .orElse(null);
+            .orElse(null)
     }
-    
+
     /**
      * Clear all models from the JSON file
      */
-    public void clearAllModels() {
-        saveAllModels(new ArrayList<>());
-        Log.d(TAG, "Cleared all models from downloaded_models.json");
+    fun clearAllModels() {
+        saveAllModels(ArrayList<ModelInfo>())
+        Log.d(TAG, "Cleared all models from downloaded_models.json")
+    }
+
+    companion object {
+        private const val TAG = "DownloadedModelsManager"
+        private const val MODELS_FILE = "downloaded_models.json"
     }
 }

@@ -1,10 +1,10 @@
-package in.nishantapps.nexusllm.engine;
+package `in`.nishantapps.nexusllm.engine
 
-import in.nishantapps.nexusllm.models.ModelSpec;
+import `in`.nishantapps.nexusllm.models.ModelSpec
 
-public interface LLMEngine {
-    void load(ModelSpec model);
-    void generate(String prompt, LLMCallback callback);
-    void stop();
-    void release();
+interface LLMEngine {
+    fun load(model: ModelSpec?)
+    fun generate(prompt: String?, callback: LLMCallback?)
+    fun stop()
+    fun release()
 }
