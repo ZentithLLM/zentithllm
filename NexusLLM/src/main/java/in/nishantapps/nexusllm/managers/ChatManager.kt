@@ -240,8 +240,8 @@ class ChatManager(private val context: Context) {
     /**
      * Loads chat history and returns chat items
      */
-    fun loadChatHistory(): MutableList<ChatItem?> {
-        val chatItems: MutableList<ChatItem?> = ArrayList<ChatItem?>()
+    fun loadChatHistory(): MutableList<ChatItem> {
+        val chatItems: MutableList<ChatItem> = ArrayList<ChatItem>()
 
         try {
             val savedChats = this.savedChats

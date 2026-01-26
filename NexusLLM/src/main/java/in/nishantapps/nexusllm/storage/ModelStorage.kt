@@ -27,7 +27,7 @@ object ModelStorage {
             if (file.exists() && file.isFile && file.length() > 0) {
                 val model = ModelSpec()
                 model.modelId = modelInfo.modelId
-                model.displayName = modelInfo.displayName
+                model.modelName = modelInfo.displayName
                 model.format = modelInfo.format
                 model.localPath = modelInfo.filePath
                 models.add(model)

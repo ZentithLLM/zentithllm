@@ -161,11 +161,7 @@ android {
         mlModelBinding = false
     }
 
-    dexOptions {
-        preDexLibraries = true
-        maxProcessCount = 8
-        javaMaxHeapSize = "4g"
-    }
+// dexOptions block removed as it is obsolete
     dynamicFeatures += setOf(":NexusLLM")
 }
 

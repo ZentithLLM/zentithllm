@@ -112,10 +112,6 @@ class ChatActivity : AppCompatActivity() {
             )
         })
     }
-
-    // ==================== LLM CORE LOGIC ====================
-    // Inside ChatActivity.java -> sendPrompt method
-    // Updated LLM CORE LOGIC in ChatActivity.kt
     private fun sendPrompt(modelId: String, modelLocalPath: String?, modelFileName: String) {
         val prompt = userPrompt?.text?.toString()?.trim() ?: ""
         if (prompt.isEmpty()) return
@@ -123,31 +119,44 @@ class ChatActivity : AppCompatActivity() {
         addMessageToChat("user", prompt)
         userPrompt?.setText("")
         val botMessagePosition = addMessageToChat("bot", "...")
-
-        // The official way to use the library (as shown in usage.html)
-        // For Kotlin, use a Coroutine Scope to avoid blocking the Main Thread
+        var accumulatedResponse = ""
         lifecycleScope.launch(Dispatchers.IO) {
             try {
+                Log.d("ChatActivity", "AI starting to generate for prompt: $prompt")
                 val reply = LLMEdgeManager.generateText(
                     context = this@ChatActivity,
                     params = LLMEdgeManager.TextGenerationParams(
                         prompt = prompt,
-                        systemPrompt = "You are a helpful AI assistant.",
+                        systemPrompt = "You are a helpful, intelligent, and capable AI assistant. " +
+                                "Your goal is to provide accurate and detailed responses while maintaining a polite and professional behavior. " +
+                                "Ensure that your thoughts and reasoning are fully complete before concluding your response. " +
+                                "Do not leave sentences, explanations, or code blocks unfinished. " +
+                                "Always strive to be helpful and safe.",
                         modelId = modelId,
                         modelFilename = modelFileName,
                         modelPath = modelLocalPath,
-                        temperature = 0.5f,
-                        maxTokens = 1024, // Use a balanced predict count for 0.6B models
+                        temperature = 0.7f,
+                        maxTokens = 4096,
                         revision = "greedy",
-                        thinkingMode = ThinkingMode.DISABLED, // Disabled for direct answers
-                        reasoningBudget = 0
-                    )
-                )
+                        thinkingMode = ThinkingMode.DEFAULT,
+                        reasoningBudget = 128
+                    ),
+                    onProgress = { newToken ->
+                        accumulatedResponse += newToken
+                        lifecycleScope.launch(Dispatchers.Main) {
+                            updateBotMessage(botMessagePosition, accumulatedResponse)
+                        }
+                    }
 
+                )
+                Log.d("ChatActivity", "AI Response received: $reply")
                 withContext(Dispatchers.Main) {
-                    updateBotMessage(botMessagePosition, reply)
+                    Log.i("ChatActivity", "Response Generation finished");
                 }
+
             } catch (e: Exception) {
+                Log.e("ChatActivity", "Error during generation", e)
+
                 withContext(Dispatchers.Main) {
                     updateBotMessage(botMessagePosition, "Error: ${e.message}")
                 }
