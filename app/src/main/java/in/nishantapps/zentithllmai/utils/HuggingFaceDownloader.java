@@ -99,6 +99,7 @@ public class HuggingFaceDownloader {
                 // Manual redirect handling for some cases
                 String loc = conn.getHeaderField("Location");
                 if (loc != null) {
+                    SecurityUtils.validateRedirectUrl(loc);
                     conn.disconnect();
                     url = new URL(loc);
                     conn = (HttpURLConnection) url.openConnection();
@@ -120,20 +121,10 @@ public class HuggingFaceDownloader {
             // SECURITY: Prevent path traversal vulnerabilities (Sentinel fix)
             // Ensure that the resulting file path is within the models directory
             File finalFile = new File(modelsDir, fileName);
-            String canonicalModelsDir = modelsDir.getCanonicalPath();
-            // Ensure directory path ends with separator for correct prefix check
-            if (!canonicalModelsDir.endsWith(File.separator)) {
-                canonicalModelsDir += File.separator;
-            }
-
-            if (!finalFile.getCanonicalPath().startsWith(canonicalModelsDir)) {
-                throw new SecurityException("Path traversal attempt detected: " + fileName);
-            }
+            SecurityUtils.validateFileDestination(finalFile, modelsDir);
 
             tmpFile = new File(modelsDir, fileName + ".part");
-            if (!tmpFile.getCanonicalPath().startsWith(canonicalModelsDir)) {
-                 throw new SecurityException("Path traversal attempt detected in temp file: " + fileName);
-            }
+            SecurityUtils.validateFileDestination(tmpFile, modelsDir);
 
             if (tmpFile.exists()) tmpFile.delete();
 
