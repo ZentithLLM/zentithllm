@@ -53,6 +53,7 @@ import in.nishantapps.zentithllmai.models.ModelSpec;
 import in.nishantapps.zentithllmai.storage.ModelListCache;
 import in.nishantapps.zentithllmai.storage.ModelStorage;
 import in.nishantapps.zentithllmai.utils.DownloadedModelsManager;
+import in.nishantapps.zentithllmai.utils.SecurityUtils;
 
 public class DownloadedModelsActivity extends AppCompatActivity {
 
@@ -200,9 +201,19 @@ public class DownloadedModelsActivity extends AppCompatActivity {
                     }
                 }
 
+                // SECURITY: Sanitize filename to prevent path traversal
+                fileName = SecurityUtils.sanitizeFilename(fileName);
+
                 File destDir = new File(getFilesDir(), "models");
                 if (!destDir.exists()) destDir.mkdirs();
                 File destFile = new File(destDir, fileName);
+
+                // SECURITY: Validate destination is within models directory
+                try {
+                    SecurityUtils.validateFileDestination(destDir, destFile);
+                } catch (java.io.IOException e) {
+                    throw new SecurityException("Failed to validate file path: " + e.getMessage());
+                }
 
                 try (InputStream in = getContentResolver().openInputStream(uri);
                      OutputStream out = new FileOutputStream(destFile)) {
