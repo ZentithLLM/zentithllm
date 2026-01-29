@@ -1,0 +1,4 @@
+## 2026-01-29 - Critical Path Traversal in Model Import
+**Vulnerability:** The model import feature in `DownloadedModelsActivity` took a filename directly from a ContentResolver query and used it to create a file in the app's internal storage without validation. This allowed malicious apps to overwrite arbitrary files by providing a filename like `../../databases/secret.db`.
+**Learning:** Even "internal" features like importing from a URI must treat metadata (like filenames) as untrusted user input. The `OpenableColumns.DISPLAY_NAME` from a content provider is not guaranteed to be safe.
+**Prevention:** Always sanitize filenames using a strict allowlist or replacement strategy and validate the final canonical path of any file operation to ensure it stays within the intended directory. Added `SecurityUtils` to centralize this logic.
