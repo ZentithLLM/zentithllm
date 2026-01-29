@@ -36,7 +36,8 @@
         android:usesCleartextTraffic="false">
         <activity
             android:name="in.nishantapps.nexusllm.activities.ChatActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name="in.nishantapps.nexusllm.activities.ModelBrowserActivity"
             android:exported="false"

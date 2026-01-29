@@ -35,7 +35,6 @@ public class MainActivity extends AppCompatActivity {
                     // Update progress bar here
                     break;
                 case SplitInstallSessionStatus.INSTALLED:
-                    Toast.makeText(this, "Module Installed", Toast.LENGTH_SHORT).show();
                     launchChatActivity();
                     break;
                 case SplitInstallSessionStatus.FAILED:

@@ -108,6 +108,11 @@ android {
                         "/META-INF/ASL2.0",
                         "/META-INF/*.kotlin_module"
                     )
+                    pickFirsts += listOf(
+                        "META-INF/androidx.datastore_datastore-preferences.version",
+                        "META-INF/androidx.datastore_datastore.version",
+                        "META-INF/{AL2.0,LGPL2.1}"
+                    )
                 }
                 jniLibs {
                     useLegacyPackaging = false
@@ -172,9 +177,11 @@ dependencies {
     implementation(libs.material)
     implementation(libs.activity)
     implementation(libs.constraintlayout)
-    implementation(libs.firebase.config)
+    implementation(platform(libs.firebase.bom))
+    implementation("com.google.firebase:firebase-config")
     implementation(libs.cardview)
-    implementation(libs.firebase.messaging)
+    implementation("com.google.firebase:firebase-messaging")
+    implementation("com.google.firebase:firebase-perf")
     implementation(libs.recyclerview)
     implementation(libs.play.services.tflite.java)
     implementation(libs.navigation.fragment)

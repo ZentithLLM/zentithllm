@@ -15,6 +15,12 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            packaging {
+                resources {
+                    excludes += "META-INF/androidx.datastore_datastore-preferences.version"
+                    excludes += "META-INF/androidx.datastore_datastore.version"
+                }
+            }
         }
     }
     compileOptions {

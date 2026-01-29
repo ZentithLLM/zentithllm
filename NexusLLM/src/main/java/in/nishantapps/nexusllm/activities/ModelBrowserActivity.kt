@@ -43,7 +43,7 @@ import kotlin.math.log10
 import kotlin.math.min
 import kotlin.math.pow
 
-abstract class ModelBrowserActivity : AppCompatActivity(), HFModelAdapter.OnModelSelectListener {
+class ModelBrowserActivity : AppCompatActivity(), HFModelAdapter.OnModelSelectListener {
     private var searchInput: TextInputEditText? = null
     private var modelsRecycler: RecyclerView? = null
     private var loadingProgress: ProgressBar? = null

@@ -33,10 +33,7 @@ import `in`.nishantapps.nexusllm.adapters.ChatHistoryAdapter
 import `in`.nishantapps.nexusllm.managers.ChatManager
 import `in`.nishantapps.nexusllm.models.ChatItem
 import `in`.nishantapps.nexusllm.models.ChatMessage
-import `in`.nishantapps.nexusllm.utils.LLMBridge
-import io.aatricks.llmedge.LLMEdgeManager
-import io.aatricks.llmedge.LLMEdgeManager.TextGenerationParams
-import io.aatricks.llmedge.SmolLM.ThinkingMode
+import io.aatricks.llmedge.SmolLM
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -49,8 +46,6 @@ class ChatActivity : AppCompatActivity() {
     private val llmExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var activeGeneration: Future<*>? = null
-
-    // ==================== UI COMPONENTS ====================
     private var userPrompt: TextInputEditText? = null
     private var messageSendCardView: CardView? = null
     private var modelChooseCardView: CardView? = null
@@ -58,6 +53,10 @@ class ChatActivity : AppCompatActivity() {
     private var chatsRecyclerView: RecyclerView? = null
     private var chatRecycleView: RecyclerView? = null
     private var chatAdapter: ChatAdapter? = null
+    private val smol = SmolLM(useVulkan = true)
+    private var isModelLoaded = false
+
+    private var llama_model_name: TextView?=null
     private var chatHistoryAdapter: ChatHistoryAdapter? = null
     private val chatItems: MutableList<ChatItem> = ArrayList<ChatItem>()
     private var chatManager: ChatManager? = null
@@ -90,7 +89,7 @@ class ChatActivity : AppCompatActivity() {
             findViewById<View>(R.id.main)!!,
             OnApplyWindowInsetsListener { v: View?, insets: WindowInsetsCompat? ->
                 val systemBars = insets!!.getInsets(
-                    WindowInsetsCompat.Type.systemBars()
+                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
                 )
                 v!!.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
                 insets
@@ -105,55 +104,75 @@ class ChatActivity : AppCompatActivity() {
         val modelId = intent.getStringExtra("model_id")
         val modelLocalPath = intent.getStringExtra("model_local_path")
         val modelFileName = if (modelLocalPath != null) File(modelLocalPath).getName() else null
+        val modelName = intent.getStringExtra("model_name") ?: "Unknown Model"
+
+        if (modelLocalPath != null) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                try {
+                    val params = SmolLM.InferenceParams(
+                        contextSize = 16384L,
+                        storeChats = false,
+                        thinkingMode = SmolLM.ThinkingMode.DEFAULT,
+                        reasoningBudget = 1024
+                    )
+                    smol.load(modelLocalPath, params)
+                    isModelLoaded = true
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(this@ChatActivity, "Model loaded", Toast.LENGTH_SHORT).show()
+                    }
+                } catch (e: Exception) {
+                    Log.e("ChatActivity", "Failed to load model", e)
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(this@ChatActivity, "Failed to load model: ${e.message}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
 
         messageSendCardView!!.setOnClickListener(View.OnClickListener { v: View? ->
-            sendPrompt(
-                modelId!!, modelLocalPath, modelFileName!!
-            )
+            sendPrompt()
         })
+        //trunacate the model name to 15 characters if model character is more than 15
+        if (modelName.length > 15) {
+            llama_model_name!!.setText(modelName.substring(0, 15) + "...")
+        }else{
+            llama_model_name!!.setText(modelName)
+        }
+
     }
-    private fun sendPrompt(modelId: String, modelLocalPath: String?, modelFileName: String) {
+    private fun sendPrompt() {
         val prompt = userPrompt?.text?.toString()?.trim() ?: ""
         if (prompt.isEmpty()) return
 
+        if (!isModelLoaded) {
+            Toast.makeText(this, "Model not loaded yet", Toast.LENGTH_SHORT).show()
+            return
+        }
+
         addMessageToChat("user", prompt)
         userPrompt?.setText("")
+
         val botMessagePosition = addMessageToChat("bot", "...")
         var accumulatedResponse = ""
+
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 Log.d("ChatActivity", "AI starting to generate for prompt: $prompt")
-                val reply = LLMEdgeManager.generateText(
-                    context = this@ChatActivity,
-                    params = LLMEdgeManager.TextGenerationParams(
-                        prompt = prompt,
-                        systemPrompt = "You are a helpful, intelligent, and capable AI assistant. " +
-                                "Your goal is to provide accurate and detailed responses while maintaining a polite and professional behavior. " +
-                                "Ensure that your thoughts and reasoning are fully complete before concluding your response. " +
-                                "Do not leave sentences, explanations, or code blocks unfinished. " +
-                                "Always strive to be helpful and safe.",
-                        modelId = modelId,
-                        modelFilename = modelFileName,
-                        modelPath = modelLocalPath,
-                        temperature = 0.7f,
-                        maxTokens = 4096,
-                        revision = "greedy",
-                        thinkingMode = ThinkingMode.DEFAULT,
-                        reasoningBudget = 128
-                    ),
-                    onProgress = { newToken ->
-                        accumulatedResponse += newToken
-                        lifecycleScope.launch(Dispatchers.Main) {
-                            updateBotMessage(botMessagePosition, accumulatedResponse)
-                        }
-                    }
 
-                )
-                Log.d("ChatActivity", "AI Response received: $reply")
-                withContext(Dispatchers.Main) {
-                    Log.i("ChatActivity", "Response Generation finished");
+                smol.addUserMessage(prompt)
+
+                smol.getResponseAsFlow(prompt).collect { newToken ->
+                    accumulatedResponse += newToken
+                    Log.d("LLMRESPONSE", accumulatedResponse) // Optional logging
+                    withContext(Dispatchers.Main) {
+                        updateBotMessage(botMessagePosition, accumulatedResponse)
+                    }
                 }
 
+                Log.d("ChatActivity", "AI Response received: $accumulatedResponse")
+                withContext(Dispatchers.Main) {
+                    Log.i("ChatActivity", "Response Generation finished")
+                }
             } catch (e: Exception) {
                 Log.e("ChatActivity", "Error during generation", e)
 
@@ -215,6 +234,8 @@ class ChatActivity : AppCompatActivity() {
         welcomeText = findViewById<TextView>(R.id.textView18)
         privacyText = findViewById<TextView>(R.id.textView21)
         inputContainer = findViewById<CardView>(R.id.cardView4)
+        llama_model_name = findViewById<TextView>(R.id.llama_model_name)
+
 
         userPrompt!!.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}

@@ -43,9 +43,6 @@ class ChatAdapter(context: Context?) : RecyclerView.Adapter<ChatAdapter.MessageV
             holder.messageText.setText(msg.text)
 
             // Hide thinking container for user
-            if (holder.thinkingContainer != null) {
-                holder.thinkingContainer!!.setVisibility(View.GONE)
-            }
         } else {
             // Assistant Message: Left Aligned, With Thinking Logic
             params.gravity = Gravity.START
@@ -68,16 +65,6 @@ class ChatAdapter(context: Context?) : RecyclerView.Adapter<ChatAdapter.MessageV
                 }
             }
 
-            if (thinkingContent != null && !thinkingContent.isEmpty()) {
-                if (holder.thinkingContainer != null) {
-                    holder.thinkingContainer!!.setVisibility(View.VISIBLE)
-                }
-                holder.thinkingText.setText(thinkingContent)
-            } else {
-                if (holder.thinkingContainer != null) {
-                    holder.thinkingContainer!!.setVisibility(View.GONE)
-                }
-            }
 
             if (mainContent.isEmpty() && (thinkingContent != null && !thinkingContent.isEmpty())) {
                 holder.messageText.setVisibility(View.GONE)
@@ -124,15 +111,12 @@ class ChatAdapter(context: Context?) : RecyclerView.Adapter<ChatAdapter.MessageV
 
     class MessageViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         var messageText: TextView
-        var thinkingText: TextView
         var timestampText: TextView
-        var thinkingContainer: View?
+
 
         init {
             messageText = itemView.findViewById<TextView>(R.id.messageText)
-            thinkingText = itemView.findViewById<TextView>(R.id.thinkingText)
             timestampText = itemView.findViewById<TextView>(R.id.messageTimestamp)
-            thinkingContainer = itemView.findViewById<View?>(R.id.thinkingContainer)
         }
     }
 }
