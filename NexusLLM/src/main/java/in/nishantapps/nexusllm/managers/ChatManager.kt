@@ -8,6 +8,7 @@ import android.util.Log
 import android.widget.TextView
 import `in`.nishantapps.nexusllm.models.ChatItem
 import `in`.nishantapps.nexusllm.models.Message
+import `in`.nishantapps.nexusllm.utils.SecurityUtils
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -116,7 +117,14 @@ class ChatManager(private val context: Context) {
             chatData.put("messages", messagesArray)
 
             // Save to file
-            val chatFile = File(chatDir, currentChatId + ".json")
+            val safeChatId = SecurityUtils.sanitizeFilename(currentChatId!!)
+            val chatFile = File(chatDir, safeChatId + ".json")
+
+            if (!SecurityUtils.validateFileDestination(chatFile, chatDir)) {
+                Log.e("ChatManager", "Invalid chat file path")
+                return
+            }
+
             val writer = FileWriter(chatFile)
             writer.write(chatData.toString(2)) // Pretty print with 2-space indent
             writer.close()
@@ -138,8 +146,15 @@ class ChatManager(private val context: Context) {
      */
     fun loadChatFromFile(chatId: String?) {
         try {
+            if (chatId == null) return
+            val safeChatId = SecurityUtils.sanitizeFilename(chatId)
             val chatDir = File(context.getFilesDir(), CHAT_STORAGE_DIR)
-            val chatFile = File(chatDir, chatId + ".json")
+            val chatFile = File(chatDir, safeChatId + ".json")
+
+            if (!SecurityUtils.validateFileDestination(chatFile, chatDir)) {
+                Log.e("ChatManager", "Invalid chat file path")
+                return
+            }
 
             if (!chatFile.exists()) {
                 return
@@ -296,8 +311,14 @@ class ChatManager(private val context: Context) {
      */
     fun deleteChatFile(chatId: String?) {
         try {
+            if (chatId == null) return
+            val safeChatId = SecurityUtils.sanitizeFilename(chatId)
             val chatDir = File(context.getFilesDir(), CHAT_STORAGE_DIR)
-            val chatFile = File(chatDir, chatId + ".json")
+            val chatFile = File(chatDir, safeChatId + ".json")
+
+            if (!SecurityUtils.validateFileDestination(chatFile, chatDir)) {
+                return
+            }
 
             if (chatFile.exists()) {
                 val deleted = chatFile.delete()

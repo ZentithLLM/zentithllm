@@ -14,6 +14,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.security.DigestInputStream
+import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -143,9 +145,14 @@ class HuggingFaceDownloader(context: Context) {
 
             `in` = conn.getInputStream()
             bin = BufferedInputStream(`in`)
+
+            // SHA-256 Calculation
+            val digest = MessageDigest.getInstance("SHA-256")
+            val digestStream = DigestInputStream(bin, digest)
+
             bout = BufferedOutputStream(FileOutputStream(tmpFile))
 
-            val buffer = ByteArray(8192)
+            val buffer = ByteArray(32 * 1024) // 32KB buffer for better performance
             var downloaded: Long = 0
             var lastNotify = System.currentTimeMillis()
 
@@ -153,7 +160,7 @@ class HuggingFaceDownloader(context: Context) {
                 if (task.cancelled.get()) {
                     throw InterruptedException("Cancelled")
                 }
-                val read = bin.read(buffer)
+                val read = digestStream.read(buffer)
                 if (read == -1) break
                 bout.write(buffer, 0, read)
                 downloaded += read.toLong()
@@ -190,12 +197,17 @@ class HuggingFaceDownloader(context: Context) {
                 )
             }
 
+            // Calculate Hash
+            val sha256Bytes = digest.digest()
+            val sha256Hex = sha256Bytes.joinToString("") { "%02x".format(it) }
+
             // Register
             registry.registerDownload(
                 repo,
                 fileName,
                 finalFile.getAbsolutePath(),
-                finalFile.length()
+                finalFile.length(),
+                sha256Hex
             )
 
 
@@ -213,7 +225,8 @@ class HuggingFaceDownloader(context: Context) {
                     finalFile.length(),
                     format,
                     displayName,
-                    extractQuantization(fileName)
+                    extractQuantization(fileName),
+                    sha256Hex
                 )
             modelManager.addOrUpdateModel(modelInfo)
 
