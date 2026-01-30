@@ -109,40 +109,16 @@ class ChatActivity : AppCompatActivity() {
         if (modelLocalPath != null) {
             lifecycleScope.launch(Dispatchers.IO) {
                 try {
-                    // Check available memory
-                    val actManager = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
-                    val memInfo = android.app.ActivityManager.MemoryInfo()
-                    actManager.getMemoryInfo(memInfo)
-                    val availMb = memInfo.availMem / (1024 * 1024)
-
-                    // Check model size heuristic
-                    val modelFile = File(modelLocalPath)
-                    val modelSizeMb = modelFile.length() / (1024 * 1024)
-
-                    if (availMb < modelSizeMb + 500) {
-                         withContext(Dispatchers.Main) {
-                             Toast.makeText(this@ChatActivity, "Warning: Low RAM for this model (${availMb}MB avail)", Toast.LENGTH_LONG).show()
-                         }
-                    }
-
-                    // Dynamic context size adjustment
-                    val contextSize = when {
-                        availMb > 8000 -> 16384L
-                        availMb > 4000 -> 8192L
-                        availMb > 2000 -> 4096L
-                        else -> 2048L
-                    }
-
                     val params = SmolLM.InferenceParams(
-                        contextSize = contextSize,
+                        contextSize = 16384L,
                         storeChats = false,
                         thinkingMode = SmolLM.ThinkingMode.DEFAULT,
-                        reasoningBudget = if (availMb > 4000) 1024 else 0
+                        reasoningBudget = 1024
                     )
                     smol.load(modelLocalPath, params)
                     isModelLoaded = true
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(this@ChatActivity, "Model loaded (ctx: $contextSize)", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@ChatActivity, "Model loaded", Toast.LENGTH_SHORT).show()
                     }
                 } catch (e: Exception) {
                     Log.e("ChatActivity", "Failed to load model", e)
