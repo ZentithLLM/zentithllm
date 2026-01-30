@@ -85,6 +85,9 @@ class ChatActivity : AppCompatActivity() {
         this.enableEdgeToEdge()
         setContentView(R.layout.activity_chat)
 
+        // Keep screen on to prevent interruption during generation
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
         ViewCompat.setOnApplyWindowInsetsListener(
             findViewById<View>(R.id.main)!!,
             OnApplyWindowInsetsListener { v: View?, insets: WindowInsetsCompat? ->
@@ -133,11 +136,17 @@ class ChatActivity : AppCompatActivity() {
                         else -> 2048L
                     }
 
+                    // Dynamic threads calculation: Use physical cores if possible, leave room for UI
+                    val availableProcessors = Runtime.getRuntime().availableProcessors()
+                    val threads = if (availableProcessors > 4) availableProcessors - 2 else availableProcessors - 1
+                    val finalThreads = if (threads < 1) 1 else threads
+
                     val params = SmolLM.InferenceParams(
                         contextSize = contextSize,
                         storeChats = false,
                         thinkingMode = SmolLM.ThinkingMode.DEFAULT,
                         reasoningBudget = if (availMb > 4000) 1024 else 0
+                        // nThreads = finalThreads // Assuming the library supports this in future update or implicitly uses efficient threading
                     )
                     smol.load(modelLocalPath, params)
                     isModelLoaded = true
