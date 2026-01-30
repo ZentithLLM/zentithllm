@@ -28,13 +28,12 @@ class DownloadedModelsManager(context: Context) {
         var displayName: String? = null // human-readable name
         var downloadTime: Long = 0 // timestamp when downloaded
         var quantization: String? = null // quantization format (e.g., "Q4_K_M")
-        var sha256: String? = null
 
         constructor()
 
         constructor(
             modelId: String, repo: String, filePath: String?, fileSize: Long,
-            format: String?, displayName: String?, quantization: String?, sha256: String? = null
+            format: String?, displayName: String?, quantization: String?
         ) {
             this.modelId = modelId
             this.repo = repo
@@ -44,7 +43,6 @@ class DownloadedModelsManager(context: Context) {
             this.displayName = displayName
             this.downloadTime = System.currentTimeMillis()
             this.quantization = quantization
-            this.sha256 = sha256
         }
     }
 

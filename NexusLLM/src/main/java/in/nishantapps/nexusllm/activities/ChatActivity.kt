@@ -142,7 +142,7 @@ class ChatActivity : AppCompatActivity() {
                     val finalThreads = if (threads < 1) 1 else threads
 
                     val params = SmolLM.InferenceParams(
-                        contextSize = contextSize,
+                        contextSize = 16384L,
                         storeChats = false,
                         thinkingMode = SmolLM.ThinkingMode.DEFAULT,
                         reasoningBudget = if (availMb > 4000) 1024 else 0
@@ -151,7 +151,7 @@ class ChatActivity : AppCompatActivity() {
                     smol.load(modelLocalPath, params)
                     isModelLoaded = true
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(this@ChatActivity, "Model loaded (ctx: $contextSize)", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@ChatActivity, "Model loaded", Toast.LENGTH_SHORT).show()
                     }
                 } catch (e: Exception) {
                     Log.e("ChatActivity", "Failed to load model", e)
