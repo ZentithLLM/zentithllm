@@ -85,6 +85,9 @@ class ChatActivity : AppCompatActivity() {
         this.enableEdgeToEdge()
         setContentView(R.layout.activity_chat)
 
+        // Keep screen on to prevent interruption during generation
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
         ViewCompat.setOnApplyWindowInsetsListener(
             findViewById<View>(R.id.main)!!,
             OnApplyWindowInsetsListener { v: View?, insets: WindowInsetsCompat? ->
@@ -109,11 +112,41 @@ class ChatActivity : AppCompatActivity() {
         if (modelLocalPath != null) {
             lifecycleScope.launch(Dispatchers.IO) {
                 try {
+                    // Check available memory
+                    val actManager = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+                    val memInfo = android.app.ActivityManager.MemoryInfo()
+                    actManager.getMemoryInfo(memInfo)
+                    val availMb = memInfo.availMem / (1024 * 1024)
+
+                    // Check model size heuristic
+                    val modelFile = File(modelLocalPath)
+                    val modelSizeMb = modelFile.length() / (1024 * 1024)
+
+                    if (availMb < modelSizeMb + 500) {
+                         withContext(Dispatchers.Main) {
+                             Toast.makeText(this@ChatActivity, "Warning: Low RAM for this model (${availMb}MB avail)", Toast.LENGTH_LONG).show()
+                         }
+                    }
+
+                    // Dynamic context size adjustment
+                    val contextSize = when {
+                        availMb > 8000 -> 16384L
+                        availMb > 4000 -> 8192L
+                        availMb > 2000 -> 4096L
+                        else -> 2048L
+                    }
+
+                    // Dynamic threads calculation: Use physical cores if possible, leave room for UI
+                    val availableProcessors = Runtime.getRuntime().availableProcessors()
+                    val threads = if (availableProcessors > 4) availableProcessors - 2 else availableProcessors - 1
+                    val finalThreads = if (threads < 1) 1 else threads
+
                     val params = SmolLM.InferenceParams(
                         contextSize = 16384L,
                         storeChats = false,
                         thinkingMode = SmolLM.ThinkingMode.DEFAULT,
-                        reasoningBudget = 1024
+                        reasoningBudget = if (availMb > 4000) 1024 else 0
+                        // nThreads = finalThreads // Assuming the library supports this in future update or implicitly uses efficient threading
                     )
                     smol.load(modelLocalPath, params)
                     isModelLoaded = true

@@ -93,6 +93,8 @@ class HuggingFaceDownloader(context: Context) {
             conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
             conn.setRequestProperty("Accept-Encoding", "identity")
             conn.setRequestProperty("Connection", "keep-alive")
+            conn.setConnectTimeout(30000) // 30s connection timeout
+            conn.setReadTimeout(30000)    // 30s read timeout
             conn.connect()
 
             val code = conn.getResponseCode()
@@ -145,7 +147,7 @@ class HuggingFaceDownloader(context: Context) {
             bin = BufferedInputStream(`in`)
             bout = BufferedOutputStream(FileOutputStream(tmpFile))
 
-            val buffer = ByteArray(8192)
+            val buffer = ByteArray(128 * 1024) // 128KB buffer for faster download speed
             var downloaded: Long = 0
             var lastNotify = System.currentTimeMillis()
 
