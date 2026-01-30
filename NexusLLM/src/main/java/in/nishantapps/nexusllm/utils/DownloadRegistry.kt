@@ -24,7 +24,6 @@ class DownloadRegistry(context: Context) {
         var downloadTime: Long // Timestamp of download
         var status: String? = "completed" // "completed", "failed", etc.
         var quantization: String? = null // e.g., "Q4_K_M"
-        var sha256: String? = null
 
         init {
             this.downloadTime = System.currentTimeMillis()
@@ -68,10 +67,10 @@ class DownloadRegistry(context: Context) {
     /**
      * Register a downloaded model
      */
-    fun registerDownload(repo: String?, fileName: String, filePath: String?, fileSize: Long, sha256: String? = null) {
+    fun registerDownload(repo: String?, fileName: String, filePath: String?, fileSize: Long) {
         val record = DownloadRecord(repo, fileName, filePath)
         record.fileSize = fileSize
-        record.sha256 = sha256
+
 
         // Extract quantization from filename
         record.quantization = extractQuantization(fileName)

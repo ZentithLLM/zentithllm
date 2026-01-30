@@ -41,7 +41,6 @@ import `in`.nishantapps.nexusllm.models.ModelSpec
 import `in`.nishantapps.nexusllm.storage.ModelListCache
 import `in`.nishantapps.nexusllm.storage.ModelStorage
 import `in`.nishantapps.nexusllm.utils.DownloadedModelsManager
-import `in`.nishantapps.nexusllm.utils.SecurityUtils
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -213,13 +212,7 @@ class DownloadedModelsActivity : AppCompatActivity() {
                 }
                 val destDir = File(getFilesDir(), "models")
                 if (!destDir.exists()) destDir.mkdirs()
-
-                val safeFileName = SecurityUtils.sanitizeFilename(fileName)
-                val destFile = File(destDir, safeFileName)
-
-                if (!SecurityUtils.validateFileDestination(destFile, destDir)) {
-                    throw SecurityException("Invalid file destination")
-                }
+                val destFile = File(destDir, fileName)
 
                 getContentResolver().openInputStream(uri).use { `in` ->
                     FileOutputStream(destFile).use { out ->
