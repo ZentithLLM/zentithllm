@@ -77,10 +77,8 @@ class FileSelectionAdapter(private val listener: OnFileSelectedListener?) :
 
     override fun onBindViewHolder(holder: FileViewHolder, position: Int) {
         val file = files.get(position)
-        // Provide downloaded set reference to holder
         holder.setDownloadedFiles(downloadedFiles)
         holder.bind(file, listener)
-        // Store holder reference for direct updates
         holderMap.put(file.name, holder)
     }
 
@@ -259,7 +257,7 @@ class FileSelectionAdapter(private val listener: OnFileSelectedListener?) :
                 val isDownloaded = downloadedFiles != null && downloadedFiles!!.contains(file.name)
                 downloadImage.setVisibility(View.VISIBLE)
                 if (isDownloaded) {
-                    downloadImage.setImageResource(android.R.drawable.checkbox_on_background)
+                    downloadImage.setImageResource(R.drawable.ic_check)
                     downloadImage.setColorFilter(
                         itemView.getContext().getColor(R.color.text_color),
                         PorterDuff.Mode.SRC_IN

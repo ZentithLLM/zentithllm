@@ -31,6 +31,7 @@ import `in`.nishantapps.nexusllm.R
 import `in`.nishantapps.nexusllm.adapters.ChatAdapter
 import `in`.nishantapps.nexusllm.adapters.ChatHistoryAdapter
 import `in`.nishantapps.nexusllm.managers.ChatManager
+import `in`.nishantapps.nexusllm.managers.ModelManager
 import `in`.nishantapps.nexusllm.models.ChatItem
 import `in`.nishantapps.nexusllm.models.ChatMessage
 import io.aatricks.llmedge.SmolLM
@@ -53,10 +54,12 @@ class ChatActivity : AppCompatActivity() {
     private var chatsRecyclerView: RecyclerView? = null
     private var chatRecycleView: RecyclerView? = null
     private var chatAdapter: ChatAdapter? = null
-    private val smol = SmolLM(useVulkan = true)
+    // Remove local smol instance
+    // private val smol = SmolLM(useVulkan = true)
     private var isModelLoaded = false
 
     private var llama_model_name: TextView?=null
+    private var aiChatTitle: TextView? = null
     private var chatHistoryAdapter: ChatHistoryAdapter? = null
     private val chatItems: MutableList<ChatItem> = ArrayList<ChatItem>()
     private var chatManager: ChatManager? = null
@@ -104,21 +107,67 @@ class ChatActivity : AppCompatActivity() {
         val modelId = intent.getStringExtra("model_id")
         val modelLocalPath = intent.getStringExtra("model_local_path")
         val modelFileName = if (modelLocalPath != null) File(modelLocalPath).getName() else null
-        val modelName = intent.getStringExtra("model_name") ?: "Unknown Model"
+        val modelName = intent.getStringExtra("model_name") ?: "Choose a model"
 
         if (modelLocalPath != null) {
             lifecycleScope.launch(Dispatchers.IO) {
                 try {
+                    // Check if already loaded
+                    if (ModelManager.isModelLoaded(modelLocalPath)) {
+                        isModelLoaded = true
+                        withContext(Dispatchers.Main) {
+                            Toast.makeText(this@ChatActivity, "Model already loaded", Toast.LENGTH_SHORT).show()
+                        }
+                        return@launch
+                    }
+
+                    // Check available memory
+                    val actManager = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+                    val memInfo = android.app.ActivityManager.MemoryInfo()
+                    actManager.getMemoryInfo(memInfo)
+                    val availMb = memInfo.availMem / (1024 * 1024)
+
+                    // Check model size heuristic
+                    val modelFile = File(modelLocalPath)
+                    val modelSizeMb = modelFile.length() / (1024 * 1024)
+
+                    if (availMb < modelSizeMb + 500) {
+                         withContext(Dispatchers.Main) {
+                             Toast.makeText(this@ChatActivity, "Warning: Low RAM for this model (${availMb}MB avail)", Toast.LENGTH_LONG).show()
+                         }
+                    }
+
+                    // Dynamic context size adjustment
+                    val contextSize = when {
+                        availMb > 8000 -> 16384L
+                        availMb > 4000 -> 8192L
+                        availMb > 2000 -> 4096L
+                        else -> 2048L
+                    }
+
+                    //claculate reasoning budget based on available memory
+                    val reasoningBudget = when {
+                        availMb > 8000 -> 2048
+                        availMb > 4000 -> 1024
+                        availMb > 2000 -> 512
+                        else -> 256
+                    }
+
                     val params = SmolLM.InferenceParams(
-                        contextSize = 16384L,
+                        contextSize = contextSize,
                         storeChats = false,
-                        thinkingMode = SmolLM.ThinkingMode.DEFAULT,
-                        reasoningBudget = 1024
+                        thinkingMode = if (intent.getBooleanExtra("thinking", false)) SmolLM.ThinkingMode.DEFAULT else SmolLM.ThinkingMode.DISABLED,
+                        reasoningBudget = if (intent.getBooleanExtra("thinking", false)) reasoningBudget else 0,
+                        temperature = intent.getFloatExtra("temperature", 0.7f)
                     )
-                    smol.load(modelLocalPath, params)
+                    Log.d("ChatActivity", "Loading model with params: $params")
+
+                    // Use ModelManager
+                    ModelManager.load(modelLocalPath, params)
+
                     isModelLoaded = true
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(this@ChatActivity, "Model loaded", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@ChatActivity, "Model loaded (ctx: $contextSize)", Toast.LENGTH_SHORT).show()
                     }
                 } catch (e: Exception) {
                     Log.e("ChatActivity", "Failed to load model", e)
@@ -149,23 +198,37 @@ class ChatActivity : AppCompatActivity() {
             return
         }
 
+        if (chatAdapter?.itemCount == 0) {
+            val title = if (prompt.length > 22) prompt.substring(0, 22) + "..." else prompt
+            aiChatTitle?.text = title
+        }
+
         addMessageToChat("user", prompt)
         userPrompt?.setText("")
 
         val botMessagePosition = addMessageToChat("bot", "...")
         var accumulatedResponse = ""
+        val generationStartTime = System.currentTimeMillis()
+        var thinkingFinishTime = 0L
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 Log.d("ChatActivity", "AI starting to generate for prompt: $prompt")
 
-                smol.addUserMessage(prompt)
+                ModelManager.smol.addUserMessage(prompt)
 
-                smol.getResponseAsFlow(prompt).collect { newToken ->
+                ModelManager.smol.getResponseAsFlow(prompt).collect { newToken ->
                     accumulatedResponse += newToken
                     Log.d("LLMRESPONSE", accumulatedResponse) // Optional logging
+
+                    if (thinkingFinishTime == 0L && accumulatedResponse.contains("</think>")) {
+                        thinkingFinishTime = System.currentTimeMillis()
+                    }
+
+                    val duration = if (thinkingFinishTime > 0L) thinkingFinishTime - generationStartTime else 0L
+
                     withContext(Dispatchers.Main) {
-                        updateBotMessage(botMessagePosition, accumulatedResponse)
+                        updateBotMessage(botMessagePosition, accumulatedResponse, duration)
                     }
                 }
 
@@ -212,10 +275,13 @@ class ChatActivity : AppCompatActivity() {
         return position
     }
 
-    private fun updateBotMessage(position: Int, newMessage: String?) {
+    private fun updateBotMessage(position: Int, newMessage: String?, duration: Long = 0) {
         val message = chatAdapter?.getMessage(position)
         if (message != null) {
             message.text = newMessage
+            if (duration > 0) {
+                message.thinkingDuration = duration
+            }
             chatAdapter!!.updateMessage(position, message)
         }
     }
@@ -235,6 +301,7 @@ class ChatActivity : AppCompatActivity() {
         privacyText = findViewById<TextView>(R.id.textView21)
         inputContainer = findViewById<CardView>(R.id.cardView4)
         llama_model_name = findViewById<TextView>(R.id.llama_model_name)
+        aiChatTitle = findViewById<TextView>(R.id.ai_chat_title)
 
 
         userPrompt!!.addTextChangedListener(object : TextWatcher {
@@ -302,7 +369,6 @@ class ChatActivity : AppCompatActivity() {
             }
         }
     }
-
     companion object {
         // ==================== LLM & THREADING ====================
         private const val GENERATION_TIMEOUT_MS = 90000L // 90 seconds for slower devices

@@ -503,23 +503,18 @@ class ModelBrowserActivity : AppCompatActivity(), HFModelAdapter.OnModelSelectLi
         val cachedFiles: MutableList<HFFileInfo>? = fileInfoCache!!.get(model.id)
 
         if (cachedFiles != null && !cachedFiles.isEmpty()) {
-            // Use cached file info
-            if (cachedFiles.size == 1) {
-                returnSelectedModel(model, cachedFiles[0].filename)
-            } else {
-                val bottomSheet: FileSelectionBottomSheet =
-                    FileSelectionBottomSheet.newInstanceWithInfo(
-                        cachedFiles,
-                        model.id,
-                        FileSelectionBottomSheet.OnFileSelectedCallback { fileName: String? ->
-                            returnSelectedModel(
-                                model,
-                                fileName
-                            )
-                        }
-                    )
-                bottomSheet.show(getSupportFragmentManager(), "file_selection")
-            }
+            val bottomSheet: FileSelectionBottomSheet =
+                FileSelectionBottomSheet.newInstanceWithInfo(
+                    cachedFiles,
+                    model.id,
+                    FileSelectionBottomSheet.OnFileSelectedCallback { fileName: String? ->
+                        returnSelectedModel(
+                            model,
+                            fileName
+                        )
+                    }
+                )
+            bottomSheet.show(getSupportFragmentManager(), "file_selection")
             return
         }
 

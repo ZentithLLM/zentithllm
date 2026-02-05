@@ -33,6 +33,7 @@ firebaseConfig = "23.0.1"
 firebaseBom = "33.7.0"
 cardview = "1.0.0"
 okhttp = "4.12.0"
+okio = "3.9.1"
 picasso = "2.71828"
 playServicesTfliteSupport = "16.4.0"
 prism4j = "2.0.0"
@@ -87,6 +88,7 @@ firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.r
 cardview = { group = "androidx.cardview", name = "cardview", version.ref = "cardview" }
 noties-prism4j-bundler = { module = "io.noties:prism4j-bundler", version.ref = "prism4jBundler" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
+okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 picasso = { module = "com.squareup.picasso:picasso", version.ref = "picasso" }
 play-app-update = { module = "com.google.android.play:app-update", version.ref = "appUpdate" }
 prism4j = { module = "io.noties:prism4j", version.ref = "prism4j" }

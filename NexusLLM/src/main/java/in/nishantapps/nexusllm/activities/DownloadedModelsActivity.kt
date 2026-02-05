@@ -45,6 +45,13 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.concurrent.Executors
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import `in`.nishantapps.nexusllm.managers.ModelManager
+import io.aatricks.llmedge.SmolLM
 
 class DownloadedModelsActivity : AppCompatActivity() {
     private var splitInstallManager: SplitInstallManager? = null
@@ -107,20 +114,35 @@ class DownloadedModelsActivity : AppCompatActivity() {
         adapter = DownloadedModelsAdapter(
             models,
             { model: ModelSpec? ->
-                this.handleModelClick(
-                    model!!
-                )
+                if (model != null) handleLoadUnload(model)
             },
-            { model: ModelSpec? -> this.handleModelLongClick(model!!) })
+            { model: ModelSpec? ->
+                if (model != null) handleChatClick(model)
+            },
+            { model: ModelSpec? -> this.handleModelLongClick(model!!) },
+            { model: ModelSpec? -> this.handleModelSettingsClick(model!!) })
         recyclerView.setAdapter(adapter)
 
         initializeFabMenu()
+
+        // Observe model state
+        lifecycleScope.launch {
+            ModelManager.currentModelPath.collectLatest { path ->
+                adapter?.updateActiveModel(path)
+            }
+        }
+
+        lifecycleScope.launch {
+             ModelManager.isLoaded.collectLatest { loaded ->
+                 adapter?.notifyDataSetChanged()
+             }
+        }
     }
 
     // ----------------------------------------------------
     // Dynamic Feature handling
     // ----------------------------------------------------
-    private fun handleModelClick(model: ModelSpec) {
+    private fun handleChatClick(model: ModelSpec) {
         val intent = Intent(this@DownloadedModelsActivity, ChatActivity::class.java)
         intent.putExtra(
             "model_name",
@@ -128,22 +150,150 @@ class DownloadedModelsActivity : AppCompatActivity() {
         )
         intent.putExtra("model_id", model.modelId)
         intent.putExtra("model_local_path", model.localPath)
+
+        // Pass the settings to ChatActivity
+        val prefs = getSharedPreferences("model_settings_" + model.modelId!!.hashCode(), MODE_PRIVATE)
+        intent.putExtra("temperature", prefs.getFloat("temperature", 0.7f))
+        intent.putExtra("thinking", prefs.getBoolean("thinking", false))
+
         startActivity(intent)
     }
 
+    private fun handleLoadUnload(model: ModelSpec) {
+        if (model.localPath == null) return
+
+        if (ModelManager.isModelLoaded(model.localPath)) {
+            // Unload
+            ModelManager.unload()
+            Toast.makeText(this, "Model unloaded", Toast.LENGTH_SHORT).show()
+        } else {
+            // Load
+            val modelLocalPath = model.localPath!!
+            Toast.makeText(this, "Loading model...", Toast.LENGTH_SHORT).show()
+
+            lifecycleScope.launch(Dispatchers.IO) {
+                 try {
+                    // Check available memory and setup params (Logic copied/adapted from ChatActivity)
+                    val actManager = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+                    val memInfo = android.app.ActivityManager.MemoryInfo()
+                    actManager.getMemoryInfo(memInfo)
+                    val availMb = memInfo.availMem / (1024 * 1024)
+
+                    val contextSize = when {
+                        availMb > 8000 -> 16384L
+                        availMb > 4000 -> 8192L
+                        availMb > 2000 -> 4096L
+                        else -> 2048L
+                    }
+
+                    // Get settings
+                    val prefs = getSharedPreferences("model_settings_" + model.modelId!!.hashCode(), MODE_PRIVATE)
+                    val temp = prefs.getFloat("temperature", 0.7f)
+                    val thinking = prefs.getBoolean("thinking", false)
+
+                    val reasoningBudget = when {
+                        availMb > 8000 -> 2048
+                        availMb > 4000 -> 1024
+                        availMb > 2000 -> 512
+                        else -> 256
+                    }
+
+                    val params = SmolLM.InferenceParams(
+                        contextSize = contextSize,
+                        storeChats = false,
+                        thinkingMode = if (thinking) SmolLM.ThinkingMode.DEFAULT else SmolLM.ThinkingMode.DISABLED,
+                        reasoningBudget = if (thinking) reasoningBudget else 0,
+                        temperature = temp
+                    )
+
+                    ModelManager.load(modelLocalPath, params)
+
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(this@DownloadedModelsActivity, "Model loaded", Toast.LENGTH_SHORT).show()
+                        handleChatClick(model)
+                    }
+                 } catch (e: Exception) {
+                     Log.e("ModelLoad", "Failed", e)
+                     withContext(Dispatchers.Main) {
+                         Toast.makeText(this@DownloadedModelsActivity, "Failed to load: ${e.message}", Toast.LENGTH_LONG).show()
+                     }
+                 }
+            }
+        }
+    }
+
+    private fun handleModelSettingsClick(model: ModelSpec) {
+        val prefs = getSharedPreferences("model_settings_" + model.modelId!!.hashCode(), MODE_PRIVATE)
+        val currentTemp = prefs.getFloat("temperature", 0.7f)
+        val currentThinking = prefs.getBoolean("thinking", false)
+        val dialogView = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(64, 20, 64, 0)
+        }
+        val tempLabel = com.google.android.material.textview.MaterialTextView(this).apply {
+            text = String.format("Temperature: %.2f", currentTemp)
+        }
+        dialogView.addView(tempLabel)
+
+        val seekBar = android.widget.SeekBar(this).apply {
+            max = 200
+            progress = (currentTemp * 100).toInt()
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = 16 }
+        }
+
+        seekBar.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                tempLabel.text = String.format("Temperature: %.2f", progress / 100f)
+            }
+            override fun onStartTrackingTouch(s: android.widget.SeekBar?) {}
+            override fun onStopTrackingTouch(s: android.widget.SeekBar?) {}
+        })
+        dialogView.addView(seekBar)
+
+        val thinkingSwitch = com.google.android.material.materialswitch.MaterialSwitch(this).apply {
+            text = "Enable Thinking"
+            isChecked = currentThinking
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = 32 }
+        }
+        dialogView.addView(thinkingSwitch)
+
+        // Using MaterialAlertDialogBuilder
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle("Model Settings")
+            .setView(dialogView)
+            .setPositiveButton("Save") { _, _ ->
+                prefs.edit()
+                    .putFloat("temperature", seekBar.progress / 100f)
+                    .putBoolean("thinking", thinkingSwitch.isChecked)
+                    .apply()
+                Toast.makeText(this, "Settings saved", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
     private fun handleModelLongClick(model: ModelSpec) {
-        AlertDialog.Builder(this)
+        val options = arrayOf("Export Model", "Delete Model") // Added delete for example
+
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("Model Options")
-            .setItems(
-                arrayOf<String>("Export Model")
-            ) { dialog: DialogInterface?, which: Int ->
-                if (which == 0) {
-                    modelToExport = model
-                    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
-                    intent.addCategory(Intent.CATEGORY_OPENABLE)
-                    intent.setType("application/octet-stream")
-                    intent.putExtra(Intent.EXTRA_TITLE, File(model.localPath!!).getName())
-                    exportLauncher!!.launch(intent)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> {
+                        modelToExport = model
+                        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "application/octet-stream"
+                            putExtra(Intent.EXTRA_TITLE, File(model.localPath!!).name)
+                        }
+                        exportLauncher!!.launch(intent)
+                    }
+                    1 -> { /* Handle Delete */ }
                 }
             }
             .show()
@@ -331,13 +481,18 @@ class DownloadedModelsActivity : AppCompatActivity() {
         adapter = DownloadedModelsAdapter(
             models,
             { model: ModelSpec? ->
-                this.handleModelClick(
-                    model!!
-                )
+                if (model != null) handleLoadUnload(model)
             },
-            { model: ModelSpec? -> this.handleModelLongClick(model!!) })
+            { model: ModelSpec? ->
+                if (model != null) handleChatClick(model)
+            },
+            { model: ModelSpec? -> this.handleModelLongClick(model!!) },
+            { model: ModelSpec? -> this.handleModelSettingsClick(model!!) })
         val recyclerView = findViewById<RecyclerView>(R.id.downloaded_models_recycler)
         recyclerView.setAdapter(adapter)
+
+        // Update active model on new adapter
+        adapter?.updateActiveModel(ModelManager.currentModelPath.value)
     }
 
     companion object {

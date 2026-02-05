@@ -73,6 +73,7 @@ dependencies {
     implementation(libs.android.gif.drawable)
     implementation(libs.gson)
     implementation(libs.okhttp)
+    implementation(libs.okio)
     implementation(libs.core)
     implementation(libs.markwon.ext.tables)
     implementation(libs.markwon.syntax.highlight)

@@ -182,6 +182,9 @@ dependencies {
     implementation(libs.cardview)
     implementation("com.google.firebase:firebase-messaging")
     implementation("com.google.firebase:firebase-perf")
+    implementation(libs.firebase.firestore) {
+        exclude(group = "com.google.protobuf", module = "protobuf-javalite")
+    }
     implementation(libs.recyclerview)
     implementation(libs.play.services.tflite.java)
     implementation(libs.navigation.fragment)
@@ -193,4 +196,5 @@ dependencies {
     implementation("com.google.guava:guava:32.1.3-android")
     implementation(libs.tracing)
     implementation(libs.j2objc.annotations)
+    implementation(libs.okio)
 }

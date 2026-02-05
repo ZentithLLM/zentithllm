@@ -1,15 +1,18 @@
 package `in`.nishantapps.nexusllm.fragments
 
+import android.Manifest
 import android.app.ActivityManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -29,6 +32,19 @@ class FileSelectionBottomSheet : BottomSheetDialogFragment(), OnFileSelectedList
     private var repoId: String? = null
     private var downloadProgressReceiver: BroadcastReceiver? = null
     private var downloadIds: MutableMap<String?, Long?>? = null
+    private var pendingDownloadFileName: String? = null
+
+    private val requestPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted: Boolean ->
+        if (isGranted) {
+            pendingDownloadFileName?.let { startDownload(it) }
+        } else {
+            Toast.makeText(requireContext(), "Notification permission is recommended for downloads", Toast.LENGTH_SHORT).show()
+            pendingDownloadFileName?.let { startDownload(it) }
+        }
+        pendingDownloadFileName = null
+    }
 
     fun interface OnFileSelectedCallback {
         fun onFileSelected(fileName: String?)
@@ -230,6 +246,21 @@ class FileSelectionBottomSheet : BottomSheetDialogFragment(), OnFileSelectedList
     }
 
     override fun onDownloadRequested(fileName: String?) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(
+                    requireContext(),
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                pendingDownloadFileName = fileName
+                requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                return
+            }
+        }
+        startDownload(fileName)
+    }
+
+    private fun startDownload(fileName: String?) {
         if (repoId == null) {
             Toast.makeText(requireContext(), "Download not available", Toast.LENGTH_SHORT).show()
             return

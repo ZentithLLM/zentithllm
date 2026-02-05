@@ -1,12 +1,16 @@
 package `in`.nishantapps.nexusllm.adapters
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.cardview.widget.CardView
 import androidx.recyclerview.widget.RecyclerView
 import `in`.nishantapps.nexusllm.R
 import `in`.nishantapps.nexusllm.models.ChatMessage
@@ -42,7 +46,8 @@ class ChatAdapter(context: Context?) : RecyclerView.Adapter<ChatAdapter.MessageV
             holder.messageText.setVisibility(View.VISIBLE)
             holder.messageText.setText(msg.text)
 
-            // Hide thinking container for user
+            holder.thinkingBox.visibility = View.GONE
+            holder.stopThinkingAnimation()
         } else {
             // Assistant Message: Left Aligned, With Thinking Logic
             params.gravity = Gravity.START
@@ -52,21 +57,56 @@ class ChatAdapter(context: Context?) : RecyclerView.Adapter<ChatAdapter.MessageV
             var thinkingContent: String? = null
             var mainContent = fullText ?: ""
 
-            if (fullText != null && fullText.startsWith("<think>")) {
-                val endIndex = fullText.indexOf("</think>")
-                if (endIndex != -1) {
-                    // Thinking block is complete
-                    thinkingContent = fullText.substring(7, endIndex)
-                    mainContent = fullText.substring(endIndex + 8).trim { it <= ' ' }
-                } else {
-                    // Thinking block is ongoing
-                    thinkingContent = fullText.substring(7)
-                    mainContent = ""
+            var endIndex = -1
+            var hasThinking = false
+
+            if (fullText != null) {
+                val startIndex = fullText.indexOf("<think>")
+                if (startIndex != -1) {
+                    hasThinking = true
+                    endIndex = fullText.indexOf("</think>")
+                    if (endIndex != -1) {
+                        // Thinking block is complete
+                        thinkingContent = fullText.substring(startIndex + 7, endIndex)
+                        // Content before and after the thinking block
+                        mainContent = (fullText.substring(0, startIndex) + fullText.substring(endIndex + 8)).trim()
+                    } else {
+                        // Thinking block is ongoing
+                        thinkingContent = fullText.substring(startIndex + 7)
+                        mainContent = fullText.substring(0, startIndex).trim()
+                    }
                 }
             }
 
 
-            if (mainContent.isEmpty() && (thinkingContent != null && !thinkingContent.isEmpty())) {
+            if (hasThinking) {
+                holder.thinkingBox.visibility = View.VISIBLE
+                holder.thinkingText.text = thinkingContent ?: ""
+
+                if (endIndex == -1) {
+                    holder.startThinkingAnimation(holder.thinkingAnimation)
+                } else {
+                    holder.stopThinkingAnimation()
+                    holder.thinkingAnimation.text = "Thought for ${msg.thinkingDuration / 1000}s"
+                }
+
+                if (msg.isThinkingExpanded) {
+                    holder.thinkingContainer.visibility = View.VISIBLE
+                    holder.thinkingArrow.rotation = 90f
+                } else {
+                    holder.thinkingContainer.visibility = View.GONE
+                    holder.thinkingArrow.rotation = 0f
+                }
+
+                holder.thinkingBox.getChildAt(0).setOnClickListener {
+                    msg.isThinkingExpanded = !msg.isThinkingExpanded
+                    notifyItemChanged(position)
+                }
+            } else {
+                holder.thinkingBox.visibility = View.GONE
+            }
+
+            if (mainContent.isEmpty() && hasThinking) {
                 holder.messageText.setVisibility(View.GONE)
             } else {
                 holder.messageText.setVisibility(View.VISIBLE)
@@ -112,11 +152,45 @@ class ChatAdapter(context: Context?) : RecyclerView.Adapter<ChatAdapter.MessageV
     class MessageViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         var messageText: TextView
         var timestampText: TextView
+        var thinkingBox: LinearLayout
+        var thinkingAnimation: TextView
+        var thinkingArrow: ImageView
+        var thinkingContainer: CardView
+        var thinkingText: TextView
 
+        private val handler = Handler(Looper.getMainLooper())
+        private var isAnimating = false
+        private var animationRunnable: Runnable? = null
 
         init {
             messageText = itemView.findViewById<TextView>(R.id.messageText)
             timestampText = itemView.findViewById<TextView>(R.id.messageTimestamp)
+            thinkingBox = itemView.findViewById(R.id.thinkingBox)
+            thinkingAnimation = itemView.findViewById(R.id.thinking_animation)
+            thinkingArrow = itemView.findViewById(R.id.thinking_box_open_close)
+            thinkingContainer = itemView.findViewById(R.id.thinking_container)
+            thinkingText = itemView.findViewById(R.id.thinking_text)
+        }
+
+        fun startThinkingAnimation(textView: TextView) {
+            if (isAnimating) return
+            isAnimating = true
+
+            animationRunnable = object : Runnable {
+                override fun run() {
+                    if (!isAnimating) return
+                    val dots = "•".repeat(((System.currentTimeMillis() / 500) % 4).toInt())
+                    textView.text = "Thinking $dots"
+                    handler.postDelayed(this, 500)
+                }
+            }
+            handler.post(animationRunnable!!)
+        }
+
+        fun stopThinkingAnimation() {
+            isAnimating = false
+            animationRunnable?.let { handler.removeCallbacks(it) }
+            animationRunnable = null
         }
     }
 }
