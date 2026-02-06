@@ -19,13 +19,11 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResult
-import androidx.activity.result.ActivityResultCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.content.res.AppCompatResources
-import androidx.core.view.OnApplyWindowInsetsListener
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -34,7 +32,6 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.play.core.splitcompat.SplitCompat
 import com.google.android.play.core.splitinstall.SplitInstallManager
 import com.google.android.play.core.splitinstall.SplitInstallManagerFactory
-import com.google.android.play.core.splitinstall.SplitInstallStateUpdatedListener
 import `in`.nishantapps.nexusllm.R
 import `in`.nishantapps.nexusllm.adapters.DownloadedModelsAdapter
 import `in`.nishantapps.nexusllm.models.ModelSpec
@@ -62,14 +59,17 @@ class DownloadedModelsActivity : AppCompatActivity() {
     }
 
     private var exportLauncher: ActivityResultLauncher<Intent>? = null
+    private var importLauncher: ActivityResultLauncher<Intent>? = null
     private var modelToExport: ModelSpec? = null
 
     // ---- UI ----
     private var fabMain: FloatingActionButton? = null
     private var fabDownload: FloatingActionButton? = null
     private var fabRefresh: FloatingActionButton? = null
+    private var fabImport: FloatingActionButton? = null
     private var fabDownloadLabel: TextView? = null
     private var fabRefreshLabel: TextView? = null
+    private var fabImportLabel: TextView? = null
     private var fabOverlay: View? = null
     private var isFabMenuOpen = false
     private var originalFabIcon: Drawable? = null
@@ -101,6 +101,17 @@ class DownloadedModelsActivity : AppCompatActivity() {
                 }
             }
         }
+
+        importLauncher = registerForActivityResult<Intent, ActivityResult>(
+            StartActivityForResult()
+        ) { result: ActivityResult? ->
+            if (result!!.resultCode == RESULT_OK && result.data != null) {
+                 result.data!!.data?.let { uri ->
+                     importModelFromUri(uri)
+                 }
+            }
+        }
+
 
         handleIncomingIntent(getIntent())
 
@@ -138,10 +149,6 @@ class DownloadedModelsActivity : AppCompatActivity() {
              }
         }
     }
-
-    // ----------------------------------------------------
-    // Dynamic Feature handling
-    // ----------------------------------------------------
     private fun handleChatClick(model: ModelSpec) {
         val intent = Intent(this@DownloadedModelsActivity, ChatActivity::class.java)
         intent.putExtra(
@@ -179,35 +186,44 @@ class DownloadedModelsActivity : AppCompatActivity() {
                     actManager.getMemoryInfo(memInfo)
                     val availMb = memInfo.availMem / (1024 * 1024)
 
-                    val contextSize = when {
+                    // Get settings
+                    val prefs = getSharedPreferences("model_settings_" + model.modelId!!.hashCode(), MODE_PRIVATE)
+                    val temp = prefs.getFloat("temperature", 0.7f)
+                    val thinking = prefs.getBoolean("thinking", false)
+                    val useMmap = prefs.getBoolean("useMmap", true)
+                    val useMlock = prefs.getBoolean("useMlock", false)
+                    val minP = prefs.getFloat("minP", 0.05f)
+                    val numThreads = prefs.getInt("numThreads", Runtime.getRuntime().availableProcessors())
+                    val prefContextSize = prefs.getLong("contextSize", -1L)
+                    val prefReasoningBudget = prefs.getInt("reasoningBudget", -1)
+
+                    val contextSize = if (prefContextSize != -1L) prefContextSize else when {
                         availMb > 8000 -> 16384L
                         availMb > 4000 -> 8192L
                         availMb > 2000 -> 4096L
                         else -> 2048L
                     }
 
-                    // Get settings
-                    val prefs = getSharedPreferences("model_settings_" + model.modelId!!.hashCode(), MODE_PRIVATE)
-                    val temp = prefs.getFloat("temperature", 0.7f)
-                    val thinking = prefs.getBoolean("thinking", false)
-
-                    val reasoningBudget = when {
+                    val autoReasoningBudget = when {
                         availMb > 8000 -> 2048
                         availMb > 4000 -> 1024
                         availMb > 2000 -> 512
                         else -> 256
                     }
+                    val reasoningBudget = if (prefReasoningBudget != -1) prefReasoningBudget else autoReasoningBudget
 
                     val params = SmolLM.InferenceParams(
                         contextSize = contextSize,
                         storeChats = false,
                         thinkingMode = if (thinking) SmolLM.ThinkingMode.DEFAULT else SmolLM.ThinkingMode.DISABLED,
                         reasoningBudget = if (thinking) reasoningBudget else 0,
-                        temperature = temp
+                        temperature = temp,
+                        minP = minP,
+                        useMmap = useMmap,
+                        useMlock = useMlock,
+                        numThreads = numThreads
                     )
-
-                    ModelManager.load(modelLocalPath, params)
-
+                    ModelManager.load(modelLocalPath, params, prefs.getInt("acceleration", 0) == 1)
                     withContext(Dispatchers.Main) {
                         Toast.makeText(this@DownloadedModelsActivity, "Model loaded", Toast.LENGTH_SHORT).show()
                         handleChatClick(model)
@@ -224,55 +240,148 @@ class DownloadedModelsActivity : AppCompatActivity() {
 
     private fun handleModelSettingsClick(model: ModelSpec) {
         val prefs = getSharedPreferences("model_settings_" + model.modelId!!.hashCode(), MODE_PRIVATE)
+
+        // --- Current Values ---
         val currentTemp = prefs.getFloat("temperature", 0.7f)
+        val currentMinP = prefs.getFloat("minP", 0.05f)
+        val currentThreads = prefs.getInt("numThreads", Runtime.getRuntime().availableProcessors())
+        val currentContext = prefs.getLong("contextSize", -1L) // -1 for Auto
+        val currentReasoning = prefs.getInt("reasoningBudget", -1) // -1 for Auto
+        val currentMmap = prefs.getBoolean("useMmap", true)
+        val currentMlock = prefs.getBoolean("useMlock", false)
         val currentThinking = prefs.getBoolean("thinking", false)
-        val dialogView = android.widget.LinearLayout(this).apply {
+        val hasVulkan = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_VERSION)
+
+        val scrollView = android.widget.ScrollView(this)
+        val container = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(64, 20, 64, 0)
+            setPadding(48, 24, 48, 48)
         }
-        val tempLabel = com.google.android.material.textview.MaterialTextView(this).apply {
-            text = String.format("Temperature: %.2f", currentTemp)
-        }
-        dialogView.addView(tempLabel)
+        scrollView.addView(container)
 
-        val seekBar = android.widget.SeekBar(this).apply {
-            max = 200
-            progress = (currentTemp * 100).toInt()
-            layoutParams = android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = 16 }
+        // --- Helper Functions for Styling ---
+        fun createSectionHeader(title: String) = com.google.android.material.textview.MaterialTextView(this).apply {
+            text = title
+            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium)
+            setTextColor(getColor(com.google.android.material.R.color.material_dynamic_primary50))
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 48, 0, 16) }
         }
 
-        seekBar.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(s: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
-                tempLabel.text = String.format("Temperature: %.2f", progress / 100f)
+        fun createAutoManualSection(label: String, currentValue: Long, onManualEnabled: (Boolean) -> Unit): Pair<com.google.android.material.button.MaterialButtonToggleGroup, com.google.android.material.textfield.TextInputLayout> {
+            container.addView(com.google.android.material.textview.MaterialTextView(this).apply { text = label })
+
+            val group = com.google.android.material.button.MaterialButtonToggleGroup(this).apply {
+                isSingleSelection = true; isSelectionRequired = true
+                layoutParams = android.widget.LinearLayout.LayoutParams(-2, -2).apply { setMargins(0, 8, 0, 16) }
             }
-            override fun onStartTrackingTouch(s: android.widget.SeekBar?) {}
-            override fun onStopTrackingTouch(s: android.widget.SeekBar?) {}
-        })
-        dialogView.addView(seekBar)
+            val autoBtn = com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply { text = "Auto"; id = View.generateViewId() }
+            val manualBtn = com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply { text = "Manual"; id = View.generateViewId() }
+            group.addView(autoBtn); group.addView(manualBtn)
 
-        val thinkingSwitch = com.google.android.material.materialswitch.MaterialSwitch(this).apply {
-            text = "Enable Thinking"
-            isChecked = currentThinking
-            layoutParams = android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = 32 }
+            val inputLayout = com.google.android.material.textfield.TextInputLayout(this, null, com.google.android.material.R.attr.textInputOutlinedStyle).apply {
+                visibility = if (currentValue == -1L) View.GONE else View.VISIBLE
+                layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, 24) }
+            }
+            val editText = com.google.android.material.textfield.TextInputEditText(inputLayout.context).apply {
+                inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                setText(if (currentValue == -1L) "" else currentValue.toString())
+            }
+            inputLayout.addView(editText)
+
+            group.addOnButtonCheckedListener { _, checkedId, isChecked ->
+                if (isChecked) {
+                    val isManual = checkedId == manualBtn.id
+                    inputLayout.visibility = if (isManual) View.VISIBLE else View.GONE
+                    onManualEnabled(isManual)
+                }
+            }
+            group.check(if (currentValue == -1L) autoBtn.id else manualBtn.id)
+
+            container.addView(group)
+            container.addView(inputLayout)
+            return Pair(group, inputLayout)
         }
-        dialogView.addView(thinkingSwitch)
 
-        // Using MaterialAlertDialogBuilder
+        // --- 1. Generation Settings ---
+        container.addView(createSectionHeader("Generation Parameters"))
+
+        // Temperature
+        val tempLabel = com.google.android.material.textview.MaterialTextView(this).apply { text = "Temperature: $currentTemp" }
+        container.addView(tempLabel)
+        val tempSeek = android.widget.SeekBar(this).apply {
+            max = 200; progress = (currentTemp * 100).toInt()
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 8, 0, 24) }
+            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(s: android.widget.SeekBar?, p: Int, f: Boolean) { tempLabel.text = "Temperature: ${p / 100f}" }
+                override fun onStartTrackingTouch(s: android.widget.SeekBar?) {}
+                override fun onStopTrackingTouch(s: android.widget.SeekBar?) {}
+            })
+        }
+        container.addView(tempSeek)
+
+        // --- 2. Memory & Hardware ---
+        container.addView(createSectionHeader("Hardware & Context"))
+
+        val contextSection = createAutoManualSection("Context Size", currentContext) {}
+
+        if (hasVulkan) {
+            container.addView(com.google.android.material.textview.MaterialTextView(this).apply { text = "Hardware Acceleration" })
+            val accelGroup = com.google.android.material.button.MaterialButtonToggleGroup(this).apply {
+                isSingleSelection = true; isSelectionRequired = true
+                layoutParams = android.widget.LinearLayout.LayoutParams(-2, -2).apply { setMargins(0, 8, 0, 24) }
+                val b1 = com.google.android.material.button.MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply { text = "CPU"; id = View.generateViewId() }
+                val b2 = com.google.android.material.button.MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply { text = "GPU"; id = View.generateViewId() }
+                addView(b1); addView(b2)
+                check(if (prefs.getInt("acceleration", 0) == 0) b1.id else b2.id)
+            }
+            container.addView(accelGroup)
+        }
+
+        // --- 3. Advanced Features ---
+        container.addView(createSectionHeader("Advanced Features"))
+
+        val thinkSwitch = com.google.android.material.materialswitch.MaterialSwitch(this).apply {
+            text = "Enable Thinking Mode"
+            isChecked = currentThinking
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, 16) }
+        }
+        container.addView(thinkSwitch)
+
+        val budgetSection = createAutoManualSection("Reasoning Budget", currentReasoning.toLong()) {}
+        // Initial visibility based on thinking switch
+        budgetSection.first.visibility = if (currentThinking) View.VISIBLE else View.GONE
+
+        thinkSwitch.setOnCheckedChangeListener { _, isChecked ->
+            budgetSection.first.visibility = if (isChecked) View.VISIBLE else View.GONE
+            if (!isChecked) budgetSection.second.visibility = View.GONE
+            else if (budgetSection.first.checkedButtonId != budgetSection.first.getChildAt(0).id) budgetSection.second.visibility = View.VISIBLE
+        }
+
+        val mmapSwitch = com.google.android.material.materialswitch.MaterialSwitch(this).apply {
+            text = "Memory Mapping (MMAP)"; isChecked = currentMmap
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 8, 0, 8) }
+        }
+        container.addView(mmapSwitch)
+
+        // --- Dialog Creation ---
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle("Model Settings")
-            .setView(dialogView)
+            .setTitle("Model Configuration")
+            .setView(scrollView)
             .setPositiveButton("Save") { _, _ ->
-                prefs.edit()
-                    .putFloat("temperature", seekBar.progress / 100f)
-                    .putBoolean("thinking", thinkingSwitch.isChecked)
-                    .apply()
-                Toast.makeText(this, "Settings saved", Toast.LENGTH_SHORT).show()
+                val editor = prefs.edit()
+                editor.putFloat("temperature", tempSeek.progress / 100f)
+                editor.putBoolean("thinking", thinkSwitch.isChecked)
+                editor.putBoolean("useMmap", mmapSwitch.isChecked)
+
+                // Handle Auto/Manual Context
+                val contextIsAuto = contextSection.first.checkedButtonId == contextSection.first.getChildAt(0).id
+                editor.putLong("contextSize", if (contextIsAuto) -1L else contextSection.second.editText?.text.toString().toLongOrNull() ?: 2048L)
+
+                // Handle Auto/Manual Budget
+                val budgetIsAuto = budgetSection.first.checkedButtonId == budgetSection.first.getChildAt(0).id
+                editor.putInt("reasoningBudget", if (budgetIsAuto) -1 else budgetSection.second.editText?.text.toString().toIntOrNull() ?: 1024)
+
+                editor.apply()
             }
             .setNegativeButton("Cancel", null)
             .show()
@@ -339,9 +448,22 @@ class DownloadedModelsActivity : AppCompatActivity() {
     }
 
     private fun importModelFromUri(uri: Uri) {
+        var fileName = "unknown"
+        getContentResolver().query(uri, null, null, null, null).use { cursor ->
+            if (cursor != null && cursor.moveToFirst()) {
+                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (nameIndex != -1) fileName = cursor.getString(nameIndex)
+            }
+        }
+
+        if (!fileName.endsWith(".gguf", ignoreCase = true)) {
+            Toast.makeText(this, "Only .gguf files are supported", Toast.LENGTH_SHORT).show()
+            return
+        }
+
         AlertDialog.Builder(this)
             .setTitle("Import Model")
-            .setMessage("Do you want to import this file as a model?")
+            .setMessage("Do you want to import '$fileName'?")
             .setPositiveButton(
                 "Import"
             ) { d: DialogInterface?, w: Int -> startImport(uri) }
@@ -409,8 +531,10 @@ class DownloadedModelsActivity : AppCompatActivity() {
         fabMain = findViewById<FloatingActionButton>(R.id.fab_main)
         fabDownload = findViewById<FloatingActionButton>(R.id.fab_download)
         fabRefresh = findViewById<FloatingActionButton>(R.id.fab_refresh)
+        fabImport = findViewById<FloatingActionButton>(R.id.fab_import)
         fabDownloadLabel = findViewById<TextView>(R.id.fab_download_label)
         fabRefreshLabel = findViewById<TextView>(R.id.fab_refresh_label)
+        fabImportLabel = findViewById<TextView>(R.id.fab_import_label)
         fabOverlay = findViewById<View>(R.id.fab_overlay)
 
         originalFabIcon = fabMain!!.getDrawable()
@@ -427,6 +551,15 @@ class DownloadedModelsActivity : AppCompatActivity() {
             refreshModelList()
             closeFabMenu()
         }
+
+        fabImport!!.setOnClickListener {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+            }
+            importLauncher?.launch(intent)
+            closeFabMenu()
+        }
     }
 
     private fun toggleFabMenu() {
@@ -441,6 +574,8 @@ class DownloadedModelsActivity : AppCompatActivity() {
         fabDownloadLabel!!.setVisibility(View.VISIBLE)
         fabRefresh!!.setVisibility(View.VISIBLE)
         fabRefreshLabel!!.setVisibility(View.VISIBLE)
+        fabImport!!.setVisibility(View.VISIBLE)
+        fabImportLabel!!.setVisibility(View.VISIBLE)
 
         rotateFabIconForward()
     }
@@ -449,6 +584,12 @@ class DownloadedModelsActivity : AppCompatActivity() {
         isFabMenuOpen = false
         rotateFabIconBack()
         fabOverlay!!.setVisibility(View.GONE)
+        fabDownload!!.setVisibility(View.GONE)
+        fabDownloadLabel!!.setVisibility(View.GONE)
+        fabRefresh!!.setVisibility(View.GONE)
+        fabRefreshLabel!!.setVisibility(View.GONE)
+        fabImport!!.setVisibility(View.GONE)
+        fabImportLabel!!.setVisibility(View.GONE)
     }
 
     private fun rotateFabIconForward() {

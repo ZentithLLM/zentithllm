@@ -120,14 +120,17 @@
                         android:layout_width="20dp"
                         android:layout_height="20dp"
                         android:layout_marginRight="20dp"
-                        android:tint="@color/text_color"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        card_view:tint="@color/text_color"
                         card_view:srcCompat="@drawable/settings" />
 
                     <ImageView
                         android:id="@+id/imageView5"
                         android:layout_width="20dp"
                         android:layout_height="20dp"
-                        android:tint="@android:color/holo_red_dark"
+                        card_view:tint="@android:color/holo_red_dark"
                         card_view:srcCompat="@drawable/delete" />
                 </LinearLayout>
 

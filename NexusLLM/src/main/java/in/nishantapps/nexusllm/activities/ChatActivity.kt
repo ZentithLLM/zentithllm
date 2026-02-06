@@ -54,29 +54,22 @@ class ChatActivity : AppCompatActivity() {
     private var chatsRecyclerView: RecyclerView? = null
     private var chatRecycleView: RecyclerView? = null
     private var chatAdapter: ChatAdapter? = null
+    private var chatHistoryAdapter: ChatHistoryAdapter? = null
     // Remove local smol instance
     // private val smol = SmolLM(useVulkan = true)
     private var isModelLoaded = false
-
-    private var llama_model_name: TextView?=null
-    private var aiChatTitle: TextView? = null
-    private var chatHistoryAdapter: ChatHistoryAdapter? = null
-    private val chatItems: MutableList<ChatItem> = ArrayList<ChatItem>()
     private var chatManager: ChatManager? = null
     private var menuIcon: ImageView? = null
     private var welcomeImage: ImageView? = null
     private var welcomeText: TextView? = null
     private var privacyText: TextView? = null
     private var inputContainer: CardView? = null
-
-    // ==================== AUDIO / ATTACHMENTS ====================
-    private val mediaRecorder: MediaRecorder? = null
-    private val mediaPlayer: MediaPlayer? = null
-    private val isRecording = false
-    private val isPlaying = false
-    private val audioFilePath: String? = null
+    private var llama_model_name: TextView? = null
+    private var aiChatTitle: TextView? = null
     private val recordingHandler = Handler(Looper.getMainLooper())
     private val playbackHandler = Handler(Looper.getMainLooper())
+    private var mediaRecorder: MediaRecorder? = null
+    private var mediaPlayer: MediaPlayer? = null
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
@@ -108,6 +101,10 @@ class ChatActivity : AppCompatActivity() {
         val modelLocalPath = intent.getStringExtra("model_local_path")
         val modelFileName = if (modelLocalPath != null) File(modelLocalPath).getName() else null
         val modelName = intent.getStringExtra("model_name") ?: "Choose a model"
+
+        // Pass thinking setting to Adapter
+        val isThinkingEnabled = intent.getBooleanExtra("thinking", false)
+        chatAdapter?.setThinkingEnabled(isThinkingEnabled)
 
         if (modelLocalPath != null) {
             lifecycleScope.launch(Dispatchers.IO) {
@@ -356,17 +353,13 @@ class ChatActivity : AppCompatActivity() {
         recordingHandler.removeCallbacksAndMessages(null)
         playbackHandler.removeCallbacksAndMessages(null)
 
-        if (mediaRecorder != null) {
-            try {
-                mediaRecorder.release()
-            } catch (ignored: Exception) {
-            }
+        try {
+            mediaRecorder?.release()
+        } catch (ignored: Exception) {
         }
-        if (mediaPlayer != null) {
-            try {
-                mediaPlayer.release()
-            } catch (ignored: Exception) {
-            }
+        try {
+            mediaPlayer?.release()
+        } catch (ignored: Exception) {
         }
     }
     companion object {

@@ -41,11 +41,11 @@
         <activity
             android:name="in.nishantapps.nexusllm.activities.ModelBrowserActivity"
             android:exported="false"
-            android:label="@string/title_browse_models" />
+            android:label="ZentithLLM" />
         <activity
             android:name="in.nishantapps.nexusllm.activities.ModelDownloadActivity"
             android:exported="false"
-            android:label="@string/title_download_models" />
+            android:label="ZentithLLM" />
         <activity
             android:name="in.nishantapps.nexusllm.activities.DownloadedModelsActivity"
             android:exported="true"

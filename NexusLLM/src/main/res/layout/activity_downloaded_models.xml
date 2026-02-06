@@ -111,6 +111,35 @@
         app:layout_constraintEnd_toStartOf="@id/fab_refresh"
         app:layout_constraintTop_toTopOf="@id/fab_refresh" />
 
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fab_import"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="4dp"
+        android:src="@android:drawable/ic_menu_agenda"
+        android:visibility="gone"
+        app:backgroundTint="@color/textarea_bg"
+        app:fabSize="mini"
+        app:layout_constraintBottom_toTopOf="@id/fab_refresh"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:tint="@color/text_color" />
+
+    <TextView
+        android:id="@+id/fab_import_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="8dp"
+        android:elevation="4dp"
+        android:padding="8dp"
+        android:text="Import Local Model"
+        android:textColor="@color/text_color"
+        android:textStyle="bold"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@id/fab_import"
+        app:layout_constraintEnd_toStartOf="@id/fab_import"
+        app:layout_constraintTop_toTopOf="@id/fab_import" />
+
     <View
         android:id="@+id/fab_overlay"
         android:layout_width="match_parent"
