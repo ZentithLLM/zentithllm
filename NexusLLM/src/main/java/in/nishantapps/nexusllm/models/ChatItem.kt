@@ -5,5 +5,7 @@ class ChatItem(
     val title: String?,
     val preview: String?,
     val timestamp: Long,
-    val messageCount: Int
+    val messageCount: Int,
+    val modelName: String? = null,
+    val modelPath: String? = null
 )

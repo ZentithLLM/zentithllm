@@ -46,7 +46,7 @@ class ChatManager(private val context: Context) {
 
     interface ChatChangeCallback {
         fun onChatSaved(chatId: String?)
-        fun onChatLoaded(chatId: String?, messages: MutableList<Message?>?, title: String?)
+        fun onChatLoaded(chatId: String?, messages: MutableList<Message?>?, title: String?, modelName: String?, modelPath: String?)
         fun onChatCleared()
         fun onChatTitleUpdated(title: String?)
     }
@@ -76,7 +76,7 @@ class ChatManager(private val context: Context) {
     /**
      * Saves current chat to a JSON file
      */
-    fun saveCurrentChat(messages: MutableList<Message>?) {
+    fun saveCurrentChat(messages: MutableList<Message>?, modelName: String? = null, modelPath: String? = null) {
         if (currentChatId == null || messages == null || messages.isEmpty()) {
             return
         }
@@ -93,6 +93,8 @@ class ChatManager(private val context: Context) {
             chatData.put("chatId", currentChatId)
             chatData.put("timestamp", System.currentTimeMillis())
             chatData.put("title", if (fullChatTitle.isEmpty()) "New Chat" else fullChatTitle)
+            if (modelName != null) chatData.put("modelName", modelName)
+            if (modelPath != null) chatData.put("modelPath", modelPath)
 
             // Convert messages to JSON array
             val messagesArray = JSONArray()
@@ -157,6 +159,8 @@ class ChatManager(private val context: Context) {
             // Parse JSON
             val chatData = JSONObject(content.toString())
             val title = chatData.optString("title", "")
+            val modelName = chatData.optString("modelName", null)
+            val modelPath = chatData.optString("modelPath", null)
             val messagesArray = chatData.getJSONArray("messages")
 
             // Load messages
@@ -186,7 +190,7 @@ class ChatManager(private val context: Context) {
             fullChatTitle = title
 
             if (callback != null) {
-                callback!!.onChatLoaded(chatId, messages, title)
+                callback!!.onChatLoaded(chatId, messages, title, modelName, modelPath)
             }
 
             // Update chat title if available
@@ -263,6 +267,8 @@ class ChatManager(private val context: Context) {
                     val chatData = JSONObject(content.toString())
                     val title = chatData.optString("title", "New Chat")
                     val timestamp = chatData.optLong("timestamp", 0)
+                    val modelName = chatData.optString("modelName", null)
+                    val modelPath = chatData.optString("modelPath", null)
                     val messagesArray = chatData.optJSONArray("messages")
 
                     var preview = ""
@@ -281,7 +287,7 @@ class ChatManager(private val context: Context) {
                     }
 
                     val chatItem: ChatItem =
-                        ChatItem(chatId, title, preview, timestamp, messageCount)
+                        ChatItem(chatId, title, preview, timestamp, messageCount, modelName, modelPath)
                     chatItems.add(chatItem)
                 }
             }

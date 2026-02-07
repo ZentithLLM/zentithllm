@@ -83,10 +83,8 @@ class ChatAdapter(context: Context?) : RecyclerView.Adapter<ChatAdapter.MessageV
         val timeParams = holder.timestampText.getLayoutParams() as LinearLayout.LayoutParams
 
         if (msg.role == ChatMessage.Role.USER) {
-            // User Message: Right Aligned, No Thinking Logic
             container.gravity = Gravity.END
             containerParams.gravity = Gravity.END
-            timeParams.gravity = Gravity.END
 
             val textView = TextView(container.context)
             textView.setTextColor(Color.parseColor("#E0E0E0"))

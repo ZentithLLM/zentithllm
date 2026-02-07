@@ -34,6 +34,7 @@ import `in`.nishantapps.nexusllm.managers.ChatManager
 import `in`.nishantapps.nexusllm.managers.ModelManager
 import `in`.nishantapps.nexusllm.models.ChatItem
 import `in`.nishantapps.nexusllm.models.ChatMessage
+import `in`.nishantapps.nexusllm.models.Message
 import io.aatricks.llmedge.SmolLM
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -71,6 +72,11 @@ class ChatActivity : AppCompatActivity() {
     private var mediaRecorder: MediaRecorder? = null
     private var mediaPlayer: MediaPlayer? = null
 
+    // Model info persistence
+    private var currentModelId: String? = null
+    private var currentModelLocalPath: String? = null
+    private var currentModelName: String? = null
+
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         SplitCompat.installActivity(this)
@@ -101,6 +107,53 @@ class ChatActivity : AppCompatActivity() {
         val modelLocalPath = intent.getStringExtra("model_local_path")
         val modelFileName = if (modelLocalPath != null) File(modelLocalPath).getName() else null
         val modelName = intent.getStringExtra("model_name") ?: "Choose a model"
+
+        this.currentModelId = modelId
+        this.currentModelLocalPath = modelLocalPath
+        this.currentModelName = modelName
+
+        // Initialize ChatManager
+        chatManager = ChatManager(this)
+        chatManager?.setChatTitleView(aiChatTitle)
+        chatManager?.createNewChat()
+        chatManager?.setCallback(object : ChatManager.ChatChangeCallback {
+            override fun onChatSaved(chatId: String?) {
+                loadChatHistory()
+            }
+
+            override fun onChatLoaded(chatId: String?, messages: MutableList<Message?>?, title: String?, modelName: String?, modelPath: String?) {
+                 if (messages != null) {
+                     chatAdapter?.clear()
+                     for (m in messages) {
+                         if (m != null) {
+                             val role = if (m.isUser) ChatMessage.Role.USER else ChatMessage.Role.ASSISTANT
+                             val cm = ChatMessage(role, m.text)
+                             if (!m.isUser) {
+                                 cm.thinkingDuration = m.responseTime // Assuming responseTime maps to thinking duration loosely or just load it
+                                 // Ideally pass other metrics too if UI needs them
+                             }
+                             chatAdapter?.addMessage(cm)
+                         }
+                     }
+
+                     // Handle model switch if needed
+                     if (modelPath != null && modelPath != currentModelLocalPath) {
+                         // Warn user or reload model?
+                         // For now just toast
+                         Toast.makeText(this@ChatActivity, "This chat used model: $modelName", Toast.LENGTH_LONG).show()
+                         // Optionally: currentModelLocalPath = modelPath; currentModelName = modelName
+                     }
+                 }
+            }
+
+            override fun onChatCleared() {
+                chatManager?.createNewChat()
+            }
+
+            override fun onChatTitleUpdated(title: String?) {
+                aiChatTitle?.text = title
+            }
+        })
 
         // Pass thinking setting to Adapter
         val isThinkingEnabled = intent.getBooleanExtra("thinking", false)
@@ -186,6 +239,24 @@ class ChatActivity : AppCompatActivity() {
         }
 
     }
+
+    private fun saveChat() {
+        if (chatAdapter == null || chatAdapter!!.itemCount == 0) return
+
+        val messages = ArrayList<Message>()
+        for (i in 0 until chatAdapter!!.itemCount) {
+            val cm = chatAdapter!!.getMessage(i)
+            if (cm != null) {
+                val m = Message(cm.text, cm.role == ChatMessage.Role.USER)
+                // Map metrics if needed
+                messages.add(m)
+            }
+        }
+
+        chatManager?.isChatModified = true
+        chatManager?.saveCurrentChat(messages, currentModelName, currentModelLocalPath)
+    }
+
     private fun sendPrompt() {
         val prompt = userPrompt?.text?.toString()?.trim() ?: ""
         if (prompt.isEmpty()) return
@@ -212,6 +283,11 @@ class ChatActivity : AppCompatActivity() {
             try {
                 Log.d("ChatActivity", "AI starting to generate for prompt: $prompt")
 
+                // Save chat with user message
+                withContext(Dispatchers.Main) {
+                    saveChat()
+                }
+
                 ModelManager.smol.addUserMessage(prompt)
 
                 ModelManager.smol.getResponseAsFlow(prompt).collect { newToken ->
@@ -232,6 +308,8 @@ class ChatActivity : AppCompatActivity() {
                 Log.d("ChatActivity", "AI Response received: $accumulatedResponse")
                 withContext(Dispatchers.Main) {
                     Log.i("ChatActivity", "Response Generation finished")
+                    // Save chat with bot response
+                    saveChat()
                 }
             } catch (e: Exception) {
                 Log.e("ChatActivity", "Error during generation", e)
@@ -330,14 +408,34 @@ class ChatActivity : AppCompatActivity() {
         val historyItems: MutableList<ChatItem> = ArrayList<ChatItem>()
         chatHistoryAdapter = ChatHistoryAdapter(this, historyItems)
         chatsRecyclerView!!.setAdapter(chatHistoryAdapter)
+
+        chatHistoryAdapter!!.setOnChatClickListener(object : ChatHistoryAdapter.OnChatClickListener {
+            override fun onChatClick(chatItem: ChatItem?) {
+                if (chatItem != null) {
+                    chatManager?.loadChatFromFile(chatItem.chatId)
+                    drawerLayout!!.closeDrawers()
+                }
+            }
+        })
+
+        chatHistoryAdapter!!.setOnChatDeleteListener(object : ChatHistoryAdapter.OnChatDeleteListener {
+            override fun onChatDelete(chatItem: ChatItem?) {
+                if (chatItem != null) {
+                    chatManager?.deleteChatFile(chatItem.chatId)
+                    loadChatHistory()
+                }
+            }
+        })
+
         loadChatHistory()
     }
 
     private fun loadChatHistory() {
-        // Implementation for loading saved sessions from ChatManager
-        // chatHistoryAdapter.updateList(chatManager.loadChatHistory());
+        val history = chatManager?.loadChatHistory()
+        if (history != null) {
+            chatHistoryAdapter?.updateChatItems(history)
+        }
     }
-
     private fun openMenu() {
         drawerLayout!!.openDrawer(findViewById<View>(R.id.nav_drawer)!!)
     }
