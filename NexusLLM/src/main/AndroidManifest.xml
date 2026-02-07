@@ -45,7 +45,8 @@
         <activity
             android:name="in.nishantapps.nexusllm.activities.ModelDownloadActivity"
             android:exported="false"
-            android:label="ZentithLLM" />
+            android:label="ZentithLLM">
+        </activity>
         <activity
             android:name="in.nishantapps.nexusllm.activities.DownloadedModelsActivity"
             android:exported="true"
@@ -53,7 +54,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="file" />
+                 <data android:scheme="file" android:host="*" />
                 <data android:scheme="content" />
                 <data android:mimeType="*/*" />
                 <data android:pathPattern=".*\\.gguf" />

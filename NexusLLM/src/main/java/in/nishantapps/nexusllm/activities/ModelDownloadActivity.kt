@@ -53,6 +53,38 @@ class ModelDownloadActivity : AppCompatActivity(), DownloadAdapter.OnDownloadAct
         setupListeners()
 
         downloader = HuggingFaceDownloader(this)
+        handleIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        val appLinkAction = intent?.action
+        val appLinkData = intent?.data
+
+        if (Intent.ACTION_VIEW == appLinkAction && appLinkData != null) {
+            val pathSegments = appLinkData.pathSegments
+            // URL format: /download/{author}/{repo}/{filename}
+            // pathSegments: ["download", "author", "repo", "filename", ...]
+            if (pathSegments.size >= 4 && "download" == pathSegments[0]) {
+                val author = pathSegments[1]
+                val repoName = pathSegments[2]
+                val filename = pathSegments[3]
+
+                // Reconstruct repo string
+                val fullRepo = "$author/$repoName"
+
+                repoInput?.setText(fullRepo)
+                fileNameInput?.setText(filename)
+
+                // If we have valid data, maybe we want to inform the user
+                 Toast.makeText(this, "Model details loaded from link", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private fun initializeViews() {
