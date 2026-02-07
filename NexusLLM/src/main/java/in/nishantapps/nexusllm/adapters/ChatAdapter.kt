@@ -324,6 +324,11 @@ class ChatAdapter(context: Context?) : RecyclerView.Adapter<ChatAdapter.MessageV
         return null
     }
 
+    fun clear() {
+        messages.clear()
+        notifyDataSetChanged()
+    }
+
     private fun formatTimestamp(timestamp: Long): String {
         val sdf = SimpleDateFormat("HH:mm", Locale.getDefault())
         return sdf.format(Date(timestamp))

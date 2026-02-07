@@ -7,5 +7,7 @@ class ChatItem(
     val timestamp: Long,
     val messageCount: Int,
     val modelName: String? = null,
-    val modelPath: String? = null
+    val modelPath: String? = null,
+    val isPinned: Boolean = false,
+    val isArchived: Boolean = false
 )

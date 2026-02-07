@@ -60,6 +60,22 @@ class ChatManager(private val context: Context) {
     }
 
     /**
+     * Updates the chat title
+     */
+    fun updateChatTitle(title: String) {
+        this.fullChatTitle = title
+        this.isChatModified = true
+
+        if (chatTitle != null) {
+            chatTitle!!.setText(title)
+        }
+
+        if (callback != null) {
+            callback!!.onChatTitleUpdated(title)
+        }
+    }
+
+    /**
      * Creates a new chat session with unique ID
      */
     fun createNewChat() {
@@ -90,6 +106,26 @@ class ChatManager(private val context: Context) {
 
             // Create JSON object for chat
             val chatData = JSONObject()
+
+            // Preserve flags if file exists
+            val chatFile = File(chatDir, currentChatId + ".json")
+            if (chatFile.exists()) {
+                try {
+                    val content = StringBuilder()
+                    val reader = BufferedReader(FileReader(chatFile))
+                    var line: String?
+                    while ((reader.readLine().also { line = it }) != null) {
+                        content.append(line)
+                    }
+                    reader.close()
+                    val oldData = JSONObject(content.toString())
+                    if (oldData.has("isPinned")) chatData.put("isPinned", oldData.getBoolean("isPinned"))
+                    if (oldData.has("isArchived")) chatData.put("isArchived", oldData.getBoolean("isArchived"))
+                } catch (e: Exception) {
+                    // Ignore read errors, proceed with new
+                }
+            }
+
             chatData.put("chatId", currentChatId)
             chatData.put("timestamp", System.currentTimeMillis())
             chatData.put("title", if (fullChatTitle.isEmpty()) "New Chat" else fullChatTitle)
@@ -118,7 +154,7 @@ class ChatManager(private val context: Context) {
             chatData.put("messages", messagesArray)
 
             // Save to file
-            val chatFile = File(chatDir, currentChatId + ".json")
+            // chatFile is already defined above
             val writer = FileWriter(chatFile)
             writer.write(chatData.toString(2)) // Pretty print with 2-space indent
             writer.close()
@@ -269,6 +305,9 @@ class ChatManager(private val context: Context) {
                     val timestamp = chatData.optLong("timestamp", 0)
                     val modelName = chatData.optString("modelName", null)
                     val modelPath = chatData.optString("modelPath", null)
+                    val isPinned = chatData.optBoolean("isPinned", false)
+                    val isArchived = chatData.optBoolean("isArchived", false)
+
                     val messagesArray = chatData.optJSONArray("messages")
 
                     var preview = ""
@@ -287,14 +326,75 @@ class ChatManager(private val context: Context) {
                     }
 
                     val chatItem: ChatItem =
-                        ChatItem(chatId, title, preview, timestamp, messageCount, modelName, modelPath)
+                        ChatItem(chatId, title, preview, timestamp, messageCount, modelName, modelPath, isPinned, isArchived)
                     chatItems.add(chatItem)
                 }
             }
+
+            // Sort: Pinned first, then normal, then Archived, all sorted by timestamp within groups
+            chatItems.sortWith(Comparator { a, b ->
+                // 1. Pinned status
+                if (a.isPinned != b.isPinned) {
+                    return@Comparator if (a.isPinned) -1 else 1
+                }
+
+                // 2. Archived status (Non-archived first)
+                if (a.isArchived != b.isArchived) {
+                    return@Comparator if (a.isArchived) 1 else -1
+                }
+
+                // 3. Timestamp (Newest first)
+                b.timestamp.compareTo(a.timestamp)
+            })
+
         } catch (e: Exception) {
         }
 
         return chatItems
+    }
+
+    private fun updateChatMetadata(chatId: String?, update: (JSONObject) -> Unit) {
+        if (chatId == null) return
+        try {
+            val chatDir = File(context.filesDir, CHAT_STORAGE_DIR)
+            val chatFile = File(chatDir, "$chatId.json")
+            if (!chatFile.exists()) return
+
+            val content = StringBuilder()
+            val reader = BufferedReader(FileReader(chatFile))
+            var line: String?
+            while (reader.readLine().also { line = it } != null) {
+                content.append(line)
+            }
+            reader.close()
+
+            val chatData = JSONObject(content.toString())
+            update(chatData)
+
+            val writer = FileWriter(chatFile)
+            writer.write(chatData.toString(2))
+            writer.close()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    fun renameChat(chatId: String?, newTitle: String) {
+        updateChatMetadata(chatId) { json ->
+            json.put("title", newTitle)
+        }
+    }
+
+    fun pinChat(chatId: String?, isPinned: Boolean) {
+        updateChatMetadata(chatId) { json ->
+            json.put("isPinned", isPinned)
+        }
+    }
+
+    fun archiveChat(chatId: String?, isArchived: Boolean) {
+        updateChatMetadata(chatId) { json ->
+            json.put("isArchived", isArchived)
+        }
     }
 
     /**
@@ -337,7 +437,7 @@ class ChatManager(private val context: Context) {
     /**
      * Updates chat title with first message (truncated to 17 characters) with typing animation
      */
-    fun updateChatTitle(firstMessage: String?) {
+    fun generateChatTitleFromMessage(firstMessage: String?) {
         if (chatTitle != null && firstMessage != null && !firstMessage.trim { it <= ' ' }
                 .isEmpty()) {
             // Cancel any existing typing animation
@@ -457,3 +557,7 @@ class ChatManager(private val context: Context) {
         private const val CHAT_STORAGE_DIR = "saved_chats"
     }
 }
+
+
+
+

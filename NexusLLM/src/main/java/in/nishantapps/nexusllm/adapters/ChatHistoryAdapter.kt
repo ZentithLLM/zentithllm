@@ -18,6 +18,7 @@ class ChatHistoryAdapter(private val context: Context?, chatItems: MutableList<C
     private var chatItems: MutableList<ChatItem>
     private var onChatClickListener: OnChatClickListener? = null
     private var onChatDeleteListener: OnChatDeleteListener? = null
+    private var onChatLongClickListener: OnChatLongClickListener? = null
 
     interface OnChatClickListener {
         fun onChatClick(chatItem: ChatItem?)
@@ -25,6 +26,10 @@ class ChatHistoryAdapter(private val context: Context?, chatItems: MutableList<C
 
     interface OnChatDeleteListener {
         fun onChatDelete(chatItem: ChatItem?)
+    }
+
+    interface OnChatLongClickListener {
+        fun onChatLongClick(view: View, chatItem: ChatItem?): Boolean
     }
 
     init {
@@ -37,6 +42,10 @@ class ChatHistoryAdapter(private val context: Context?, chatItems: MutableList<C
 
     fun setOnChatDeleteListener(listener: OnChatDeleteListener?) {
         this.onChatDeleteListener = listener
+    }
+
+    fun setOnChatLongClickListener(listener: OnChatLongClickListener?) {
+        this.onChatLongClickListener = listener
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ChatViewHolder {
@@ -64,6 +73,10 @@ class ChatHistoryAdapter(private val context: Context?, chatItems: MutableList<C
         // Set click listeners
         holder.itemView.setOnClickListener {
             onChatClickListener?.onChatClick(chatItem)
+        }
+
+        holder.itemView.setOnLongClickListener {
+            onChatLongClickListener?.onChatLongClick(it, chatItem) ?: false
         }
 
         holder.deleteChat.setOnClickListener {

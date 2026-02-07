@@ -11,11 +11,15 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.util.Log
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.LinearLayoutCompat
 import androidx.cardview.widget.CardView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.OnApplyWindowInsetsListener
@@ -249,6 +253,9 @@ class ChatActivity : AppCompatActivity() {
             if (cm != null) {
                 val m = Message(cm.text, cm.role == ChatMessage.Role.USER)
                 // Map metrics if needed
+                if (cm.role != ChatMessage.Role.USER) {
+                    m.responseTime = cm.thinkingDuration
+                }
                 messages.add(m)
             }
         }
@@ -267,8 +274,7 @@ class ChatActivity : AppCompatActivity() {
         }
 
         if (chatAdapter?.itemCount == 0) {
-            val title = if (prompt.length > 22) prompt.substring(0, 22) + "..." else prompt
-            aiChatTitle?.text = title
+            chatManager?.generateChatTitleFromMessage(prompt)
         }
 
         addMessageToChat("user", prompt)
@@ -427,7 +433,75 @@ class ChatActivity : AppCompatActivity() {
             }
         })
 
+        chatHistoryAdapter!!.setOnChatLongClickListener(object : ChatHistoryAdapter.OnChatLongClickListener {
+            override fun onChatLongClick(view: View, chatItem: ChatItem?): Boolean {
+                if (chatItem == null) return false
+
+                val popup = PopupMenu(this@ChatActivity, view)
+                popup.menu.add("Rename")
+                popup.menu.add(if (chatItem.isPinned) "Unpin" else "Pin")
+                popup.menu.add(if (chatItem.isArchived) "Unarchive" else "Archive")
+                popup.menu.add("Delete")
+
+                popup.setOnMenuItemClickListener { item ->
+                    when (item.title.toString()) {
+                        "Rename" -> {
+                            showRenameDialog(chatItem)
+                            true
+                        }
+                        "Pin", "Unpin" -> {
+                            chatManager?.pinChat(chatItem.chatId, !chatItem.isPinned)
+                            loadChatHistory()
+                            true
+                        }
+                        "Archive", "Unarchive" -> {
+                            chatManager?.archiveChat(chatItem.chatId, !chatItem.isArchived)
+                            loadChatHistory()
+                            true
+                        }
+                        "Delete" -> {
+                            chatManager?.deleteChatFile(chatItem.chatId)
+                            loadChatHistory()
+                            true
+                        }
+                        else -> false
+                    }
+                }
+                popup.show()
+                return true
+            }
+        })
+
         loadChatHistory()
+    }
+
+    private fun showRenameDialog(chatItem: ChatItem) {
+        val input = TextInputEditText(this)
+        input.setText(chatItem.title)
+
+        val container = LinearLayoutCompat(this)
+        val params = LinearLayoutCompat.LayoutParams(
+             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        input.layoutParams = params
+        container.addView(input)
+        container.setPadding(50, 40, 50, 20)
+
+        AlertDialog.Builder(this)
+            .setTitle("Rename Chat")
+            .setView(container)
+            .setPositiveButton("Rename") { _, _ ->
+                val newTitle = input.text.toString().trim()
+                if (newTitle.isNotEmpty()) {
+                    chatManager?.renameChat(chatItem.chatId, newTitle)
+                    loadChatHistory()
+                    if(chatManager?.currentChatId == chatItem.chatId) {
+                         chatManager?.updateChatTitle(newTitle)
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun loadChatHistory() {
