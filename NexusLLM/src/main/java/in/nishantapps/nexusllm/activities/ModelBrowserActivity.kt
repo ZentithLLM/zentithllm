@@ -14,21 +14,16 @@ import android.widget.TextView
 import android.widget.TextView.OnEditorActionListener
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.textfield.TextInputEditText
-import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
-import com.google.firebase.firestore.QuerySnapshot
 import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import `in`.nishantapps.nexusllm.adapters.HFModelAdapter
-import `in`.nishantapps.nexusllm.models.FirestoreGGUFModel
 import `in`.nishantapps.nexusllm.models.HFFileInfo
-import `in`.nishantapps.nexusllm.models.ModelSpec
 import `in`.nishantapps.nexusllm.storage.ModelListCache
 import `in`.nishantapps.nexusllm.utils.DownloadRegistry
 import `in`.nishantapps.nexusllm.utils.HuggingFaceApiClient
@@ -55,8 +50,8 @@ class ModelBrowserActivity : AppCompatActivity(), HFModelAdapter.OnModelSelectLi
     private var apiClient: HuggingFaceApiClient? = null
     private var downloader: HuggingFaceDownloader? = null
     private var downloadRegistry: DownloadRegistry? = null
-    private var firestore: FirebaseFirestore? = null
-    private var firestoreModels: MutableList<FirestoreGGUFModel>? = null
+    private var mModels: MutableList<HFModel> = ArrayList()
+    private var nextPageUrl: String? = null
     private var downloadIdsByRepo: MutableMap<String?, Long?>? = null
     private var fileInfoCache: MutableMap<String?, MutableList<HFFileInfo>?>? =
         null // Cache file info from HuggingFace API
@@ -64,9 +59,6 @@ class ModelBrowserActivity : AppCompatActivity(), HFModelAdapter.OnModelSelectLi
     private var modelListCache: ModelListCache? = null
     private var gson: Gson? = null
     private var inlineDownloadMode = true
-
-    // Pagination state
-    private var lastDocument: DocumentSnapshot? = null
     private var isLoadingMore = false
     private var hasMoreData = true
 
@@ -85,8 +77,6 @@ class ModelBrowserActivity : AppCompatActivity(), HFModelAdapter.OnModelSelectLi
         apiClient = HuggingFaceApiClient()
         downloader = HuggingFaceDownloader(this)
         downloadRegistry = downloader!!.registry
-        firestore = FirebaseFirestore.getInstance()
-        firestoreModels = ArrayList<FirestoreGGUFModel>()
         downloadIdsByRepo = HashMap<String?, Long?>()
         fileInfoCache = HashMap<String?, MutableList<HFFileInfo>?>()
         cache = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
@@ -209,276 +199,155 @@ class ModelBrowserActivity : AppCompatActivity(), HFModelAdapter.OnModelSelectLi
         loadingProgress!!.setVisibility(View.VISIBLE)
         emptyState!!.setVisibility(View.GONE)
 
-        // Check if we have valid cached data
-        val lastUpdate = cache!!.getLong(KEY_LAST_UPDATE, 0)
-        val currentTime = System.currentTimeMillis()
-
-        Log.d(
-            "ModelBrowser",
-            "Cache check: lastUpdate=" + lastUpdate + ", currentTime=" + currentTime + ", diff=" + (currentTime - lastUpdate)
-        )
-
-        if (currentTime - lastUpdate < CACHE_VALIDITY_MS && lastUpdate > 0) {
-            // Load from cache
-            val cachedJson = cache!!.getString(KEY_MODELS, null)
-            Log.d("ModelBrowser", "Cache found: " + (if (cachedJson != null) "yes" else "no"))
-
-            if (cachedJson != null) {
-                try {
-                    val listType =
-                        object : TypeToken<MutableList<FirestoreGGUFModel?>?>() {}.getType()
-                    firestoreModels =
-                        gson!!.fromJson<MutableList<FirestoreGGUFModel>?>(cachedJson, listType)
-
-                    if (firestoreModels != null && !firestoreModels!!.isEmpty()) {
-                        Log.d(
-                            "ModelBrowser",
-                            "Loaded " + firestoreModels!!.size + " models from cache"
-                        )
-                        // Enrich models with file info from HuggingFace API in background
-                        enrichModelsWithFileInfo(firestoreModels!!) {
-                            displayModels(firestoreModels!!)
-                            loadingProgress!!.setVisibility(View.GONE)
-                        }
-                        return
-                    }
-                } catch (e: Exception) {
-                    Log.e("ModelBrowser", "Cache error: ", e)
-                    // If cache is corrupted, fetch from Firestore
-                }
-            }
-        }
-
-
-        // Cache is invalid or doesn't exist, fetch from Firestore
-        Log.d("ModelBrowser", "Fetching from Firestore...")
-        loadModelsFromFirestore()
+        // Fetch directly from API
+        Log.d("ModelBrowser", "Fetching from HuggingFace API...")
+        fetchModelsFromApi()
     }
 
     private fun searchFirestore(searchQuery: String?) {
+        searchModels(searchQuery)
+    }
+
+    private fun searchModels(searchQuery: String?) {
         loadingProgress!!.setVisibility(View.VISIBLE)
         emptyState!!.setVisibility(View.GONE)
 
+        Thread {
+            try {
+                // Fetch with search query
+                val result = apiClient!!.fetchGGUFModels(
+                    search = searchQuery,
+                    limit = 20
+                )
 
-        // Search in Firestore using repo_id field
-        firestore!!.collection("gguf_models")
-            .orderBy("repo_id")
-            .startAt(searchQuery)
-            .endAt(searchQuery + "\uf8ff")
-            .limit(50)
-            .get()
-            .addOnSuccessListener { queryDocumentSnapshots: QuerySnapshot? ->
-                firestoreModels!!.clear()
-                hasMoreData = false // Disable pagination for search results
+                runOnUiThread {
+                    mModels.clear()
+                    mModels.addAll(result.models)
 
-                for (document in queryDocumentSnapshots!!) {
-                    try {
-                        val firestoreModel: FirestoreGGUFModel =
-                            document.toObject<FirestoreGGUFModel>(FirestoreGGUFModel::class.java)
-                        firestoreModels!!.add(firestoreModel)
-                    } catch (e: Exception) {
-                        e.printStackTrace()
-                    }
-                }
+                    nextPageUrl = result.nextUrl
+                    hasMoreData = result.hasMore
 
-
-                // Enrich models with file info from HuggingFace API
-                enrichModelsWithFileInfo(firestoreModels!!) {
-                    displayModels(firestoreModels!!)
+                    displayModels(mModels)
                     loadingProgress!!.setVisibility(View.GONE)
-                    if (firestoreModels!!.isEmpty()) {
+
+                    if (mModels.isEmpty()) {
                         emptyState!!.setText("No models found for: " + searchQuery)
                         emptyState!!.setVisibility(View.VISIBLE)
                     }
                 }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    emptyState!!.setText("Search failed: " + e.message)
+                    emptyState!!.setVisibility(View.VISIBLE)
+                    loadingProgress!!.setVisibility(View.GONE)
+                    Toast.makeText(this@ModelBrowserActivity, "Search failed", Toast.LENGTH_SHORT).show()
+                    Log.e("ModelBrowser", "Search error", e)
+                }
             }
-            .addOnFailureListener { e: Exception? ->
-                emptyState!!.setText("Search failed: " + e!!.message)
-                emptyState!!.setVisibility(View.VISIBLE)
-                loadingProgress!!.setVisibility(View.GONE)
-                Toast.makeText(this, "Search failed", Toast.LENGTH_SHORT).show()
-            }
+        }.start()
     }
 
     private fun loadModelsFromFirestore() {
+        fetchModelsFromApi()
+    }
+
+    private fun fetchModelsFromApi() {
         loadingProgress!!.setVisibility(View.VISIBLE)
         emptyState!!.setVisibility(View.GONE)
 
-        firestore!!.collection("gguf_models")
-            .orderBy("likes", Query.Direction.DESCENDING)
-            .limit(INITIAL_LOAD_LIMIT.toLong())
-            .get()
-            .addOnSuccessListener { queryDocumentSnapshots: QuerySnapshot? ->
-                firestoreModels!!.clear()
-                // Store last document for pagination
-                if (!queryDocumentSnapshots!!.isEmpty()) {
-                    lastDocument = queryDocumentSnapshots.getDocuments()
-                        .get(queryDocumentSnapshots.size() - 1)
-                    hasMoreData = queryDocumentSnapshots.size() >= INITIAL_LOAD_LIMIT
-                } else {
-                    hasMoreData = false
-                }
+        Thread {
+            try {
+                // Fetch initial page
+                val result = apiClient!!.fetchGGUFModels(
+                    limit = 20
+                )
 
-                for (document in queryDocumentSnapshots) {
-                    try {
-                        val firestoreModel: FirestoreGGUFModel =
-                            document.toObject<FirestoreGGUFModel>(FirestoreGGUFModel::class.java)
-                        firestoreModels!!.add(firestoreModel)
-                    } catch (e: Exception) {
-                        // Skip models that fail to parse
-                        e.printStackTrace()
-                    }
-                }
+                runOnUiThread {
+                    mModels.clear()
+                    mModels.addAll(result.models)
 
-
-                // Enrich models with file info from HuggingFace API in background
-                enrichModelsWithFileInfo(firestoreModels!!) {
-                    // Save to cache after enrichment
-                    saveToCache(firestoreModels!!)
-
+                    nextPageUrl = result.nextUrl
+                    hasMoreData = result.hasMore
 
                     // Display models
-                    displayModels(firestoreModels!!)
+                    displayModels(mModels)
                     loadingProgress!!.setVisibility(View.GONE)
+
+                    // Show info about pagination
+                    Toast.makeText(
+                        this@ModelBrowserActivity,
+                        "Loaded " + mModels.size + " models. Scroll down to load more.",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
-
-
-                // Show info about pagination
-                Toast.makeText(
-                    this,
-                    "Loaded " + firestoreModels!!.size + " models. Scroll down to load more.",
-                    Toast.LENGTH_SHORT
-                ).show()
+            } catch (e: Exception) {
+                runOnUiThread {
+                    emptyState!!.setText("Error loading models: " + e.message)
+                    emptyState!!.setVisibility(View.VISIBLE)
+                    loadingProgress!!.setVisibility(View.GONE)
+                    Log.e("ModelBrowser", "Load error", e)
+                }
             }
-            .addOnFailureListener { e: Exception? ->
-                emptyState!!.setText("Error loading models from Firestore: " + e!!.message)
-                emptyState!!.setVisibility(View.VISIBLE)
-                loadingProgress!!.setVisibility(View.GONE)
-                Toast.makeText(this, "Failed to load models", Toast.LENGTH_SHORT).show()
-            }
+        }.start()
     }
 
     private fun loadMoreModels() {
-        if (isLoadingMore || !hasMoreData || lastDocument == null) {
+        if (isLoadingMore || !hasMoreData || nextPageUrl == null) {
             return
         }
 
         isLoadingMore = true
 
-        firestore!!.collection("gguf_models")
-            .orderBy("likes", Query.Direction.DESCENDING)
-            .startAfter(lastDocument)
-            .limit(INITIAL_LOAD_LIMIT.toLong())
-            .get()
-            .addOnSuccessListener { queryDocumentSnapshots: QuerySnapshot? ->
-                if (!queryDocumentSnapshots!!.isEmpty()) {
-                    lastDocument = queryDocumentSnapshots.getDocuments()
-                        .get(queryDocumentSnapshots.size() - 1)
-                    hasMoreData = queryDocumentSnapshots.size() >= INITIAL_LOAD_LIMIT
+        Thread {
+            try {
+                // Fetch next page
+                val result = apiClient!!.fetchGGUFModels(
+                    nextPageUrl = nextPageUrl
+                )
 
-                    val newModels: MutableList<FirestoreGGUFModel> = ArrayList<FirestoreGGUFModel>()
-                    for (document in queryDocumentSnapshots) {
-                        try {
-                            val firestoreModel: FirestoreGGUFModel =
-                                document.toObject<FirestoreGGUFModel>(FirestoreGGUFModel::class.java)
-                            firestoreModels!!.add(firestoreModel)
-                            newModels.add(firestoreModel)
-                        } catch (e: Exception) {
-                            e.printStackTrace()
-                        }
-                    }
+                runOnUiThread {
+                    mModels.addAll(result.models)
 
+                    nextPageUrl = result.nextUrl
+                    hasMoreData = result.hasMore
 
-                    enrichModelsWithFileInfo(newModels) {
-                        // Save updated cache after enrichment
-                        saveToCache(firestoreModels)
+                    adapter?.setModels(ArrayList(mModels))
+                    adapter?.notifyDataSetChanged() // Force update
 
+                    Toast.makeText(
+                        this@ModelBrowserActivity,
+                        "Loaded " + result.models.size + " more models (Total: " + mModels.size + ")",
+                        Toast.LENGTH_SHORT
+                    ).show()
 
-                        // Update display with new models
-                        displayModels(firestoreModels)
-                        Toast.makeText(
-                            this,
-                            "Loaded " + queryDocumentSnapshots.size() + " more models (Total: " + firestoreModels!!.size + ")",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                } else {
-                    hasMoreData = false
-                    Toast.makeText(this, "All models loaded!", Toast.LENGTH_SHORT).show()
+                    isLoadingMore = false
                 }
-                isLoadingMore = false
+            } catch (e: Exception) {
+                runOnUiThread {
+                    isLoadingMore = false
+                    Toast.makeText(this@ModelBrowserActivity, "Failed to load more models", Toast.LENGTH_SHORT).show()
+                    Log.e("ModelBrowser", "Load more error", e)
+                }
             }
-            .addOnFailureListener { e: Exception? ->
-                isLoadingMore = false
-                Toast.makeText(this, "Failed to load more models", Toast.LENGTH_SHORT).show()
-            }
+        }.start()
     }
 
-    /**
-     * Save models to local cache
-     */
-    private fun saveToCache(models: MutableList<FirestoreGGUFModel>?) {
-        if (models == null) return
-        try {
-            // Save to SharedPreferences
-            val json = gson!!.toJson(models)
-            cache!!.edit()
-                .putString(KEY_MODELS, json)
-                .putLong(KEY_LAST_UPDATE, System.currentTimeMillis())
-                .apply()
-            Log.d(
-                "ModelBrowser",
-                "Cache saved to SharedPreferences: " + models.size + " models, json size: " + json.length + " bytes"
-            )
+    // Cache methods removed as we are fetching directly from API
 
-
-            // Also save to model_list.json file
-            val specs: MutableList<ModelSpec?> = ArrayList<ModelSpec?>()
-            for (model in models) {
-                val spec = ModelSpec()
-                spec.modelId = model.repo_id
-                spec.modelName = model.repo_id // Use repo_id as display name
-                // Use first file name if available, otherwise use repo_id
-                if (model.files != null && !model.files!!.isEmpty()) {
-                    spec.fileName = model.files!!.get(0)?.name
-                } else {
-                    spec.fileName = model.repo_id
-                }
-                spec.fileSizeBytes = (model.total_size_gb * 1024 * 1024 * 1024).toLong()
-                spec.source = "huggingface"
-                specs.add(spec)
-            }
-            modelListCache?.saveToCache(specs)
-            Log.d("ModelBrowser", "Models also saved to model_list.json: " + specs.size + " models")
-        } catch (e: Exception) {
-            Log.e("ModelBrowser", "Cache save error: ", e)
-        }
-    }
-
-    /**
-     * Display models in the UI
-     */
-    private fun displayModels(models: MutableList<FirestoreGGUFModel>?) {
+    private fun displayModels(models: MutableList<HFModel>?) {
         if (models == null) {
             emptyState?.setText(R.string.label_no_models_found)
             emptyState!!.setVisibility(View.VISIBLE)
             return
         }
-        val ggufModels: MutableList<HFModel?> = ArrayList<HFModel?>()
 
-        for (firestoreModel in models) {
-            // Convert to HFModel format
-            val hfModel: HFModel? = firestoreModel.toHFModel()
-            ggufModels.add(hfModel)
-        }
-
-
-        // Models are already sorted by likes from Firestore query
-        if (ggufModels.isEmpty()) {
+        if (models.isEmpty()) {
             emptyState?.setText(R.string.label_no_models_found)
             emptyState!!.setVisibility(View.VISIBLE)
         } else {
-            adapter?.setModels(ggufModels)
+            // Models are HFModels now
+            adapter?.setModels(ArrayList(models))
+
             // Provide downloaded repos so adapter can sort + render tick
             val downloadedRepos: MutableSet<String?> = HashSet<String?>()
             val all: MutableMap<String?, DownloadRegistry.DownloadRecord?> = downloadRegistry!!.allRecords
@@ -515,6 +384,26 @@ class ModelBrowserActivity : AppCompatActivity(), HFModelAdapter.OnModelSelectLi
                     }
                 )
             bottomSheet.show(getSupportFragmentManager(), "file_selection")
+            return
+        }
+
+        // Check if model already has files from API call
+        val files = model.files
+        if (files != null && files.isNotEmpty()) {
+            val bottomSheet: FileSelectionBottomSheet =
+                FileSelectionBottomSheet.newInstanceWithInfo(
+                    files,
+                    model.id,
+                    FileSelectionBottomSheet.OnFileSelectedCallback { fileName: String? ->
+                        returnSelectedModel(
+                            model,
+                            fileName
+                        )
+                    }
+                )
+            bottomSheet.show(getSupportFragmentManager(), "file_selection")
+            // Also cache it
+            fileInfoCache!!.put(model.id, files)
             return
         }
 
@@ -582,156 +471,7 @@ class ModelBrowserActivity : AppCompatActivity(), HFModelAdapter.OnModelSelectLi
         }
     }
 
-    /**
-     * Enrich models with file information from HuggingFace API
-     * If model_list.json exists, load from it instead of calling API
-     */
-    private fun enrichModelsWithFileInfo(
-        models: MutableList<FirestoreGGUFModel>,
-        onComplete: Runnable?
-    ) {
-        if (models.isEmpty()) {
-            if (onComplete != null) {
-                onComplete.run()
-            }
-            return
-        }
 
-        Thread {
-            // Try to load from cached model_list.json first
-            val cachedModelList = modelListCache?.loadFromCache()
-            if (cachedModelList != null && !cachedModelList.isEmpty()) {
-                Log.d(
-                    "ModelBrowser",
-                    "Found model_list.json with " + cachedModelList.size + " models, loading from cache"
-                )
-
-
-                // Create a map of cached models by ID for quick lookup
-                val cachedMap: MutableMap<String?, ModelSpec?> = HashMap<String?, ModelSpec?>()
-                for (spec in cachedModelList) {
-                    if (spec != null && spec.modelId != null) {
-                        cachedMap.put(spec.modelId, spec)
-                    }
-                }
-
-
-                // Update firestoreModels with cached sizes
-                for (model in models) {
-                    val cached = cachedMap.get(model.repo_id)
-                    if (cached != null && cached.fileSizeBytes > 0) {
-                        model.total_size_gb = cached.fileSizeBytes / (1024.0 * 1024.0 * 1024.0)
-                        Log.d(
-                            "ModelBrowser",
-                            "Updated " + model.repo_id + " with cached size: " + model.total_size_gb + " GB"
-                        )
-                    }
-                }
-
-
-                // Display models with cached data
-                runOnUiThread {
-                    Log.d("ModelBrowser", "Loaded models from cached model_list.json")
-                    // Re-convert to HFModel with updated sizes for accurate filtering
-                    val ggufModels: MutableList<HFModel?> = ArrayList<HFModel?>()
-                    for (firestoreModel in models) {
-                        val hfModel: HFModel? = firestoreModel.toHFModel()
-                        ggufModels.add(hfModel)
-                    }
-
-
-                    // Set the updated models in adapter
-                    adapter?.setModels(ggufModels)
-
-
-                    // Provide downloaded repos
-                    val downloadedRepos: MutableSet<String?> = HashSet<String?>()
-                    val all: MutableMap<String?, DownloadRegistry.DownloadRecord?> = downloadRegistry!!.allRecords
-                    for (e in all.entries) {
-                        val record = e.value
-                        if (record != null && record.repo != null) {
-                            downloadedRepos.add(record.repo)
-                        }
-                    }
-                    adapter?.setDownloadedRepos(downloadedRepos)
-                    if (onComplete != null) {
-                        onComplete.run()
-                    }
-                }
-            } else {
-                // Cache miss or empty, fetch from API
-                Log.d("ModelBrowser", "Cache miss or empty, fetching from HuggingFace API")
-
-                var enrichedCount = 0
-                for (model in models) {
-                    val repoId = model.repo_id
-                    if (repoId.isNullOrEmpty()) {
-                        continue
-                    }
-
-                    try {
-                        // Fetch file info from HuggingFace with blobs=true
-                        val fileInfos: MutableList<HFFileInfo> =
-                            apiClient!!.getModelFilesWithInfo(repoId)
-
-                        if (!fileInfos.isEmpty()) {
-                            // Cache the file info
-                            fileInfoCache!!.put(repoId, fileInfos)
-
-                            // Derive total size from files for accurate filtering
-                            var totalBytes = 0L
-                            for (info in fileInfos) {
-                                if (info.size > 0) {
-                                    totalBytes += info.size
-                                }
-                            }
-                            if (totalBytes > 0) {
-                                model.total_size_gb = totalBytes / (1024.0 * 1024.0 * 1024.0)
-                            }
-
-                            enrichedCount++
-                        }
-                    } catch (e: Exception) {
-                        // Log but continue with other models
-                        Log.e("ModelBrowser", "Failed to fetch files for " + repoId, e)
-                    }
-                }
-
-                val finalCount = enrichedCount
-                runOnUiThread {
-                    Log.d(
-                        "ModelBrowser",
-                        "Enriched " + finalCount + "/" + models.size + " models with file info"
-                    )
-                    // Re-convert to HFModel with updated sizes for accurate filtering
-                    val ggufModels: MutableList<HFModel?> = ArrayList<HFModel?>()
-                    for (firestoreModel in models) {
-                        val hfModel: HFModel? = firestoreModel.toHFModel()
-                        ggufModels.add(hfModel)
-                    }
-
-
-                    // Set the updated models in adapter
-                    adapter?.setModels(ggufModels)
-
-
-                    // Provide downloaded repos
-                    val downloadedRepos: MutableSet<String?> = HashSet<String?>()
-                    val all: MutableMap<String?, DownloadRegistry.DownloadRecord?> = downloadRegistry!!.allRecords
-                    for (e in all.entries) {
-                        val record = e.value
-                        if (record != null && record.repo != null) {
-                            downloadedRepos.add(record.repo)
-                        }
-                    }
-                    adapter?.setDownloadedRepos(downloadedRepos)
-                    if (onComplete != null) {
-                        onComplete.run()
-                    }
-                }
-            }
-        }.start()
-    }
 
     private fun updateEmptyState() {
         if (adapter?.getItemCount() == 0) {
@@ -767,7 +507,8 @@ class ModelBrowserActivity : AppCompatActivity(), HFModelAdapter.OnModelSelectLi
         }
 
         val downloadItem = DownloadItem(fileName, repo, "")
-        downloadItem.status = "Downloading... 0%"
+        downloadItem.status = "Starting..."
+        downloadItem.isIndeterminate = true
         adapter?.updateDownloadState(repo, downloadItem)
 
         val downloadIdHolder = LongArray(1)
@@ -793,6 +534,7 @@ class ModelBrowserActivity : AppCompatActivity(), HFModelAdapter.OnModelSelectLi
                                 "Download completed: " + item.fileName,
                                 Toast.LENGTH_LONG
                             ).show()
+                            sendDownloadCompleteNotification(item, repo!!)
                         }
                     }
                 }
@@ -820,6 +562,7 @@ class ModelBrowserActivity : AppCompatActivity(), HFModelAdapter.OnModelSelectLi
         Toast.makeText(this, "Download started for " + fileName, Toast.LENGTH_SHORT).show()
     }
 
+
     /**
      * Format file size in bytes to readable format
      */
@@ -834,6 +577,41 @@ class ModelBrowserActivity : AppCompatActivity(), HFModelAdapter.OnModelSelectLi
             bytes / 1024.0.pow(digitGroups.toDouble()),
             units[digitGroups]
         )
+    }
+
+    private fun sendDownloadCompleteNotification(item: DownloadItem, repoId: String) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            val channelId = "model_downloads"
+            val channelName = "Model Downloads"
+            val importance = android.app.NotificationManager.IMPORTANCE_DEFAULT
+            val channel = android.app.NotificationChannel(channelId, channelName, importance)
+            val notificationManager = getSystemService(android.app.NotificationManager::class.java)
+            notificationManager.createNotificationChannel(channel)
+        }
+
+        val intent = Intent(this, DownloadedModelsActivity::class.java)
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        val pendingIntent = android.app.PendingIntent.getActivity(
+            this,
+            0,
+            intent,
+            android.app.PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val builder = NotificationCompat.Builder(this, "model_downloads")
+            .setSmallIcon(R.drawable.app_icon) // Use local drawable from NexusLLM module
+            .setContentTitle("Download Complete")
+            .setContentText("Model ${item.fileName} is ready to use.")
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+
+        try {
+            NotificationManagerCompat.from(this).notify(repoId.hashCode(), builder.build())
+        } catch (e: SecurityException) {
+            // Permission might be missing on Android 13+
+            Log.e("ModelBrowser", "Notification permission missing", e)
+        }
     }
 
     override fun onCancelDownload(model: HFModel?) {
@@ -851,11 +629,6 @@ class ModelBrowserActivity : AppCompatActivity(), HFModelAdapter.OnModelSelectLi
 
     companion object {
         private const val PREFS_NAME = "GGUFModelsCache"
-        private const val KEY_MODELS = "cached_models"
-        private const val KEY_LAST_UPDATE = "last_update_time"
-        private val CACHE_VALIDITY_MS = (24 * 60 * 60 * 1000 // 24 hours
-                ).toLong()
-        private const val INITIAL_LOAD_LIMIT = 200 // Load 200 at a time
         private const val LOAD_MORE_THRESHOLD = 20 // Load more when 20 items from bottom
     }
 }

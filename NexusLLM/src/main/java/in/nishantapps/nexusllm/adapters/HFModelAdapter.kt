@@ -260,12 +260,25 @@ class HFModelAdapter(private val listener: OnModelSelectListener?) :
                 if (state.progress >= 100 || "Completed" == state.status) {
                     badgeInstalled.setVisibility(View.VISIBLE)
                     progressLayout.setVisibility(View.GONE)
-                    downloadButton.setVisibility(View.GONE) // Hide download button when completed
+
+                    // Show tick button for completed state
+                    downloadButton.setVisibility(View.VISIBLE)
+                    downloadButton.setIconResource(R.drawable.ic_check)
+                    downloadButton.setText("Ready")
+                    downloadButton.isEnabled = false // Or make it open the chat?
+
                 } else {
                     badgeInstalled.setVisibility(View.GONE)
                     downloadButton.setVisibility(View.GONE)
                     progressLayout.setVisibility(View.VISIBLE)
-                    downloadProgress.setProgress(state.progress)
+
+                    if (state.isIndeterminate) {
+                        downloadProgress.isIndeterminate = true
+                    } else {
+                        downloadProgress.isIndeterminate = false
+                        downloadProgress.progress = state.progress
+                    }
+
                     var text = state.status ?: "Downloading..."
                     if (!state.formattedSpeed.isNullOrEmpty()) {
                         text += " • " + state.formattedSpeed

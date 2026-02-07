@@ -7,6 +7,7 @@ class DownloadItem(var fileName: String?, var repo: String?, var downloadUrl: St
     var status: String? = "Preparing..."
     var formattedSpeed: String? = ""
     var isActive: Boolean = true
+    var isIndeterminate: Boolean = false // Added for UI feedback
     var downloadId: Long
 
     init {

@@ -11,6 +11,7 @@ class HFModel {
     var createdAt: String? = null // Creation date
     var modelType: String? = null // Model type/task
     var totalFileSize: Long = 0 // Total size of all compatible files (bytes)
+    var files: MutableList<HFFileInfo>? = null // List of compatible files
 
     override fun toString(): String {
         return id!!

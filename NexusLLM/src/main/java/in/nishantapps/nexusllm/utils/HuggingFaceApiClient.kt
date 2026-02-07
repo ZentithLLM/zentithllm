@@ -10,6 +10,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import java.util.regex.Pattern
 
 class HuggingFaceApiClient {
     private val client: OkHttpClient
@@ -23,6 +24,138 @@ class HuggingFaceApiClient {
             .followSslRedirects(true)
             .build()
     }
+
+    /**
+     * Fetch GGUF models with pagination support (mirroring JS implementation)
+     */
+    @Throws(IOException::class)
+    fun fetchGGUFModels(
+        search: String? = null,
+        author: String? = null,
+        filter: String? = "gguf,conversational",
+        limit: Int = 10,
+        authToken: String? = null,
+        nextPageUrl: String? = null
+    ): PagedResponse {
+        val url: String = if (nextPageUrl != null) {
+            nextPageUrl
+        } else {
+            val urlBuilder = StringBuilder(API_BASE)
+            urlBuilder.append("?limit=").append(limit)
+
+            if (search != null && search.isNotEmpty()) {
+                urlBuilder.append("&search=").append(search)
+            }
+            if (author != null && author.isNotEmpty()) {
+                urlBuilder.append("&author=").append(author)
+            }
+            if (filter != null && filter.isNotEmpty()) {
+                urlBuilder.append("&filter=").append(filter)
+            }
+            urlBuilder.toString()
+        }
+
+        val requestBuilder = Request.Builder()
+            .url(url)
+            .addHeader("User-Agent", "Mozilla/5.0")
+
+        if (authToken != null) {
+            requestBuilder.addHeader("Authorization", "Bearer $authToken")
+        }
+
+        val request = requestBuilder.build()
+        val response = client.newCall(request).execute()
+
+        try {
+            if (!response.isSuccessful) {
+                throw IOException("HTTP error! status: ${response.code}")
+            }
+
+            // Extract pagination link from headers
+            val linkHeader = response.header("link", null)
+            var nextLink: String? = null
+            if (linkHeader != null) {
+                val matcher = Pattern.compile("<([^>]*)>").matcher(linkHeader)
+                if (matcher.find()) {
+                    nextLink = matcher.group(1)
+                }
+            }
+
+            val jsonData = response.body?.string() ?: "[]"
+            val jsonArray = gson.fromJson(jsonData, JsonArray::class.java)
+            val models = ArrayList<HFModel>()
+
+            if (jsonArray != null) {
+                for (i in 0 until jsonArray.size()) {
+                    val obj = jsonArray.get(i).asJsonObject
+                    val model = parseModelFromJson(obj)
+
+                    if (model != null) {
+                        // Process siblings for GGUF files
+                        if (obj.has("siblings")) {
+                            val siblings = obj.getAsJsonArray("siblings")
+                            model.files = filterGGUFFiles(model.id, siblings)
+                            // Calculate total size
+                            var totalSize = 0L
+                            model.files?.forEach { file ->
+                                totalSize += file.size
+                            }
+                            model.totalFileSize = totalSize
+                        }
+                        models.add(model)
+                    }
+                }
+            }
+
+            return PagedResponse(models, nextLink, nextLink != null)
+
+        } finally {
+            response.close()
+        }
+    }
+
+    private fun filterGGUFFiles(modelId: String?, siblings: JsonArray): MutableList<HFFileInfo> {
+        val files = ArrayList<HFFileInfo>()
+        val shardedPattern = Pattern.compile("-\\d{5}-of-\\d{5}\\.gguf$")
+
+        for (i in 0 until siblings.size()) {
+            val fileObj = siblings.get(i).asJsonObject
+            if (!fileObj.has("rfilename")) continue
+
+            val filename = fileObj.get("rfilename").asString
+            val lowerFilename = filename.lowercase()
+
+            if (lowerFilename.endsWith(".gguf") && !shardedPattern.matcher(lowerFilename).find()) {
+                val info = HFFileInfo()
+                info.filename = filename
+
+                if (fileObj.has("size")) {
+                    info.size = fileObj.get("size").asLong
+                } else if (fileObj.has("lfs") && fileObj.get("lfs").isJsonObject) {
+                    val lfs = fileObj.getAsJsonObject("lfs")
+                    if (lfs.has("size")) {
+                        info.size = lfs.get("size").asLong
+                    }
+                }
+
+                // Retry if size is missing
+                if (info.size <= 0L && modelId != null) {
+                    Log.w(TAG, "File size missing/invalid for $filename. JSON: $fileObj")
+                    Log.d(TAG, "Retrying fetching size via HEAD for $filename")
+                    info.size = fetchFileSizeHead(modelId, filename)
+                }
+
+                files.add(info)
+            }
+        }
+        return files
+    }
+
+    data class PagedResponse(
+        val models: List<HFModel>,
+        val nextUrl: String?,
+        val hasMore: Boolean
+    )
 
     /**
      * Search for GGUF models on HuggingFace
@@ -119,7 +252,7 @@ class HuggingFaceApiClient {
 
         try {
             val url =
-                "https://huggingface.co/api/models/" + repo + "?blobs=true" // blobs=true returns LFS metadata and sizes
+                "https://huggingface.co/api/models/" + repo + "?blobs=true&recursive=true" // blobs=true returns LFS metadata and sizes
 
             val request = Request.Builder()
                 .url(url)
@@ -167,6 +300,7 @@ class HuggingFaceApiClient {
                         }
 
                         if (fileInfo.size <= 0) {
+                            Log.w(TAG, "File size missing for $filename in getModelFilesWithInfo. Retrying via HEAD.")
                             val sizeFromHead = fetchFileSizeHead(repo, filename)
                             fileInfo.size = sizeFromHead
                         }
@@ -275,7 +409,7 @@ class HuggingFaceApiClient {
 
             val response = client.newCall(request).execute()
             if (response.isSuccessful) {
-                val length = response.header("Content-Length")
+                val length = response.header("Content-Length", null)
                 if (length != null && !length.isEmpty()) {
                     try {
                         val size = length.toLong()

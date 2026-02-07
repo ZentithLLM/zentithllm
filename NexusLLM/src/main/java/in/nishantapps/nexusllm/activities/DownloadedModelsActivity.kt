@@ -174,71 +174,16 @@ class DownloadedModelsActivity : AppCompatActivity() {
             ModelManager.unload()
             Toast.makeText(this, "Model unloaded", Toast.LENGTH_SHORT).show()
         } else {
-            // Load
-            val modelLocalPath = model.localPath!!
-            Toast.makeText(this, "Loading model...", Toast.LENGTH_SHORT).show()
-
-            lifecycleScope.launch(Dispatchers.IO) {
-                 try {
-                    // Check available memory and setup params (Logic copied/adapted from ChatActivity)
-                    val actManager = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
-                    val memInfo = android.app.ActivityManager.MemoryInfo()
-                    actManager.getMemoryInfo(memInfo)
-                    val availMb = memInfo.availMem / (1024 * 1024)
-
-                    // Get settings
-                    val prefs = getSharedPreferences("model_settings_" + model.modelId!!.hashCode(), MODE_PRIVATE)
-                    val temp = prefs.getFloat("temperature", 0.7f)
-                    val thinking = prefs.getBoolean("thinking", false)
-                    val useMmap = prefs.getBoolean("useMmap", true)
-                    val useMlock = prefs.getBoolean("useMlock", false)
-                    val minP = prefs.getFloat("minP", 0.05f)
-                    val numThreads = prefs.getInt("numThreads", Runtime.getRuntime().availableProcessors())
-                    val prefContextSize = prefs.getLong("contextSize", -1L)
-                    val prefReasoningBudget = prefs.getInt("reasoningBudget", -1)
-
-                    val contextSize = if (prefContextSize != -1L) prefContextSize else when {
-                        availMb > 8000 -> 16384L
-                        availMb > 4000 -> 8192L
-                        availMb > 2000 -> 4096L
-                        else -> 2048L
-                    }
-
-                    val autoReasoningBudget = when {
-                        availMb > 8000 -> 2048
-                        availMb > 4000 -> 1024
-                        availMb > 2000 -> 512
-                        else -> 256
-                    }
-                    val reasoningBudget = if (prefReasoningBudget != -1) prefReasoningBudget else autoReasoningBudget
-
-                    val params = SmolLM.InferenceParams(
-                        contextSize = contextSize,
-                        storeChats = false,
-                        thinkingMode = if (thinking) SmolLM.ThinkingMode.DEFAULT else SmolLM.ThinkingMode.DISABLED,
-                        reasoningBudget = if (thinking) reasoningBudget else 0,
-                        temperature = temp,
-                        minP = minP,
-                        useMmap = useMmap,
-                        useMlock = useMlock,
-                        numThreads = numThreads
-                    )
-                    ModelManager.load(modelLocalPath, params, prefs.getInt("acceleration", 0) == 1)
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(this@DownloadedModelsActivity, "Model loaded", Toast.LENGTH_SHORT).show()
-                        handleChatClick(model)
-                    }
-                 } catch (e: Exception) {
-                     Log.e("ModelLoad", "Failed", e)
-                     withContext(Dispatchers.Main) {
-                         Toast.makeText(this@DownloadedModelsActivity, "Failed to load: ${e.message}", Toast.LENGTH_LONG).show()
-                     }
-                 }
-            }
+            // Show settings before loading
+            showSettingsDialog(model, true)
         }
     }
 
     private fun handleModelSettingsClick(model: ModelSpec) {
+        showSettingsDialog(model, false)
+    }
+
+    private fun showSettingsDialog(model: ModelSpec, isPreLoad: Boolean) {
         val prefs = getSharedPreferences("model_settings_" + model.modelId!!.hashCode(), MODE_PRIVATE)
 
         // --- Current Values ---
@@ -269,7 +214,6 @@ class DownloadedModelsActivity : AppCompatActivity() {
 
         fun createAutoManualSection(label: String, currentValue: Long, onManualEnabled: (Boolean) -> Unit): Pair<com.google.android.material.button.MaterialButtonToggleGroup, com.google.android.material.textfield.TextInputLayout> {
             container.addView(com.google.android.material.textview.MaterialTextView(this).apply { text = label })
-
             val group = com.google.android.material.button.MaterialButtonToggleGroup(this).apply {
                 isSingleSelection = true; isSelectionRequired = true
                 layoutParams = android.widget.LinearLayout.LayoutParams(-2, -2).apply { setMargins(0, 8, 0, 16) }
@@ -331,8 +275,17 @@ class DownloadedModelsActivity : AppCompatActivity() {
                 layoutParams = android.widget.LinearLayout.LayoutParams(-2, -2).apply { setMargins(0, 8, 0, 24) }
                 val b1 = com.google.android.material.button.MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply { text = "CPU"; id = View.generateViewId() }
                 val b2 = com.google.android.material.button.MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply { text = "GPU"; id = View.generateViewId() }
+                val b2_id = b2.id // workaround for access in lambda
                 addView(b1); addView(b2)
                 check(if (prefs.getInt("acceleration", 0) == 0) b1.id else b2.id)
+
+                // Save state on change for proper reading in save button (though relying on UI state is fine)
+                addOnButtonCheckedListener { _, checkedId, isChecked ->
+                    if (isChecked) {
+                        val isGpu = checkedId == b2_id
+                        prefs.edit().putInt("acceleration", if (isGpu) 1 else 0).apply()
+                    }
+                }
             }
             container.addView(accelGroup)
         }
@@ -365,9 +318,9 @@ class DownloadedModelsActivity : AppCompatActivity() {
 
         // --- Dialog Creation ---
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle("Model Configuration")
+            .setTitle(if (isPreLoad) "Load Configuration" else "Model Configuration")
             .setView(scrollView)
-            .setPositiveButton("Save") { _, _ ->
+            .setPositiveButton(if (isPreLoad) "Load" else "Save") { _, _ ->
                 val editor = prefs.edit()
                 editor.putFloat("temperature", tempSeek.progress / 100f)
                 editor.putBoolean("thinking", thinkSwitch.isChecked)
@@ -381,11 +334,94 @@ class DownloadedModelsActivity : AppCompatActivity() {
                 val budgetIsAuto = budgetSection.first.checkedButtonId == budgetSection.first.getChildAt(0).id
                 editor.putInt("reasoningBudget", if (budgetIsAuto) -1 else budgetSection.second.editText?.text.toString().toIntOrNull() ?: 1024)
 
+                // Save Acceleration
+                if (hasVulkan) {
+                     // Use simpler way: iterate container children
+                     for (i in 0 until container.childCount) {
+                         val child = container.getChildAt(i)
+                         if (child is com.google.android.material.button.MaterialButtonToggleGroup) {
+                            if (child.childCount == 2 && (child.getChildAt(0) as com.google.android.material.button.MaterialButton).text == "CPU") {
+                               val isGpu = child.checkedButtonId != child.getChildAt(0).id
+                               editor.putInt("acceleration", if (isGpu) 1 else 0)
+                               break
+                            }
+                         }
+                     }
+                }
+
                 editor.apply()
+
+                if (isPreLoad) {
+                     loadModelAfterSettings(model)
+                }
             }
             .setNegativeButton("Cancel", null)
             .show()
     }
+
+    private fun loadModelAfterSettings(model: ModelSpec) {
+        val modelLocalPath = model.localPath!!
+        Toast.makeText(this, "Loading model...", Toast.LENGTH_SHORT).show()
+
+        lifecycleScope.launch(Dispatchers.IO) {
+             try {
+                // Check available memory and setup params (Logic copied/adapted from ChatActivity)
+                val actManager = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+                val memInfo = android.app.ActivityManager.MemoryInfo()
+                actManager.getMemoryInfo(memInfo)
+                val availMb = memInfo.availMem / (1024 * 1024)
+
+                // Get settings
+                val prefs = getSharedPreferences("model_settings_" + model.modelId!!.hashCode(), MODE_PRIVATE)
+                val temp = prefs.getFloat("temperature", 0.7f)
+                val thinking = prefs.getBoolean("thinking", false)
+                val useMmap = prefs.getBoolean("useMmap", true)
+                val useMlock = prefs.getBoolean("useMlock", false)
+                val minP = prefs.getFloat("minP", 0.05f)
+                val numThreads = prefs.getInt("numThreads", Runtime.getRuntime().availableProcessors())
+                val prefContextSize = prefs.getLong("contextSize", -1L)
+                val prefReasoningBudget = prefs.getInt("reasoningBudget", -1)
+
+                val contextSize = if (prefContextSize != -1L) prefContextSize else when {
+                    availMb > 8000 -> 16384L
+                    availMb > 4000 -> 8192L
+                    availMb > 2000 -> 4096L
+                    else -> 2048L
+                }
+
+                val autoReasoningBudget = when {
+                    availMb > 8000 -> 2048
+                    availMb > 4000 -> 1024
+                    availMb > 2000 -> 512
+                    else -> 256
+                }
+                val reasoningBudget = if (prefReasoningBudget != -1) prefReasoningBudget else autoReasoningBudget
+
+                val params = SmolLM.InferenceParams(
+                    contextSize = contextSize,
+                    storeChats = false,
+                    thinkingMode = if (thinking) SmolLM.ThinkingMode.DEFAULT else SmolLM.ThinkingMode.DISABLED,
+                    reasoningBudget = if (thinking) reasoningBudget else 0,
+                    temperature = temp,
+                    minP = minP,
+                    useMmap = useMmap,
+                    useMlock = useMlock,
+                    numThreads = numThreads
+                )
+                ModelManager.load(modelLocalPath, params, prefs.getInt("acceleration", 0) == 1)
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@DownloadedModelsActivity, "Model loaded", Toast.LENGTH_SHORT).show()
+                    handleChatClick(model)
+                }
+             } catch (e: Exception) {
+                 Log.e("ModelLoad", "Failed", e)
+                 withContext(Dispatchers.Main) {
+                     Toast.makeText(this@DownloadedModelsActivity, "Failed to load: ${e.message}", Toast.LENGTH_LONG).show()
+                 }
+             }
+        }
+    }
+
     private fun handleModelLongClick(model: ModelSpec) {
         val options = arrayOf("Export Model", "Delete Model") // Added delete for example
 
