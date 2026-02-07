@@ -38,15 +38,6 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data
-                    android:scheme="https"
-                    android:host="zentithllm.nishantapps.in"
-                    android:pathPrefix="/download" />
-                <data
-                    android:scheme="https"
-                    android:host="nexusllm.nishantapps.in"
-                    android:pathPrefix="/download" />
             </intent-filter>
         </activity>
     </application>
