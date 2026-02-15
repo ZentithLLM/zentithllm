@@ -62,8 +62,11 @@ class HuggingFaceDownloader(context: Context) {
      * Supports both standard repo URLs and direct file URLs
      */
     private fun buildHuggingFaceUrl(repo: String, fileName: String?): String {
-        // If repo already contains full URL, use it
+        // If repo already contains full URL, use it but validate domain
         if (repo.startsWith("http://") || repo.startsWith("https://")) {
+            if (!SecurityUtils.isValidHuggingFaceUrl(repo)) {
+                throw SecurityException("Invalid URL domain. Only HuggingFace domains are allowed.")
+            }
             return repo
         }
 
@@ -108,6 +111,11 @@ class HuggingFaceDownloader(context: Context) {
                 // Manual redirect handling for some cases
                 val loc = conn.getHeaderField("Location")
                 if (loc != null) {
+                    // SECURITY: Validate redirect URL
+                    if (!SecurityUtils.isValidHuggingFaceUrl(loc)) {
+                        throw SecurityException("Redirect to invalid domain blocked")
+                    }
+
                     conn.disconnect()
                     url = URL(loc)
                     conn = url.openConnection() as HttpURLConnection?
