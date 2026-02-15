@@ -5,9 +5,14 @@ import android.util.Log
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import `in`.nishantapps.nexusllm.models.ModelSpec
+import `in`.nishantapps.nexusllm.utils.SecureStorage
+import java.io.BufferedReader
 import java.io.File
 import java.io.FileReader
 import java.io.FileWriter
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
+import java.io.IOException
 
 /**
  * Persists the complete model list to model_list.json in app files directory.
@@ -32,14 +37,34 @@ class ModelListCache(private val context: Context) {
                 return null
             }
 
-            FileReader(cacheFile).use { reader ->
-                val listType = object : TypeToken<MutableList<ModelSpec?>?>() {}.getType()
-                val models = gson.fromJson<MutableList<ModelSpec?>?>(reader, listType)
-                Log.d(
-                    TAG,
-                    "Loaded " + (if (models != null) models.size else 0) + " models from permanent storage"
-                )
-                return models
+            // Try encrypted read first
+            try {
+                val encryptedFile = SecureStorage.getEncryptedFile(context, cacheFile)
+                val inputStream = encryptedFile.openFileInput()
+                BufferedReader(InputStreamReader(inputStream)).use { reader ->
+                    val listType = object : TypeToken<MutableList<ModelSpec?>?>() {}.getType()
+                    val models = gson.fromJson<MutableList<ModelSpec?>?>(reader, listType)
+                    Log.d(
+                        TAG,
+                        "Loaded " + (if (models != null) models.size else 0) + " models from encrypted storage"
+                    )
+                    return models
+                }
+            } catch (e: Exception) {
+                // Fallback to plain text read (migration)
+                FileReader(cacheFile).use { reader ->
+                    val listType = object : TypeToken<MutableList<ModelSpec?>?>() {}.getType()
+                    val models = gson.fromJson<MutableList<ModelSpec?>?>(reader, listType)
+                    Log.d(
+                        TAG,
+                        "Loaded " + (if (models != null) models.size else 0) + " models from plain storage (migrating)"
+                    )
+                    // Save as encrypted immediately to complete migration
+                    if (models != null) {
+                        saveToCache(models)
+                    }
+                    return models
+                }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error loading storage", e)
@@ -53,15 +78,19 @@ class ModelListCache(private val context: Context) {
     fun saveToCache(models: MutableList<ModelSpec?>?) {
         try {
             val cacheFile = this.cacheFile
-            if (!cacheFile.getParentFile().exists()) {
-                cacheFile.getParentFile().mkdirs()
+            cacheFile.parentFile?.let { parent ->
+                if (!parent.exists()) {
+                    parent.mkdirs()
+                }
             }
 
-            FileWriter(cacheFile).use { writer ->
+            val encryptedFile = SecureStorage.getEncryptedFile(context, cacheFile)
+            val outputStream = encryptedFile.openFileOutput()
+            OutputStreamWriter(outputStream).use { writer ->
                 gson.toJson(models, writer)
                 Log.d(
                     TAG,
-                    "Saved " + (if (models != null) models.size else 0) + " models to permanent storage"
+                    "Saved " + (if (models != null) models.size else 0) + " models to encrypted storage"
                 )
             }
         } catch (e: Exception) {

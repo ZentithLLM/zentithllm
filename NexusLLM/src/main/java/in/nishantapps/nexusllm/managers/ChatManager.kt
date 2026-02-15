@@ -8,15 +8,17 @@ import android.util.Log
 import android.widget.TextView
 import `in`.nishantapps.nexusllm.models.ChatItem
 import `in`.nishantapps.nexusllm.models.Message
+import `in`.nishantapps.nexusllm.utils.SecureStorage
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.File
 import java.io.FileReader
-import java.io.FileWriter
 import java.io.FilenameFilter
 import java.io.IOException
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
 import kotlin.Boolean
 import kotlin.Comparator
 import kotlin.Exception
@@ -90,6 +92,50 @@ class ChatManager(private val context: Context) {
     }
 
     /**
+     * Helper to read chat file content (Encrypted -> Plain fallback)
+     */
+    private fun readChatFile(file: File): String {
+        return try {
+            val encryptedFile = SecureStorage.getEncryptedFile(context, file)
+            val inputStream = encryptedFile.openFileInput()
+            BufferedReader(InputStreamReader(inputStream)).use { it.readText() }
+        } catch (e: Exception) {
+            // Fallback to plain text (migration scenario)
+            val content = BufferedReader(FileReader(file)).use { it.readText() }
+            // Migrate to encrypted immediately
+            try {
+                writeChatFile(file, content)
+            } catch (e: Exception) {
+                // Ignore write error during read, but log it
+                e.printStackTrace()
+            }
+            content
+        }
+    }
+
+    /**
+     * Helper to write chat file content (Encrypted)
+     */
+    private fun writeChatFile(file: File, content: String) {
+        val parent = file.parentFile
+        if (parent != null && !parent.exists()) {
+            parent.mkdirs()
+        }
+
+        // If file exists and we are writing, we just overwrite.
+        // If it was plain text, the new file will be encrypted.
+        val encryptedFile = SecureStorage.getEncryptedFile(context, file)
+
+        // Use delete() before writing if you want to ensure no corruption if encryption format differs,
+        // but openFileOutput usually handles it.
+        // However, EncryptedFile.Builder ensures correct file.
+        // Note: EncryptedFile stores IV in the file. Overwriting works fine.
+
+        val outputStream = encryptedFile.openFileOutput()
+        OutputStreamWriter(outputStream).use { it.write(content) }
+    }
+
+    /**
      * Saves current chat to a JSON file
      */
     fun saveCurrentChat(messages: MutableList<Message>?, modelName: String? = null, modelPath: String? = null, modelConfig: Map<String, Any>? = null) {
@@ -112,14 +158,8 @@ class ChatManager(private val context: Context) {
             var oldData: JSONObject? = null
             if (chatFile.exists()) {
                 try {
-                    val content = StringBuilder()
-                    val reader = BufferedReader(FileReader(chatFile))
-                    var line: String?
-                    while ((reader.readLine().also { line = it }) != null) {
-                        content.append(line)
-                    }
-                    reader.close()
-                    oldData = JSONObject(content.toString())
+                    val content = readChatFile(chatFile)
+                    oldData = JSONObject(content)
 
                     if (oldData.has("isPinned")) chatData.put("isPinned", oldData.getBoolean("isPinned"))
                     if (oldData.has("isArchived")) chatData.put("isArchived", oldData.getBoolean("isArchived"))
@@ -173,11 +213,8 @@ class ChatManager(private val context: Context) {
             }
             chatData.put("messages", messagesArray)
 
-            // Save to file
-            // chatFile is already defined above
-            val writer = FileWriter(chatFile)
-            writer.write(chatData.toString(2)) // Pretty print with 2-space indent
-            writer.close()
+            // Save to file (Encrypted)
+            writeChatFile(chatFile, chatData.toString(2))
 
             this.isChatModified = false
 
@@ -203,17 +240,11 @@ class ChatManager(private val context: Context) {
                 return
             }
 
-            // Read file content
-            val content = StringBuilder()
-            val reader = BufferedReader(FileReader(chatFile))
-            var line: String?
-            while ((reader.readLine().also { line = it }) != null) {
-                content.append(line)
-            }
-            reader.close()
+            // Read file content (Encrypted with fallback)
+            val content = readChatFile(chatFile)
 
             // Parse JSON
-            val chatData = JSONObject(content.toString())
+            val chatData = JSONObject(content)
             val title = chatData.optString("title", "")
             val modelName = chatData.optString("modelName", null)
             val modelPath = chatData.optString("modelPath", null)
@@ -275,6 +306,8 @@ class ChatManager(private val context: Context) {
             e.printStackTrace()
         } catch (e: IOException) {
             e.printStackTrace()
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
     }
 
@@ -326,16 +359,10 @@ class ChatManager(private val context: Context) {
                 val chatFile = File(chatDir, chatId + ".json")
 
                 if (chatFile.exists()) {
-                    // Read basic chat info
-                    val content = StringBuilder()
-                    val reader = BufferedReader(FileReader(chatFile))
-                    var line: String?
-                    while ((reader.readLine().also { line = it }) != null) {
-                        content.append(line)
-                    }
-                    reader.close()
+                    // Read basic chat info (Encrypted with fallback)
+                    val content = readChatFile(chatFile)
 
-                    val chatData = JSONObject(content.toString())
+                    val chatData = JSONObject(content)
                     val title = chatData.optString("title", "New Chat")
                     val timestamp = chatData.optLong("timestamp", 0)
                     val modelName = chatData.optString("modelName", null)
@@ -383,6 +410,7 @@ class ChatManager(private val context: Context) {
             })
 
         } catch (e: Exception) {
+            e.printStackTrace()
         }
 
         return chatItems
@@ -395,20 +423,14 @@ class ChatManager(private val context: Context) {
             val chatFile = File(chatDir, "$chatId.json")
             if (!chatFile.exists()) return
 
-            val content = StringBuilder()
-            val reader = BufferedReader(FileReader(chatFile))
-            var line: String?
-            while (reader.readLine().also { line = it } != null) {
-                content.append(line)
-            }
-            reader.close()
+            // Read (Encrypted with fallback)
+            val content = readChatFile(chatFile)
 
-            val chatData = JSONObject(content.toString())
+            val chatData = JSONObject(content)
             update(chatData)
 
-            val writer = FileWriter(chatFile)
-            writer.write(chatData.toString(2))
-            writer.close()
+            // Write (Encrypted)
+            writeChatFile(chatFile, chatData.toString(2))
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -592,7 +614,3 @@ class ChatManager(private val context: Context) {
         private const val CHAT_STORAGE_DIR = "saved_chats"
     }
 }
-
-
-
-
