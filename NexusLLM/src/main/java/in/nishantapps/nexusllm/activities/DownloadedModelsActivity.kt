@@ -524,10 +524,8 @@ class DownloadedModelsActivity : AppCompatActivity() {
                 // SECURITY: Prevent path traversal vulnerabilities
                 // Ensure that the resulting file path is within the models directory
                 val destFile = File(destDir, fileName)
-                var canonicalDestDir = destDir.canonicalPath
-                // Ensure directory path ends with separator for correct prefix check
-                if (!canonicalDestDir.endsWith(File.separator)) {
-                    canonicalDestDir += File.separator
+                val canonicalDestDir = destDir.canonicalPath.let { 
+                    if (!it.endsWith(File.separator)) it + File.separator else it
                 }
                 
                 if (!destFile.canonicalPath.startsWith(canonicalDestDir)) {
