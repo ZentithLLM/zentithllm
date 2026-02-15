@@ -93,6 +93,14 @@ class HuggingFaceDownloader(context: Context) {
             conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
             conn.setRequestProperty("Accept-Encoding", "identity")
             conn.setRequestProperty("Connection", "keep-alive")
+
+            // Add Authorization header if token exists
+            val prefs = context.getSharedPreferences("GGUFModelsCache", Context.MODE_PRIVATE)
+            val token = prefs.getString("hf_access_token", null)
+            if (!token.isNullOrEmpty()) {
+                conn.setRequestProperty("Authorization", "Bearer $token")
+            }
+
             conn.connect()
 
             val code = conn.getResponseCode()

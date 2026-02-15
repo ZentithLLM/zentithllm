@@ -46,7 +46,7 @@ class ChatManager(private val context: Context) {
 
     interface ChatChangeCallback {
         fun onChatSaved(chatId: String?)
-        fun onChatLoaded(chatId: String?, messages: MutableList<Message?>?, title: String?, modelName: String?, modelPath: String?)
+        fun onChatLoaded(chatId: String?, messages: MutableList<Message?>?, title: String?, modelName: String?, modelPath: String?, modelConfig: Map<String, Any>? = null)
         fun onChatCleared()
         fun onChatTitleUpdated(title: String?)
     }
@@ -92,7 +92,7 @@ class ChatManager(private val context: Context) {
     /**
      * Saves current chat to a JSON file
      */
-    fun saveCurrentChat(messages: MutableList<Message>?, modelName: String? = null, modelPath: String? = null) {
+    fun saveCurrentChat(messages: MutableList<Message>?, modelName: String? = null, modelPath: String? = null, modelConfig: Map<String, Any>? = null) {
         if (currentChatId == null || messages == null || messages.isEmpty()) {
             return
         }
@@ -107,8 +107,9 @@ class ChatManager(private val context: Context) {
             // Create JSON object for chat
             val chatData = JSONObject()
 
-            // Preserve flags if file exists
+            // Preserve flags and existing data if file exists
             val chatFile = File(chatDir, currentChatId + ".json")
+            var oldData: JSONObject? = null
             if (chatFile.exists()) {
                 try {
                     val content = StringBuilder()
@@ -118,7 +119,8 @@ class ChatManager(private val context: Context) {
                         content.append(line)
                     }
                     reader.close()
-                    val oldData = JSONObject(content.toString())
+                    oldData = JSONObject(content.toString())
+
                     if (oldData.has("isPinned")) chatData.put("isPinned", oldData.getBoolean("isPinned"))
                     if (oldData.has("isArchived")) chatData.put("isArchived", oldData.getBoolean("isArchived"))
                 } catch (e: Exception) {
@@ -131,6 +133,17 @@ class ChatManager(private val context: Context) {
             chatData.put("title", if (fullChatTitle.isEmpty()) "New Chat" else fullChatTitle)
             if (modelName != null) chatData.put("modelName", modelName)
             if (modelPath != null) chatData.put("modelPath", modelPath)
+
+            // Save model configuration
+            if (modelConfig != null) {
+                val configJson = JSONObject()
+                for ((k, v) in modelConfig) {
+                    configJson.put(k, v)
+                }
+                chatData.put("modelConfig", configJson)
+            } else if (oldData != null && oldData.has("modelConfig")) {
+                chatData.put("modelConfig", oldData.getJSONObject("modelConfig"))
+            }
 
             // Convert messages to JSON array
             val messagesArray = JSONArray()
@@ -147,6 +160,13 @@ class ChatManager(private val context: Context) {
                     messageObj.put("prefillSpeed", message.prefillSpeed)
                     messageObj.put("decodeSpeed", message.decodeSpeed)
                     messageObj.put("latency", message.latency)
+
+                    if (message.thinkingDuration > 0) {
+                        messageObj.put("thinkingDuration", message.thinkingDuration)
+                    }
+                    if (message.thinkingContent != null) {
+                        messageObj.put("thinkingContent", message.thinkingContent)
+                    }
                 }
 
                 messagesArray.put(messageObj)
@@ -199,6 +219,17 @@ class ChatManager(private val context: Context) {
             val modelPath = chatData.optString("modelPath", null)
             val messagesArray = chatData.getJSONArray("messages")
 
+            var modelConfig: MutableMap<String, Any>? = null
+            if (chatData.has("modelConfig")) {
+                val configJson = chatData.getJSONObject("modelConfig")
+                modelConfig = HashMap()
+                val keys = configJson.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    modelConfig[key] = configJson.get(key)
+                }
+            }
+
             // Load messages
             val messages: MutableList<Message?> = ArrayList<Message?>()
             for (i in 0..<messagesArray.length()) {
@@ -215,6 +246,10 @@ class ChatManager(private val context: Context) {
                     message.prefillSpeed = messageObj.optDouble("prefillSpeed", 0.0)
                     message.decodeSpeed = messageObj.optDouble("decodeSpeed", 0.0)
                     message.latency = messageObj.optDouble("latency", 0.0)
+                    message.thinkingDuration = messageObj.optLong("thinkingDuration", 0)
+                    if (messageObj.has("thinkingContent")) {
+                        message.thinkingContent = messageObj.getString("thinkingContent")
+                    }
                     message.isDone = true // Loaded messages are complete
                 }
 
@@ -226,7 +261,7 @@ class ChatManager(private val context: Context) {
             fullChatTitle = title
 
             if (callback != null) {
-                callback!!.onChatLoaded(chatId, messages, title, modelName, modelPath)
+                callback!!.onChatLoaded(chatId, messages, title, modelName, modelPath, modelConfig)
             }
 
             // Update chat title if available

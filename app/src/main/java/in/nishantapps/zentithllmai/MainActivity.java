@@ -22,9 +22,11 @@ public class MainActivity extends AppCompatActivity {
     private SplitInstallManager splitInstallManager;
     private static final String NEXUS_LLM_MODULE = "NexusLLM";
     private int mySessionId = 0;
+    private android.widget.ProgressBar progressBar;
+    private android.widget.TextView progressText;
 
     private final SplitInstallStateUpdatedListener listener = state -> {
-        if (state.sessionId() == mySessionId) {
+        if (mySessionId == 0 || state.sessionId() == mySessionId) {
             switch (state.status()) {
                 case SplitInstallSessionStatus.DOWNLOADING:
                     // Display loading progress
@@ -33,6 +35,18 @@ public class MainActivity extends AppCompatActivity {
 
                     Log.i("MainActivity", "Downloading: " + progress + "/" + totalBytes);
                     // Update progress bar here
+                    if (totalBytes > 0) {
+                        int p = (int) ((progress * 100) / totalBytes);
+                        if (progressBar != null) {
+                            progressBar.setIndeterminate(false);
+                            progressBar.setProgress(p);
+                        }
+                        if (progressText != null) {
+                            String progressMb = String.format("%.2f MB", progress / (1024.0 * 1024.0));
+                            String totalMb = String.format("%.2f MB", totalBytes / (1024.0 * 1024.0));
+                            progressText.setText(progressMb + " / " + totalMb);
+                        }
+                    }
                     break;
                 case SplitInstallSessionStatus.INSTALLED:
                     launchChatActivity();
@@ -56,6 +70,9 @@ public class MainActivity extends AppCompatActivity {
             return insets;
         });
 
+        progressBar = findViewById(R.id.progressBar);
+        progressText = findViewById(R.id.textView3);
+
         loadNexusLLMModule();
     }
 
@@ -73,7 +90,6 @@ public class MainActivity extends AppCompatActivity {
 
     private void loadNexusLLMModule() {
         if (splitInstallManager.getInstalledModules().contains(NEXUS_LLM_MODULE)) {
-            Toast.makeText(this, "Module already installed", Toast.LENGTH_SHORT).show();
             launchChatActivity();
             return;
         }
@@ -93,5 +109,6 @@ public class MainActivity extends AppCompatActivity {
         Intent intent = new Intent();
         intent.setClassName(getPackageName(), "in.nishantapps.nexusllm.activities.ChatActivity");
         startActivity(intent);
+        finishAffinity();
     }
 }

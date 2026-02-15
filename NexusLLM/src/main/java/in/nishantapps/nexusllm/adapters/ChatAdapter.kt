@@ -1,5 +1,6 @@
 package `in`.nishantapps.nexusllm.adapters
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
 import android.os.Handler
@@ -28,33 +29,24 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class ChatAdapter(context: Context?) : RecyclerView.Adapter<ChatAdapter.MessageViewHolder?>() {
+class ChatAdapter(context: Context?) : RecyclerView.Adapter<ChatAdapter.ChatViewHolder>() {
     private val messages: MutableList<ChatMessage> = ArrayList<ChatMessage>()
-    private val inflater: LayoutInflater
+    private val inflater: LayoutInflater = LayoutInflater.from(context)
     private var isThinkingEnabled: Boolean = true
 
-    private val markwon: Markwon
-
-    init {
-        this.inflater = LayoutInflater.from(context)
-
-        val grammarLocator = try {
-            val name = "in.nishantapps.nexusllm.utils.AppPrismBundleGrammarLocator"
-            Class.forName(name).newInstance() as GrammarLocator
-        } catch (t: Throwable) {
-            object : GrammarLocator {
-                override fun grammar(prism4j: Prism4j, language: String): Prism4j.Grammar? = null
-                override fun languages(): Set<String> = emptySet()
-            }
-        }
-
-        val prism4j = Prism4j(grammarLocator)
-
-        markwon = Markwon.builder(context!!)
+    private val markwon: Markwon = Markwon.builder(context!!)
             .usePlugin(HtmlPlugin.create())
             .usePlugin(LinkifyPlugin.create())
             .usePlugin(TablePlugin.create(context))
-            .usePlugin(SyntaxHighlightPlugin.create(prism4j, Prism4jThemeDarkula.create()))
+            .usePlugin(SyntaxHighlightPlugin.create(Prism4j(try {
+                val name = "in.nishantapps.nexusllm.utils.AppPrismBundleGrammarLocator"
+                Class.forName(name).getDeclaredConstructor().newInstance() as GrammarLocator
+            } catch (_: Throwable) {
+                object : GrammarLocator {
+                    override fun grammar(prism4j: Prism4j, language: String): Prism4j.Grammar? = null
+                    override fun languages(): Set<String> = emptySet()
+                }
+            }), Prism4jThemeDarkula.create()))
             .usePlugin(object : AbstractMarkwonPlugin() {
                 override fun configureTheme(builder: MarkwonTheme.Builder) {
                     builder.codeBlockBackgroundColor(Color.BLACK)
@@ -62,18 +54,17 @@ class ChatAdapter(context: Context?) : RecyclerView.Adapter<ChatAdapter.MessageV
                 }
             })
             .build()
-    }
 
     fun setThinkingEnabled(enabled: Boolean) {
         this.isThinkingEnabled = enabled
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): MessageViewHolder {
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ChatViewHolder {
         val v: View = inflater.inflate(R.layout.item_chat_message, parent, false)
-        return MessageViewHolder(v)
+        return ChatViewHolder(v)
     }
 
-    override fun onBindViewHolder(holder: MessageViewHolder, position: Int) {
+    override fun onBindViewHolder(holder: ChatViewHolder, position: Int) {
         val msg: ChatMessage = messages.get(position)
         val container = holder.messageContainer
         container.removeAllViews()
@@ -164,52 +155,46 @@ class ChatAdapter(context: Context?) : RecyclerView.Adapter<ChatAdapter.MessageV
             if (!mainContent.isEmpty()) {
                 // Parse and split code blocks for mixed content
                  val parts = mainContent.split("```")
-
-                 // Smart View Reuse: Check if structure matches
-                 // Note: parts contains empty strings if text starts/ends with code block or double newlines.
-                 // We filter empty parts in creation loop, so we must filter here too to match indices.
                  val filteredParts = parts.filterIndexed { index, part ->
-                     // Logic mimics creation: text parts (even) are kept if trimmed not empty, code parts (odd) always kept
                      if (index % 2 == 0) part.trim().isNotEmpty() else true
                  }
 
                  // If structure mismatch, rebuild everything
                  if (container.childCount != filteredParts.size) {
                      container.removeAllViews()
-                     filteredParts.forEachIndexed { i, partVal ->
-                         // Re-calc original index or just process filtered list knowing context?
-                         // Issue: we need to know if it is TEXT or CODE.
-                         // filteredParts doesn't preserve strict odd/even property if we removed items.
-                         // Better approach: Re-iterate original 'parts' and decide actions.
-                     }
-                     // Let's stick to full rebuild if count differs or simplifed logic for now
-                     container.removeAllViews() // Clear for rebuild
                  }
-
-                 // To implement reuse correctly, we need a consistent mapping.
-                 // Let's iterate 'parts' again and match with container children one by one.
-                 // If container is empty (cleared or new), we create. If not, we update.
-
                  var childIndex = 0
                  for (i in parts.indices) {
                      val part = parts[i]
-                     val isCode = (i % 2 != 0)
-                     val isText = !isCode
-
-                     if (isText && part.trim().isEmpty()) continue // Skip empty text parts
+                     val isOddIndex = (i % 2 != 0)
+                     val isClosedCode = isOddIndex && (i < parts.size - 1)
+                     // Show WebView only if code block is closed AND generation is finished
+                     val showWebView = isClosedCode && !msg.isGenerating
+                     val isText = !showWebView
+                     if (!isOddIndex && part.trim().isEmpty()) continue
 
                      // Check if valid view generally exists at this index
                      val existingView = if (childIndex < container.childCount) container.getChildAt(childIndex) else null
 
                      if (isText) {
+                         var textToShow = part
+                         // If this is an open code block (odd index), wrap it in backticks so Markwon renders it as a code block
+                         if (isOddIndex) {
+                             textToShow = "```$part"
+                             // If it is closed but we are showing as text (because generating), add closing backticks for better rendering
+                             if (isClosedCode) {
+                                 textToShow += "\n```"
+                             }
+                         }
+
                          if (existingView is TextView) {
                              // Update existing TextView
                              // Only setMarkdown if text changed to avoid flicker
-                             if (existingView.tag != part) { // Use tag to store raw text for comparison
+                             if (existingView.tag != textToShow) { // Use tag to store raw text for comparison
                                  existingView.setTextColor(Color.parseColor("#E0E0E0"))
                                  existingView.textSize = 16f
-                                 markwon.setMarkdown(existingView, part)
-                                 existingView.tag = part
+                                 markwon.setMarkdown(existingView, textToShow)
+                                 existingView.tag = textToShow
                              }
                          } else {
                              // Type mismatch or new view needed
@@ -217,45 +202,38 @@ class ChatAdapter(context: Context?) : RecyclerView.Adapter<ChatAdapter.MessageV
                              val textView = TextView(container.context)
                              textView.setTextColor(Color.parseColor("#E0E0E0"))
                              textView.textSize = 16f
-                             markwon.setMarkdown(textView, part)
-                             textView.tag = part
+                             markwon.setMarkdown(textView, textToShow)
+                             textView.tag = textToShow
                              container.addView(textView, childIndex)
                          }
                      } else {
-                         // CODE PART
+                         // CODE PART (Closed block -> WebView)
                          val newlineIndex = part.indexOf('\n')
                          var lang = "javascript"
                          var code = part
                          if (newlineIndex != -1) {
                              lang = part.substring(0, newlineIndex).trim()
-                             if (lang.isEmpty()) lang = "javascript"
+                             if (lang.isEmpty()) lang = "text"
                              code = part.substring(newlineIndex + 1)
                          }
 
                          if (existingView is android.webkit.WebView) {
-                             // Update existing WebView
                              val escapedCode = code.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "")
-                             // Call updateEditor with append=false (full update) but rely on JS check
                              existingView.evaluateJavascript("updateEditor(\"$escapedCode\", \"$lang\", false);", null)
-
-                             // Update height if lines changed significantly?
-                             // Monaco resizes automatically if layout is good, but WebView height is fixed in LayoutParams currently.
-                             // We might need to resize WebView container.
                              val lines = code.split('\n').size
                              val heightDp = (lines * 20) + 50
                              val density = container.context.resources.displayMetrics.density
                              val heightPx = (heightDp * density).toInt()
-
                              if (existingView.layoutParams.height != heightPx) {
                                  existingView.layoutParams.height = heightPx
                                  existingView.requestLayout()
                              }
                          } else {
-                             // Create new WebView
                              if (existingView != null) container.removeViewAt(childIndex)
 
                              val webView = android.webkit.WebView(container.context)
                              val webSettings = webView.getSettings()
+                             @SuppressLint("SetJavaScriptEnabled")
                              webSettings.javaScriptEnabled = true
                              webSettings.domStorageEnabled = true
                              webSettings.allowFileAccess = true
@@ -334,7 +312,7 @@ class ChatAdapter(context: Context?) : RecyclerView.Adapter<ChatAdapter.MessageV
         return sdf.format(Date(timestamp))
     }
 
-    class MessageViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+    class ChatViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         var messageContainer: LinearLayout
         var timestampText: TextView
         var thinkingBox: LinearLayout

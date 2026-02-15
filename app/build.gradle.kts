@@ -12,8 +12,8 @@ android {
         applicationId = "in.nishantapps.zentithllmai"
         minSdk = 29
         targetSdk = 36
-        versionCode = 19
-        versionName = "3.0.0.0.100"
+        versionCode = 21
+        versionName = "3.0.0.0.300"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -172,7 +172,6 @@ android {
 
 dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
-
     implementation(libs.appcompat)
     implementation(libs.material)
     implementation(libs.activity)

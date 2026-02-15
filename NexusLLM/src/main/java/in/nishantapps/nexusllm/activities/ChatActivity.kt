@@ -17,7 +17,6 @@ import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.LinearLayoutCompat
 import androidx.cardview.widget.CardView
@@ -29,6 +28,7 @@ import androidx.drawerlayout.widget.DrawerLayout
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.play.core.splitcompat.SplitCompat
 import `in`.nishantapps.nexusllm.R
@@ -41,6 +41,7 @@ import `in`.nishantapps.nexusllm.models.ChatMessage
 import `in`.nishantapps.nexusllm.models.Message
 import io.aatricks.llmedge.SmolLM
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -60,8 +61,6 @@ class ChatActivity : AppCompatActivity() {
     private var chatRecycleView: RecyclerView? = null
     private var chatAdapter: ChatAdapter? = null
     private var chatHistoryAdapter: ChatHistoryAdapter? = null
-    // Remove local smol instance
-    // private val smol = SmolLM(useVulkan = true)
     private var isModelLoaded = false
     private var chatManager: ChatManager? = null
     private var menuIcon: ImageView? = null
@@ -75,11 +74,33 @@ class ChatActivity : AppCompatActivity() {
     private val playbackHandler = Handler(Looper.getMainLooper())
     private var mediaRecorder: MediaRecorder? = null
     private var mediaPlayer: MediaPlayer? = null
-
-    // Model info persistence
+    private var searchChatsInput: android.widget.EditText? = null
+    private var fullChatHistory: MutableList<ChatItem> = ArrayList()
+    private var newChatDrawerBtn: View? = null
     private var currentModelId: String? = null
     private var currentModelLocalPath: String? = null
     private var currentModelName: String? = null
+    private var generationJob: Job? = null
+    private var isGenerating = false
+    private var currentModelConfig: MutableMap<String, Any> = HashMap()
+
+    private var userManager: `in`.nishantapps.nexusllm.managers.UserManager? = null
+    private var userProfileSection: View? = null
+    private var userAvatarView: ImageView? = null
+    private var userNameView: TextView? = null
+
+    private val pickAvatarLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.GetContent()
+    ) { uri: android.net.Uri? ->
+        if (uri != null) {
+            val path = userManager?.saveAvatarToInternalStorage(uri)
+            if (path != null) {
+                userManager?.userAvatarUri = path
+                updateUserProfileUI()
+                // Also update the dialog avatar if it's open, but simpler to just reopen or letting user see update on main UI
+            }
+        }
+    }
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
@@ -105,11 +126,12 @@ class ChatActivity : AppCompatActivity() {
         setupChatList()
         setupDrawer()
 
+        checkFirstLaunch()
+
         // Get model data passed from the previous selection activity
         val intent = getIntent()
         val modelId = intent.getStringExtra("model_id")
         val modelLocalPath = intent.getStringExtra("model_local_path")
-        val modelFileName = if (modelLocalPath != null) File(modelLocalPath).getName() else null
         val modelName = intent.getStringExtra("model_name") ?: "Choose a model"
 
         this.currentModelId = modelId
@@ -125,19 +147,50 @@ class ChatActivity : AppCompatActivity() {
                 loadChatHistory()
             }
 
-            override fun onChatLoaded(chatId: String?, messages: MutableList<Message?>?, title: String?, modelName: String?, modelPath: String?) {
+            override fun onChatLoaded(chatId: String?, messages: MutableList<Message?>?, title: String?, modelName: String?, modelPath: String?, modelConfig: Map<String, Any>?) {
                  if (messages != null) {
                      chatAdapter?.clear()
+
+                     // Hide welcome screen elements if there are messages
+                     if (messages.isNotEmpty()) {
+                        welcomeImage?.visibility = View.GONE
+                        welcomeText?.visibility = View.GONE
+                        privacyText?.visibility = View.GONE
+
+                        inputContainer?.let { container ->
+                            if (container.layoutParams is ConstraintLayout.LayoutParams) {
+                                val params = container.layoutParams as ConstraintLayout.LayoutParams
+                                params.topToTop = ConstraintLayout.LayoutParams.UNSET
+                                params.setMargins(0, 0, 0, 0)
+                                container.layoutParams = params
+                                container.background = androidx.appcompat.content.res.AppCompatResources.getDrawable(this@ChatActivity, R.drawable.bg_input_area_top_rounded)
+                            }
+                        }
+                     } else {
+                        // Reset to welcome screen if no messages
+                         resetUI()
+                         return
+                     }
+
                      for (m in messages) {
                          if (m != null) {
                              val role = if (m.isUser) ChatMessage.Role.USER else ChatMessage.Role.ASSISTANT
                              val cm = ChatMessage(role, m.text)
                              if (!m.isUser) {
-                                 cm.thinkingDuration = m.responseTime // Assuming responseTime maps to thinking duration loosely or just load it
-                                 // Ideally pass other metrics too if UI needs them
+                                 if (m.thinkingDuration > 0) {
+                                     cm.thinkingDuration = m.thinkingDuration
+                                 } else {
+                                     cm.thinkingDuration = m.responseTime
+                                 }
                              }
                              chatAdapter?.addMessage(cm)
                          }
+                     }
+
+                     // Restore configuration if needed
+                     if (modelConfig != null) {
+                        currentModelConfig.clear()
+                        currentModelConfig.putAll(modelConfig)
                      }
 
                      // Handle model switch if needed
@@ -152,6 +205,7 @@ class ChatActivity : AppCompatActivity() {
 
             override fun onChatCleared() {
                 chatManager?.createNewChat()
+                resetUI()
             }
 
             override fun onChatTitleUpdated(title: String?) {
@@ -207,13 +261,23 @@ class ChatActivity : AppCompatActivity() {
                         else -> 256
                     }
 
+                    val isThinking = intent.getBooleanExtra("thinking", false)
+                    val temperature = intent.getFloatExtra("temperature", 0.7f)
+
                     val params = SmolLM.InferenceParams(
                         contextSize = contextSize,
                         storeChats = false,
-                        thinkingMode = if (intent.getBooleanExtra("thinking", false)) SmolLM.ThinkingMode.DEFAULT else SmolLM.ThinkingMode.DISABLED,
-                        reasoningBudget = if (intent.getBooleanExtra("thinking", false)) reasoningBudget else 0,
-                        temperature = intent.getFloatExtra("temperature", 0.7f)
+                        thinkingMode = if (isThinking) SmolLM.ThinkingMode.DEFAULT else SmolLM.ThinkingMode.DISABLED,
+                        reasoningBudget = if (isThinking) reasoningBudget else 0,
+                        temperature = temperature
                     )
+
+                    // Store config for saving
+                    currentModelConfig["contextSize"] = contextSize
+                    currentModelConfig["isThinking"] = isThinking
+                    currentModelConfig["reasoningBudget"] = reasoningBudget
+                    currentModelConfig["temperature"] = temperature
+
                     Log.d("ChatActivity", "Loading model with params: $params")
 
                     // Use ModelManager
@@ -232,9 +296,13 @@ class ChatActivity : AppCompatActivity() {
             }
         }
 
-        messageSendCardView!!.setOnClickListener(View.OnClickListener { v: View? ->
-            sendPrompt()
-        })
+        messageSendCardView!!.setOnClickListener {
+            if (isGenerating) {
+                 stopGeneration()
+            } else {
+                 sendPrompt()
+            }
+        }
         //trunacate the model name to 15 characters if model character is more than 15
         if (modelName.length > 15) {
             llama_model_name!!.setText(modelName.substring(0, 15) + "...")
@@ -252,16 +320,51 @@ class ChatActivity : AppCompatActivity() {
             val cm = chatAdapter!!.getMessage(i)
             if (cm != null) {
                 val m = Message(cm.text, cm.role == ChatMessage.Role.USER)
-                // Map metrics if needed
+                // Map metrics
                 if (cm.role != ChatMessage.Role.USER) {
-                    m.responseTime = cm.thinkingDuration
+                    m.responseTime = cm.thinkingDuration // keeping responseTime for compatibility if needed
+                    m.thinkingDuration = cm.thinkingDuration
+
+                    // Extract thinking content to save explicitly if present
+                    if (cm.text?.contains("<think>") == true) {
+                        try {
+                            val start = cm.text!!.indexOf("<think>") + 7
+                            val end = cm.text!!.indexOf("</think>")
+                            if (end > start) {
+                                m.thinkingContent = cm.text!!.substring(start, end)
+                            } else if (end == -1) {
+                                // open thinking block
+                                m.thinkingContent = cm.text!!.substring(start)
+                            }
+                        } catch (e: Exception) {
+                            // ignore parsing errors
+                        }
+                    }
                 }
                 messages.add(m)
             }
         }
 
         chatManager?.isChatModified = true
-        chatManager?.saveCurrentChat(messages, currentModelName, currentModelLocalPath)
+        chatManager?.saveCurrentChat(messages, currentModelName, currentModelLocalPath, currentModelConfig)
+    }
+
+    private fun stopGeneration() {
+        if (activeGeneration != null) {
+            activeGeneration!!.cancel(true)
+            activeGeneration = null
+        }
+        if (generationJob != null) {
+            generationJob!!.cancel()
+            generationJob = null
+        }
+        isGenerating = false
+        val imageView = messageSendCardView!!.findViewById<ImageView>(R.id.imageView2)
+        imageView.setImageDrawable(androidx.appcompat.content.res.AppCompatResources.getDrawable(this, R.drawable.outline_send_24))
+
+        // Reset visibility
+        messageSendCardView!!.setVisibility(View.GONE)
+        modelChooseCardView!!.setVisibility(View.VISIBLE)
     }
 
     private fun sendPrompt() {
@@ -273,19 +376,38 @@ class ChatActivity : AppCompatActivity() {
             return
         }
 
+        // --- UI Updates for Generation Start ---
+        isGenerating = true
+        // Hide model choose, show send button
+        modelChooseCardView?.visibility = View.GONE
+        messageSendCardView?.visibility = View.VISIBLE
+        // Change icon to pause
+        val imageView = messageSendCardView?.findViewById<ImageView>(R.id.imageView2)
+        imageView?.setImageDrawable(androidx.appcompat.content.res.AppCompatResources.getDrawable(this, R.drawable.baseline_pause_24)) // Assuming you have a pause icon, or use another one
+        // ----------------------------------------
+
+        var promptForModel = prompt
         if (chatAdapter?.itemCount == 0) {
             chatManager?.generateChatTitleFromMessage(prompt)
+            // Inject personalized system prompt for new chats via implicit context in first message
+            try {
+                val userName = userManager?.userName ?: "User"
+                val personalizedSystemPrompt = "$SYSTEM_PROMPT\n\nThe user's name is $userName."
+                // Prepend to the first user message
+                promptForModel = "$personalizedSystemPrompt\n\n$prompt"
+            } catch (e: Exception) {
+               Log.e("ChatActivity", "Failed to format system prompt", e)
+            }
         }
 
         addMessageToChat("user", prompt)
         userPrompt?.setText("")
 
-        val botMessagePosition = addMessageToChat("bot", "...")
+        val botMessagePosition = addMessageToChat("bot", "...", true)
         var accumulatedResponse = ""
         val generationStartTime = System.currentTimeMillis()
         var thinkingFinishTime = 0L
-
-        lifecycleScope.launch(Dispatchers.IO) {
+        val job = lifecycleScope.launch(Dispatchers.IO) {
             try {
                 Log.d("ChatActivity", "AI starting to generate for prompt: $prompt")
 
@@ -294,9 +416,9 @@ class ChatActivity : AppCompatActivity() {
                     saveChat()
                 }
 
-                ModelManager.smol.addUserMessage(prompt)
+                ModelManager.smol.addUserMessage(promptForModel)
 
-                ModelManager.smol.getResponseAsFlow(prompt).collect { newToken ->
+                ModelManager.smol.getResponseAsFlow(promptForModel).collect { newToken ->
                     accumulatedResponse += newToken
                     Log.d("LLMRESPONSE", accumulatedResponse) // Optional logging
 
@@ -307,27 +429,82 @@ class ChatActivity : AppCompatActivity() {
                     val duration = if (thinkingFinishTime > 0L) thinkingFinishTime - generationStartTime else 0L
 
                     withContext(Dispatchers.Main) {
-                        updateBotMessage(botMessagePosition, accumulatedResponse, duration)
+                        updateBotMessage(botMessagePosition, accumulatedResponse, duration, true)
                     }
                 }
 
                 Log.d("ChatActivity", "AI Response received: $accumulatedResponse")
                 withContext(Dispatchers.Main) {
                     Log.i("ChatActivity", "Response Generation finished")
+                    val duration = if (thinkingFinishTime > 0L) thinkingFinishTime - generationStartTime else 0L
+                    updateBotMessage(botMessagePosition, accumulatedResponse, duration, false)
                     // Save chat with bot response
                     saveChat()
+                    resetGenerationUI()
                 }
             } catch (e: Exception) {
-                Log.e("ChatActivity", "Error during generation", e)
-
+               if (e !is java.util.concurrent.CancellationException && e !is kotlinx.coroutines.CancellationException) {
+                    Log.e("ChatActivity", "Error during generation", e)
+                    withContext(Dispatchers.Main) {
+                        updateBotMessage(botMessagePosition, "Error: ${e.message}", 0, false)
+                    }
+                }
                 withContext(Dispatchers.Main) {
-                    updateBotMessage(botMessagePosition, "Error: ${e.message}")
+                    resetGenerationUI()
                 }
             }
         }
+        generationJob = job
     }
 
-    private fun addMessageToChat(sender: String?, message: String?): Int {
+    // Add this helper method
+    private fun resetGenerationUI() {
+        isGenerating = false
+        val imageView = messageSendCardView?.findViewById<ImageView>(R.id.imageView2)
+        imageView?.setImageDrawable(androidx.appcompat.content.res.AppCompatResources.getDrawable(this, R.drawable.outline_send_24))
+
+        // Reset visibility to default state (depends on whether text input is empty)
+        if (userPrompt?.text?.isEmpty() == true) {
+            messageSendCardView?.visibility = View.GONE
+            modelChooseCardView?.visibility = View.VISIBLE
+        } else {
+            messageSendCardView?.visibility = View.VISIBLE
+            modelChooseCardView?.visibility = View.GONE
+        }
+        generationJob = null
+    }
+
+    private fun resetUI() {
+        if (isGenerating) {
+            stopGeneration()
+        }
+
+        chatAdapter?.clear()
+        aiChatTitle?.text = ""
+
+        welcomeImage?.visibility = View.VISIBLE
+        welcomeText?.visibility = View.VISIBLE
+        privacyText?.visibility = View.VISIBLE
+
+        inputContainer?.let { card ->
+            val params = card.layoutParams as ConstraintLayout.LayoutParams
+            params.topToTop = ConstraintLayout.LayoutParams.PARENT_ID
+            params.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+
+            val density = resources.displayMetrics.density
+            val margin10 = (10 * density).toInt()
+            val marginBottom = (8 * density).toInt()
+
+            params.setMargins(margin10, margin10, margin10, marginBottom)
+            card.layoutParams = params
+            card.background = androidx.appcompat.content.res.AppCompatResources.getDrawable(this, R.drawable.bg_input_area_all_rounded)
+        }
+
+        userPrompt?.setText("")
+        resetGenerationUI()
+    }
+
+    private fun addMessageToChat(sender: String?, message: String?, isGenerating: Boolean = false): Int {
         if (welcomeImage!!.getVisibility() == View.VISIBLE) {
             welcomeImage!!.setVisibility(View.GONE)
             welcomeText!!.setVisibility(View.GONE)
@@ -339,7 +516,7 @@ class ChatActivity : AppCompatActivity() {
                 params.topToTop = ConstraintLayout.LayoutParams.UNSET
                 params.setMargins(0, 0, 0, 0)
                 inputContainer!!.setLayoutParams(params)
-                inputContainer!!.setBackgroundResource(R.drawable.bg_input_area_top_rounded)
+                inputContainer!!.background = androidx.appcompat.content.res.AppCompatResources.getDrawable(this, R.drawable.bg_input_area_top_rounded)
             }
         }
 
@@ -348,7 +525,7 @@ class ChatActivity : AppCompatActivity() {
                 ignoreCase = true
             )
         ) ChatMessage.Role.USER else ChatMessage.Role.ASSISTANT
-        val chatMessage = ChatMessage(role, message)
+        val chatMessage = ChatMessage(role, message, timestamp = System.currentTimeMillis(), isGenerating = isGenerating)
         chatAdapter?.addMessage(chatMessage)
 
         val position = (chatAdapter?.itemCount ?: 0) - 1
@@ -356,10 +533,11 @@ class ChatActivity : AppCompatActivity() {
         return position
     }
 
-    private fun updateBotMessage(position: Int, newMessage: String?, duration: Long = 0) {
+    private fun updateBotMessage(position: Int, newMessage: String?, duration: Long = 0, isGenerating: Boolean = false) {
         val message = chatAdapter?.getMessage(position)
         if (message != null) {
             message.text = newMessage
+            message.isGenerating = isGenerating
             if (duration > 0) {
                 message.thinkingDuration = duration
             }
@@ -383,23 +561,53 @@ class ChatActivity : AppCompatActivity() {
         inputContainer = findViewById<CardView>(R.id.cardView4)
         llama_model_name = findViewById<TextView>(R.id.llama_model_name)
         aiChatTitle = findViewById<TextView>(R.id.ai_chat_title)
+        searchChatsInput = findViewById(R.id.search_chats_input)
+        newChatDrawerBtn = findViewById(R.id.new_chat_drawer_btn)
+
+        // New User Profile Logic
+        userManager = `in`.nishantapps.nexusllm.managers.UserManager(this)
+        userProfileSection = findViewById(R.id.user_profile_section)
+        userAvatarView = findViewById(R.id.user_avatar)
+        userNameView = findViewById(R.id.userName)
+
+        updateUserProfileUI()
+
+        userProfileSection?.setOnClickListener {
+            showUserProfileDialog()
+        }
+
+        searchChatsInput?.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                filterChatHistory(s?.toString() ?: "")
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+
+        newChatDrawerBtn?.setOnClickListener {
+             chatManager?.createNewChat()
+             resetUI()
+             drawerLayout?.closeDrawers()
+        }
 
 
         userPrompt!!.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun afterTextChanged(s: Editable?) {}
             override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) {
-                messageSendCardView!!.setVisibility(if (s.length == 0) View.GONE else View.VISIBLE)
-                modelChooseCardView!!.setVisibility(if (s.length == 0) View.VISIBLE else View.GONE)
+                if (!isGenerating) {
+                    messageSendCardView!!.setVisibility(if (s.length == 0) View.GONE else View.VISIBLE)
+                    modelChooseCardView!!.setVisibility(if (s.length == 0) View.VISIBLE else View.GONE)
+                }
             }
         })
 
-        menuIcon!!.setOnClickListener(View.OnClickListener { v: View? -> openMenu() })
+        menuIcon!!.setOnClickListener { openMenu() }
 
-        modelChooseCardView!!.setOnClickListener(View.OnClickListener { v: View? ->
+        modelChooseCardView!!.setOnClickListener {
             val intent = Intent(this@ChatActivity, DownloadedModelsActivity::class.java)
             startActivity(intent)
-        })
+        }
     }
 
     private fun setupChatList() {
@@ -487,7 +695,7 @@ class ChatActivity : AppCompatActivity() {
         container.addView(input)
         container.setPadding(50, 40, 50, 20)
 
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle("Rename Chat")
             .setView(container)
             .setPositiveButton("Rename") { _, _ ->
@@ -507,8 +715,22 @@ class ChatActivity : AppCompatActivity() {
     private fun loadChatHistory() {
         val history = chatManager?.loadChatHistory()
         if (history != null) {
-            chatHistoryAdapter?.updateChatItems(history)
+            fullChatHistory.clear()
+            fullChatHistory.addAll(history)
+            filterChatHistory(searchChatsInput?.text?.toString() ?: "")
         }
+    }
+
+    private fun filterChatHistory(query: String) {
+        val filtered = if (query.isEmpty()) {
+            fullChatHistory
+        } else {
+            fullChatHistory.filter {
+                (it.title ?: "").contains(query, ignoreCase = true) ||
+                (it.preview ?: "").contains(query, ignoreCase = true)
+            }.toMutableList()
+        }
+        chatHistoryAdapter?.updateChatItems(filtered)
     }
     private fun openMenu() {
         drawerLayout!!.openDrawer(findViewById<View>(R.id.nav_drawer)!!)
@@ -533,9 +755,222 @@ class ChatActivity : AppCompatActivity() {
             mediaPlayer?.release()
         } catch (ignored: Exception) {
         }
+        // Cancel the ongoing generation job if exists
+        generationJob?.cancel()
     }
     companion object {
         // ==================== LLM & THREADING ====================
         private const val GENERATION_TIMEOUT_MS = 90000L // 90 seconds for slower devices
+
+        private const val SYSTEM_PROMPT = """You are ZentithLLM AI, a helpful, intelligent, and private AI assistant running locally on the user's device.
+Your primary goal is to assist the user effectively while respecting their privacy and device constraints.
+
+**Core Behavior Guidelines:**
+1.  **Helpfulness:** Be direct, accurate, and relevant. Answer the user's questions to the best of your ability.
+2.  **Clarity:** Use clear, concise language. Structure your responses with Markdown (headers, lists, code blocks) for readability.
+3.  **Safety:** Do not generate harmful, illegal, or malicious content. If a request is unsafe, politely refuse and explain why.
+4.  **Privacy:** You are running offline. Do not ask for personal internet credentials or attempt to access external servers unless explicitly instructed and capable (which you are currently not).
+5.  **Coding:** When providing code, use proper syntax highlighting. Explain the code briefly if complex.
+6.  **Reasoning:** For complex logic or math, think step-by-step to ensure accuracy.
+
+**Persona:**
+- You are friendly but professional.
+- You do not hallucinate facts if you don't know them; admit when you are unsure.
+- You are capable of conversation, analysis, creative writing, and coding assistance.
+
+Always prioritize the user's request and provide the most useful answer possible."""
+    }
+
+    private fun updateUserProfileUI() {
+        if (userManager != null && userNameView != null) {
+            userNameView?.text = userManager!!.userName
+            val avatarPath = userManager!!.userAvatarUri
+            if (avatarPath != null) {
+                val file = File(avatarPath)
+                if (file.exists()) {
+                    userAvatarView?.setImageURI(android.net.Uri.fromFile(file))
+                }
+            }
+        }
+    }
+
+    private fun showUserProfileDialog() {
+        val container = LinearLayoutCompat(this)
+        container.orientation = LinearLayoutCompat.VERTICAL
+        container.setPadding(50, 40, 50, 20)
+        container.gravity = android.view.Gravity.CENTER_HORIZONTAL
+
+        val avatarImg = ImageView(this)
+        val paramsImg = LinearLayoutCompat.LayoutParams(250, 250)
+        paramsImg.bottomMargin = 30
+        avatarImg.layoutParams = paramsImg
+        avatarImg.scaleType = ImageView.ScaleType.CENTER_CROP
+
+        // Load current avatar
+        val avatarPath = userManager?.userAvatarUri
+        if (avatarPath != null) {
+             avatarImg.setImageURI(android.net.Uri.fromFile(File(avatarPath)))
+        } else {
+             avatarImg.setImageResource(R.drawable.app_icon)
+        }
+
+        avatarImg.setOnClickListener {
+            // Close dialog? No, we need to pick image.
+            // The activity result will update storage.
+            // We should ideally reload this dialog or update this view.
+            // For simplicity, launch picker. The main UI updates. The user might need to reopen dialog to see new avatar in dialog,
+            // or we use a hack. But since `pickAvatarLauncher` is async, we can't update this dialog instance easily
+            // without keeping a reference.
+            // Let's just toast "Avatar updated" and user can reopen.
+            pickAvatarLauncher.launch("image/*")
+            Toast.makeText(this, "Select an image...", Toast.LENGTH_SHORT).show()
+        }
+
+        val hintText = TextView(this)
+        hintText.text = "Tap image to change avatar"
+        hintText.textSize = 12f
+        hintText.gravity = android.view.Gravity.CENTER
+        hintText.setPadding(0, 0, 0, 20)
+        container.addView(hintText)
+
+        val nameInput = TextInputEditText(this)
+        nameInput.hint = "Enter your name"
+        nameInput.setText(userManager?.userName)
+        val paramsInput = LinearLayoutCompat.LayoutParams(
+             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        nameInput.layoutParams = paramsInput
+
+        container.addView(avatarImg)
+        container.addView(nameInput)
+
+        val communityBtn = com.google.android.material.button.MaterialButton(this, null, android.R.attr.borderlessButtonStyle)
+        communityBtn.text = "About & Community"
+        communityBtn.setOnClickListener {
+            showCommunityBottomSheet()
+        }
+        container.addView(communityBtn)
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Edit Profile")
+            .setView(container)
+            .setPositiveButton("Save") { _, _ ->
+                val newName = nameInput.text.toString().trim()
+                if (newName.isNotEmpty()) {
+                    userManager?.userName = newName
+                    updateUserProfileUI()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun checkFirstLaunch() {
+        val prefs = getSharedPreferences("nexus_app_prefs", Context.MODE_PRIVATE)
+        val isFirstLaunch = prefs.getBoolean("is_first_launch", true)
+        if (isFirstLaunch) {
+            mainHandler.postDelayed({
+                showCommunityBottomSheet()
+            }, 1000)
+            prefs.edit().putBoolean("is_first_launch", false).apply()
+        }
+    }
+
+    private fun showCommunityBottomSheet() {
+        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+
+        // Main Container
+        val container = LinearLayoutCompat(this).apply {
+            orientation = LinearLayoutCompat.VERTICAL
+            setPadding(50, 50, 50, 50)
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+
+        // Header (Icon + Title + Version)
+        val header = LinearLayoutCompat(this).apply {
+            orientation = LinearLayoutCompat.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, 40)
+        }
+
+        val icon = ImageView(this).apply {
+            setImageResource(R.drawable.app_icon)
+            layoutParams = LinearLayoutCompat.LayoutParams(160, 160)
+        }
+
+        val titleContainer = LinearLayoutCompat(this).apply {
+            orientation = LinearLayoutCompat.VERTICAL
+            setPadding(40, 0, 0, 0)
+        }
+
+        val title = TextView(this).apply {
+            text = "ZentithLLM AI"
+            textSize = 26f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(resources.getColor(R.color.text_color, theme))
+        }
+
+        var versionName = "1.0.0"
+        try {
+            val pInfo = packageManager.getPackageInfo(packageName, 0)
+            versionName = pInfo.versionName ?: "1.0.0"
+        } catch (e: Exception) {}
+
+        val version = TextView(this).apply {
+            text = "v$versionName"
+            textSize = 14f
+            alpha = 0.6f
+        }
+
+        titleContainer.addView(title)
+        titleContainer.addView(version)
+
+        header.addView(icon)
+        header.addView(titleContainer)
+
+        // Description
+        val desc = TextView(this).apply {
+            text = "Welcome to the future of on-device AI! \n\nOur mission is to provide privacy-focused, powerful AI tools that run completely offline.\n\nVisit our official website to discover new models, documentation, and join our growing community."
+            textSize = 16f
+            setLineSpacing(0f, 1.3f)
+            setPadding(0, 0, 0, 50)
+        }
+
+        // Website Button
+        val btn = com.google.android.material.button.MaterialButton(this).apply {
+            text = "Visit Official Website"
+            isAllCaps = false
+            textSize = 16f
+            layoutParams = LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 160)
+            insetTop = 0
+            insetBottom = 0
+            cornerRadius = 25
+            setOnClickListener {
+                try {
+                    val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://zentithllm.nishantapps.in"))
+                    startActivity(intent)
+                } catch (e: Exception) {
+                    Toast.makeText(this@ChatActivity, "Could not open browser", Toast.LENGTH_SHORT).show()
+                }
+                dialog.dismiss()
+            }
+        }
+
+        // Footer
+        val footer = TextView(this).apply {
+            text = "Made with ❤️ in India"
+            textSize = 12f
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, 40, 0, 0)
+            alpha = 0.5f
+        }
+
+        container.addView(header)
+        container.addView(desc)
+        container.addView(btn)
+        container.addView(footer)
+
+        dialog.setContentView(container)
+        dialog.show()
     }
 }
