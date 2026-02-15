@@ -50,7 +50,14 @@ class UrlHandlerActivity : Activity() {
                 val code = appLinkData.getQueryParameter("code")
                 val state = appLinkData.getQueryParameter("state")
 
-                if (code != null) {
+                if (code != null && code.isNotBlank()) {
+                    // Basic validation: ensure code and state are reasonable length and format
+                    if (code.length > 500 || (state != null && state.length > 500)) {
+                        Toast.makeText(this, "Invalid authentication parameters", Toast.LENGTH_SHORT).show()
+                        finish()
+                        return
+                    }
+                    
                     Toast.makeText(this, "Authentication successful", Toast.LENGTH_SHORT).show()
 
                     try {

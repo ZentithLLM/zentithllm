@@ -219,7 +219,8 @@ class ChatAdapter(context: Context?) : RecyclerView.Adapter<ChatAdapter.ChatView
 
                          if (existingView is android.webkit.WebView) {
                              val escapedCode = code.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "")
-                             existingView.evaluateJavascript("updateEditor(\"$escapedCode\", \"$lang\", false);", null)
+                             val escapedLang = lang.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "")
+                             existingView.evaluateJavascript("updateEditor(\"$escapedCode\", \"$escapedLang\", false);", null)
                              val lines = code.split('\n').size
                              val heightDp = (lines * 20) + 50
                              val density = container.context.resources.displayMetrics.density
@@ -255,7 +256,8 @@ class ChatAdapter(context: Context?) : RecyclerView.Adapter<ChatAdapter.ChatView
                                  override fun onPageFinished(view: android.webkit.WebView?, url: String?) {
                                      super.onPageFinished(view, url)
                                      val escapedCode = code.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "")
-                                     view?.evaluateJavascript("updateEditor(\"$escapedCode\", \"$lang\", false);", null)
+                                     val escapedLang = lang.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "")
+                                     view?.evaluateJavascript("updateEditor(\"$escapedCode\", \"$escapedLang\", false);", null)
                                  }
                              })
                              webView.loadUrl("file:///android_asset/monaco/index.html")
