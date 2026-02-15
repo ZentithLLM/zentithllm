@@ -520,7 +520,19 @@ class DownloadedModelsActivity : AppCompatActivity() {
                 }
                 val destDir = File(getFilesDir(), "models")
                 if (!destDir.exists()) destDir.mkdirs()
+                
+                // SECURITY: Prevent path traversal vulnerabilities
+                // Ensure that the resulting file path is within the models directory
                 val destFile = File(destDir, fileName)
+                var canonicalDestDir = destDir.canonicalPath
+                // Ensure directory path ends with separator for correct prefix check
+                if (!canonicalDestDir.endsWith(File.separator)) {
+                    canonicalDestDir += File.separator
+                }
+                
+                if (!destFile.canonicalPath.startsWith(canonicalDestDir)) {
+                    throw SecurityException("Path traversal attempt detected: $fileName")
+                }
 
                 getContentResolver().openInputStream(uri).use { `in` ->
                     FileOutputStream(destFile).use { out ->
