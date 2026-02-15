@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:dist="http://schemas.android.com/apk/distribution">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" /> <!-- Nothing Phone specific (remove if not needed) -->
+    <uses-permission android:name="com.nothing.ketchum.permission.ENABLE" />
+    <uses-permission android:name="com.nothing.permission.GLYPH_INTERFACE" /> <!-- Billing Perms -->
+    <uses-permission android:name="com.android.vending.BILLING" />
+    <uses-permission android:name="com.android.vending.billing.RESPONSE_CODE" />
+    <uses-permission android:name="com.android.vending.billing.IN_APP_ITEMS" />
+    <uses-permission android:name="com.android.vending.billing.SUBSCRIPTION_PURCHASES" />
+    <dist:module
+        dist:instant="false"
+        dist:title="@string/title_nexusllm">
+        <dist:delivery>
+            <dist:on-demand />
+        </dist:delivery>
+        <dist:fusing dist:include="true" />
+    </dist:module>
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="false">
+        <activity
+            android:name="in.nishantapps.nexusllm.activities.ChatActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="in.nishantapps.nexusllm.activities.ModelBrowserActivity"
+            android:exported="false"
+            android:label="ZentithLLM" />
+        <activity
+            android:name="in.nishantapps.nexusllm.activities.ModelDownloadActivity"
+            android:exported="false"
+            android:label="ZentithLLM">
+        </activity>
+        <activity
+            android:name="in.nishantapps.nexusllm.activities.DownloadedModelsActivity"
+            android:exported="true"
+            android:label="ZentithLLM">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                 <data android:scheme="file" android:host="*" />
+                <data android:scheme="content" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.gguf" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name="in.nishantapps.nexusllm.activities.OnBoardingActivity"
+            android:exported="false">
+        </activity>
+        <activity
+            android:name="in.nishantapps.nexusllm.activities.LoggingActivity"
+            android:exported="false"
+            android:label="Debug Logs" />
+
+        <service
+            android:name="in.nishantapps.nexusllm.services.ModelDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+    </application>
+</manifest>

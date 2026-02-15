@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <style>
+        html, body, #container { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background-color: #1e1e1e; }
+    </style>
+    <link rel="stylesheet" data-name="vs/editor/editor.main" href="./libs/editor.main.min.css" />
+</head>
+<body>
+<div id="container"></div>
+
+<script src="./libs/loader.min.js"></script>
+
+<script>
+    require.config({
+        paths: { 'vs': 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.0/min/vs' }
+    });
+
+    var editor;
+    require(['vs/editor/editor.main'], function() {
+        editor = monaco.editor.create(document.getElementById('container'), {
+            value: "// Ready for AI input...",
+            language: 'javascript',
+            theme: 'vs-dark',
+            automaticLayout: true,
+            fontSize: 14,
+            minimap: { enabled: false },
+            scrollBeyondLastLine: false,
+            wordWrap: "on"
+        });
+    });
+
+    /** * BRIDGE FUNCTIONS CALLED BY ANDROID JAVA
+     */
+
+    // 1. Change the Code and Language together
+    function updateEditor(code, lang, append) {
+        if (editor) {
+            if (append) {
+                var model = editor.getModel();
+                var currentContent = model.getValue();
+                // Avoid duplicating if the new code starts with what we already have
+                // This is a simple check; for streaming, we usually append the *diff*,
+                // but if the Android side sends the *full* new text each time, we should just setValue.
+                // However, the user request says "add the code not total replace".
+                // If the intention is to avoid the flicker of full replacement:
+                // setValue() in Monaco is usually efficient enough if the text isn't massive.
+                // But for pure append behavior (if Android sends only chunks):
+
+                // EDIT: Re-reading request: "make the chat to properfly format it so that the Ui doesnt show reloading"
+                // The main issue is likely the Webview reloading the page.
+                // But having an append function is good.
+
+                // If append is true, we assume 'code' is just the new chunk.
+                // But typically LLM streaming logic in Android often accumulates the text.
+                // If Android sends Accumulated Text: setValue is correct.
+                // If Android sends Delta: We append.
+
+                // Let's support an explicit append mode where code is just the new part.
+                var lineCount = model.getLineCount();
+                var lastLineLength = model.getLineMaxColumn(lineCount);
+
+                // Insert at the end
+                var range = new monaco.Range(lineCount, lastLineLength, lineCount, lastLineLength);
+                var op = { range: range, text: code, forceMoveMarkers: true };
+                model.pushEditOperations([], [op], function() { return null; });
+                // Reveal the last line
+                editor.revealLine(lineCount);
+            } else {
+                // Full replacement (standard)
+                // Check if content is actually different to avoid cursor jumps if possible,
+                // though setValue usually resets cursor unless we manage state.
+                if (editor.getValue() !== code) {
+                    var scrollPos = editor.getScrollTop();
+                    var cursor = editor.getPosition();
+                    editor.setValue(code);
+                    editor.setScrollTop(scrollPos);
+                    if (cursor) editor.setPosition(cursor);
+                }
+            }
+
+            var model = editor.getModel();
+            if (model.getModeId() !== lang) {
+                monaco.editor.setModelLanguage(model, lang);
+            }
+        }
+    }
+
+    // 2. Change ONLY the Language (e.g., 'python', 'cpp', 'java')
+    function setLanguage(lang) {
+        if (editor) {
+            var model = editor.getModel();
+            monaco.editor.setModelLanguage(model, lang);
+        }
+    }
+
+    // 3. Change ONLY the Theme ('vs-dark', 'vs', 'hc-black')
+    function setTheme(themeName) {
+        if (monaco) {
+            monaco.editor.setTheme(themeName);
+        }
+    }
+
+    // 4. Change Font Size dynamically
+    function setFontSize(size) {
+        if (editor) {
+            editor.updateOptions({ fontSize: size });
+        }
+    }
+</script>
+</body>
+</html>

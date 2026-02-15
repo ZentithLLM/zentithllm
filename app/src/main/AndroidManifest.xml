@@ -22,6 +22,7 @@
     <uses-permission android:name="com.android.vending.billing.SUBSCRIPTION_PURCHASES" />
 
     <application
+        android:name=".ZentithApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -32,38 +33,36 @@
         android:theme="@style/Theme.ZentithLLM"
         android:usesCleartextTraffic="false">
         <activity
-            android:name=".activities.ChatActivity"
-            android:exported="false" />
-        <activity
-            android:name=".activities.ModelBrowserActivity"
-            android:exported="false"
-            android:label="@string/title_browse_models" />
-        <activity
-            android:name=".activities.ModelDownloadActivity"
-            android:exported="false"
-            android:label="@string/title_download_models" />
-        <activity
-            android:name=".activities.DownloadedModelsActivity"
-            android:exported="false"
-            android:label="@string/title_downloaded_models" />
-        <activity
-            android:name=".activities.OnBoardingActivity"
+            android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity
-            android:name=".activities.LoggingActivity"
-            android:exported="false"
-            android:label="Debug Logs" />
 
-        <service
-            android:name=".services.ModelDownloadService"
-            android:exported="false"
-            android:foregroundServiceType="dataSync" />
+        <activity
+            android:name=".DeepLinkActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="zentithllm.nishantapps.in"
+                    android:pathPrefix="/download/"
+                    android:scheme="https" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="zentithllm"
+                    android:host="oauth-callback" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>
