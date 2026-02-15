@@ -784,11 +784,12 @@ Always prioritize the user's request and provide the most useful answer possible
     private fun updateUserProfileUI() {
         if (userManager != null && userNameView != null) {
             userNameView?.text = userManager!!.userName
-            val avatarPath = userManager!!.userAvatarUri
-            if (avatarPath != null) {
-                val file = File(avatarPath)
-                if (file.exists()) {
-                    userAvatarView?.setImageURI(android.net.Uri.fromFile(file))
+            lifecycleScope.launch(Dispatchers.IO) {
+                val bitmap = userManager!!.getAvatarBitmap()
+                withContext(Dispatchers.Main) {
+                    if (bitmap != null) {
+                        userAvatarView?.setImageBitmap(bitmap)
+                    }
                 }
             }
         }
@@ -807,11 +808,15 @@ Always prioritize the user's request and provide the most useful answer possible
         avatarImg.scaleType = ImageView.ScaleType.CENTER_CROP
 
         // Load current avatar
-        val avatarPath = userManager?.userAvatarUri
-        if (avatarPath != null) {
-             avatarImg.setImageURI(android.net.Uri.fromFile(File(avatarPath)))
-        } else {
-             avatarImg.setImageResource(R.drawable.app_icon)
+        lifecycleScope.launch(Dispatchers.IO) {
+            val bitmap = userManager?.getAvatarBitmap()
+            withContext(Dispatchers.Main) {
+                if (bitmap != null) {
+                     avatarImg.setImageBitmap(bitmap)
+                } else {
+                     avatarImg.setImageResource(R.drawable.app_icon)
+                }
+            }
         }
 
         avatarImg.setOnClickListener {

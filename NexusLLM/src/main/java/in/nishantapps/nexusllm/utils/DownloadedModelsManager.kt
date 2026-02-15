@@ -10,6 +10,8 @@ import java.io.BufferedWriter
 import java.io.File
 import java.io.FileReader
 import java.io.FileWriter
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
 import java.io.IOException
 
 /**
@@ -78,23 +80,32 @@ class DownloadedModelsManager(context: Context) {
             }
 
             try {
-                BufferedReader(FileReader(file)).use { reader ->
-                    val listType = object :
-                        TypeToken<MutableList<ModelInfo>>() {}.type
-                    val models =
-                        gson.fromJson<MutableList<ModelInfo>?>(
-                            reader,
-                            listType
-                        )
-                    return models ?: ArrayList<ModelInfo>()
+                // Try encrypted read first
+                val encryptedFile = SecureStorage.getEncryptedFile(context, file)
+                val inputStream = encryptedFile.openFileInput()
+                return BufferedReader(InputStreamReader(inputStream)).use { reader ->
+                    val listType = object : TypeToken<MutableList<ModelInfo>>() {}.type
+                    val models = gson.fromJson<MutableList<ModelInfo>?>(reader, listType)
+                    models ?: ArrayList<ModelInfo>()
                 }
-            } catch (e: IOException) {
-                Log.e(
-                    TAG,
-                    "Error reading downloaded_models.json",
-                    e
-                )
-                return ArrayList<ModelInfo>()
+            } catch (e: Exception) {
+                // Fallback to plain text (migration)
+                try {
+                    BufferedReader(FileReader(file)).use { reader ->
+                        val listType = object : TypeToken<MutableList<ModelInfo>>() {}.type
+                        val models = gson.fromJson<MutableList<ModelInfo>?>(reader, listType)
+                        val result = models ?: ArrayList<ModelInfo>()
+
+                        // If migration successful (and not empty), save encrypted immediately
+                        if (result.isNotEmpty()) {
+                            saveAllModels(result)
+                        }
+                        return result
+                    }
+                } catch (ioe: IOException) {
+                    Log.e(TAG, "Error reading downloaded_models.json", ioe)
+                    return ArrayList<ModelInfo>()
+                }
             }
         }
 
@@ -104,10 +115,12 @@ class DownloadedModelsManager(context: Context) {
     private fun saveAllModels(models: MutableList<ModelInfo>) {
         val file = this.modelsFile
         try {
-            BufferedWriter(FileWriter(file)).use { writer ->
+            val encryptedFile = SecureStorage.getEncryptedFile(context, file)
+            val outputStream = encryptedFile.openFileOutput()
+            BufferedWriter(OutputStreamWriter(outputStream)).use { writer ->
                 val json = gson.toJson(models)
                 writer.write(json)
-                Log.d(TAG, "Saved " + models.size + " models to downloaded_models.json")
+                Log.d(TAG, "Saved " + models.size + " models to encrypted downloaded_models.json")
             }
         } catch (e: IOException) {
             Log.e(TAG, "Error writing to downloaded_models.json", e)
