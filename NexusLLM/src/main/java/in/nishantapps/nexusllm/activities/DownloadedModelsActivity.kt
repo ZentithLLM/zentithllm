@@ -161,7 +161,16 @@ class DownloadedModelsActivity : AppCompatActivity() {
         // Pass the settings to ChatActivity
         val prefs = getSharedPreferences("model_settings_" + model.modelId!!.hashCode(), MODE_PRIVATE)
         intent.putExtra("temperature", prefs.getFloat("temperature", 0.7f))
+        intent.putExtra("minP", prefs.getFloat("minP", 0.05f))
         intent.putExtra("thinking", prefs.getBoolean("thinking", false))
+        intent.putExtra("storeChats", prefs.getBoolean("storeChats", false))
+        intent.putExtra("useMmap", prefs.getBoolean("useMmap", true)) // ChatActivity might need this if it reloads
+        intent.putExtra("useMlock", prefs.getBoolean("useMlock", false))
+        intent.putExtra("numThreads", prefs.getInt("numThreads", Runtime.getRuntime().availableProcessors()))
+        intent.putExtra("chatTemplate", prefs.getString("chatTemplate", ""))
+        intent.putExtra("contextSize", prefs.getLong("contextSize", -1L))
+        intent.putExtra("reasoningBudget", prefs.getInt("reasoningBudget", -1))
+
 
         startActivity(intent)
     }
@@ -195,6 +204,8 @@ class DownloadedModelsActivity : AppCompatActivity() {
         val currentMmap = prefs.getBoolean("useMmap", true)
         val currentMlock = prefs.getBoolean("useMlock", false)
         val currentThinking = prefs.getBoolean("thinking", false)
+        val currentStoreChats = prefs.getBoolean("storeChats", false)
+        val currentChatTemplate = prefs.getString("chatTemplate", "") ?: ""
         val hasVulkan = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_VERSION)
 
         val scrollView = android.widget.ScrollView(this)
@@ -263,10 +274,57 @@ class DownloadedModelsActivity : AppCompatActivity() {
         }
         container.addView(tempSeek)
 
+        // Min P
+        val minPLabel = com.google.android.material.textview.MaterialTextView(this).apply { text = "Min P: $currentMinP" }
+        container.addView(minPLabel)
+        val minPSeek = android.widget.SeekBar(this).apply {
+            max = 100; progress = (currentMinP * 100).toInt()
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 8, 0, 24) }
+            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(s: android.widget.SeekBar?, p: Int, f: Boolean) { minPLabel.text = "Min P: ${p / 100f}" }
+                override fun onStartTrackingTouch(s: android.widget.SeekBar?) {}
+                override fun onStopTrackingTouch(s: android.widget.SeekBar?) {}
+            })
+        }
+        container.addView(minPSeek)
+
+        // Chat Template
+        val chatTemplateLayout = com.google.android.material.textfield.TextInputLayout(this, null, com.google.android.material.R.attr.textInputOutlinedStyle).apply {
+             hint = "Chat Template (Optional)"
+             layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, 24) }
+        }
+        val chatTemplateInput = com.google.android.material.textfield.TextInputEditText(chatTemplateLayout.context).apply {
+             setText(currentChatTemplate)
+        }
+        chatTemplateLayout.addView(chatTemplateInput)
+        container.addView(chatTemplateLayout)
+
         // --- 2. Memory & Hardware ---
         container.addView(createSectionHeader("Hardware & Context"))
 
         val contextSection = createAutoManualSection("Context Size", currentContext) {}
+
+        // Threads
+        val maxThreads = Runtime.getRuntime().availableProcessors()
+        val threadsLabel = com.google.android.material.textview.MaterialTextView(this).apply { text = "Threads: $currentThreads" }
+        container.addView(threadsLabel)
+        val threadsSeek = android.widget.SeekBar(this).apply {
+            max = maxThreads; progress = currentThreads
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                min = 1
+            }
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 8, 0, 24) }
+            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(s: android.widget.SeekBar?, p: Int, f: Boolean) {
+                    val value = if (p < 1) 1 else p
+                    threadsLabel.text = "Threads: $value"
+                }
+                override fun onStartTrackingTouch(s: android.widget.SeekBar?) {}
+                override fun onStopTrackingTouch(s: android.widget.SeekBar?) {}
+            })
+        }
+        container.addView(threadsSeek)
+
 
         if (hasVulkan) {
             container.addView(com.google.android.material.textview.MaterialTextView(this).apply { text = "Hardware Acceleration" })
@@ -310,11 +368,24 @@ class DownloadedModelsActivity : AppCompatActivity() {
             else if (budgetSection.first.checkedButtonId != budgetSection.first.getChildAt(0).id) budgetSection.second.visibility = View.VISIBLE
         }
 
+        val storeChatsSwitch = com.google.android.material.materialswitch.MaterialSwitch(this).apply {
+            text = "Model Storage (Save Chat History)"
+            isChecked = currentStoreChats
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, 8) }
+        }
+        container.addView(storeChatsSwitch)
+
         val mmapSwitch = com.google.android.material.materialswitch.MaterialSwitch(this).apply {
             text = "Memory Mapping (MMAP)"; isChecked = currentMmap
             layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 8, 0, 8) }
         }
         container.addView(mmapSwitch)
+
+        val mlockSwitch = com.google.android.material.materialswitch.MaterialSwitch(this).apply {
+             text = "Memory Lock (MLOCK)"; isChecked = currentMlock
+             layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 8, 0, 8) }
+        }
+        container.addView(mlockSwitch)
 
         // --- Dialog Creation ---
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
@@ -323,8 +394,13 @@ class DownloadedModelsActivity : AppCompatActivity() {
             .setPositiveButton(if (isPreLoad) "Load" else "Save") { _, _ ->
                 val editor = prefs.edit()
                 editor.putFloat("temperature", tempSeek.progress / 100f)
+                editor.putFloat("minP", minPSeek.progress / 100f)
+                editor.putString("chatTemplate", chatTemplateInput.text.toString())
+                editor.putInt("numThreads", if (threadsSeek.progress < 1) 1 else threadsSeek.progress)
                 editor.putBoolean("thinking", thinkSwitch.isChecked)
+                editor.putBoolean("storeChats", storeChatsSwitch.isChecked)
                 editor.putBoolean("useMmap", mmapSwitch.isChecked)
+                editor.putBoolean("useMlock", mlockSwitch.isChecked)
 
                 // Handle Auto/Manual Context
                 val contextIsAuto = contextSection.first.checkedButtonId == contextSection.first.getChildAt(0).id
@@ -375,9 +451,11 @@ class DownloadedModelsActivity : AppCompatActivity() {
                 val prefs = getSharedPreferences("model_settings_" + model.modelId!!.hashCode(), MODE_PRIVATE)
                 val temp = prefs.getFloat("temperature", 0.7f)
                 val thinking = prefs.getBoolean("thinking", false)
+                val storeChats = prefs.getBoolean("storeChats", false)
                 val useMmap = prefs.getBoolean("useMmap", true)
                 val useMlock = prefs.getBoolean("useMlock", false)
                 val minP = prefs.getFloat("minP", 0.05f)
+                val chatTemplate = prefs.getString("chatTemplate", "")
                 val numThreads = prefs.getInt("numThreads", Runtime.getRuntime().availableProcessors())
                 val prefContextSize = prefs.getLong("contextSize", -1L)
                 val prefReasoningBudget = prefs.getInt("reasoningBudget", -1)
@@ -399,14 +477,15 @@ class DownloadedModelsActivity : AppCompatActivity() {
 
                 val params = SmolLM.InferenceParams(
                     contextSize = contextSize,
-                    storeChats = false,
+                    storeChats = storeChats,
                     thinkingMode = if (thinking) SmolLM.ThinkingMode.DEFAULT else SmolLM.ThinkingMode.DISABLED,
                     reasoningBudget = if (thinking) reasoningBudget else 0,
                     temperature = temp,
                     minP = minP,
                     useMmap = useMmap,
                     useMlock = useMlock,
-                    numThreads = numThreads
+                    numThreads = numThreads,
+                    chatTemplate = if (chatTemplate.isNullOrEmpty()) null else chatTemplate
                 )
                 ModelManager.load(modelLocalPath, params, prefs.getInt("acceleration", 0) == 1)
                 withContext(Dispatchers.Main) {

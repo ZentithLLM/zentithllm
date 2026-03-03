@@ -22,6 +22,13 @@ dependencyResolutionManagement {
         flatDir {
             dirs("libs") // allow .aar inside app/libs
         }
+        maven {
+            url = uri("https://maven.pkg.github.com/npmnishantsharma/nexusllmllama")
+            credentials {
+                username = System.getenv("GITHUB_ACTOR")
+                password = System.getenv("GITHUB_TOKEN")
+            }
+        }
     }
 }
 

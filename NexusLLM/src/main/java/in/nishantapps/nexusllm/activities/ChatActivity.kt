@@ -200,6 +200,10 @@ class ChatActivity : AppCompatActivity() {
                          Toast.makeText(this@ChatActivity, "This chat used model: $modelName", Toast.LENGTH_LONG).show()
                          // Optionally: currentModelLocalPath = modelPath; currentModelName = modelName
                      }
+
+                     if (chatAdapter!!.itemCount > 0) {
+                         chatRecycleView?.scrollToPosition(chatAdapter!!.itemCount - 1)
+                     }
                  }
             }
 
@@ -244,43 +248,57 @@ class ChatActivity : AppCompatActivity() {
                              Toast.makeText(this@ChatActivity, "Warning: Low RAM for this model (${availMb}MB avail)", Toast.LENGTH_LONG).show()
                          }
                     }
-
-                    // Dynamic context size adjustment
-                    val contextSize = when {
+                    val intentContextSize = intent.getLongExtra("contextSize", -1L)
+                    val autoContextSize = when {
                         availMb > 8000 -> 16384L
                         availMb > 4000 -> 8192L
                         availMb > 2000 -> 4096L
                         else -> 2048L
                     }
-
-                    //claculate reasoning budget based on available memory
-                    val reasoningBudget = when {
+                    val contextSize = if (intentContextSize > 0) intentContextSize else autoContextSize
+                    val intentReasoningBudget = intent.getIntExtra("reasoningBudget", -1)
+                    val autoReasoningBudget = when {
                         availMb > 8000 -> 2048
                         availMb > 4000 -> 1024
                         availMb > 2000 -> 512
                         else -> 256
                     }
+                    val reasoningBudget = if (intentReasoningBudget > -1) intentReasoningBudget else autoReasoningBudget
 
                     val isThinking = intent.getBooleanExtra("thinking", false)
                     val temperature = intent.getFloatExtra("temperature", 0.7f)
+                    val minP = intent.getFloatExtra("minP", 0.05f)
+                    val storeChats = intent.getBooleanExtra("storeChats", false)
+                    val useMmap = intent.getBooleanExtra("useMmap", true)
+                    val useMlock = intent.getBooleanExtra("useMlock", false)
+                    val numThreads = intent.getIntExtra("numThreads", Runtime.getRuntime().availableProcessors())
+                    val chatTemplate = intent.getStringExtra("chatTemplate")
 
                     val params = SmolLM.InferenceParams(
                         contextSize = contextSize,
-                        storeChats = false,
+                        storeChats =storeChats,
                         thinkingMode = if (isThinking) SmolLM.ThinkingMode.DEFAULT else SmolLM.ThinkingMode.DISABLED,
                         reasoningBudget = if (isThinking) reasoningBudget else 0,
-                        temperature = temperature
+                        temperature = temperature,
+                        minP = minP,
+                        useMmap = useMmap,
+                        useMlock = useMlock,
+                        numThreads = numThreads,
+                        chatTemplate = if (chatTemplate.isNullOrEmpty()) null else chatTemplate
                     )
-
-                    // Store config for saving
                     currentModelConfig["contextSize"] = contextSize
                     currentModelConfig["isThinking"] = isThinking
                     currentModelConfig["reasoningBudget"] = reasoningBudget
                     currentModelConfig["temperature"] = temperature
-
+                    currentModelConfig["minP"] = minP
+                    currentModelConfig["storeChats"] = storeChats
+                    currentModelConfig["useMmap"] = useMmap
+                    currentModelConfig["useMlock"] = useMlock
+                    currentModelConfig["numThreads"] = numThreads
+                    if (!chatTemplate.isNullOrEmpty()) {
+                         currentModelConfig["chatTemplate"] = chatTemplate
+                    }
                     Log.d("ChatActivity", "Loading model with params: $params")
-
-                    // Use ModelManager
                     ModelManager.load(modelLocalPath, params)
 
                     isModelLoaded = true
@@ -416,7 +434,6 @@ class ChatActivity : AppCompatActivity() {
                     saveChat()
                 }
 
-                ModelManager.smol.addUserMessage(promptForModel)
 
                 ModelManager.smol.getResponseAsFlow(promptForModel).collect { newToken ->
                     accumulatedResponse += newToken
@@ -735,8 +752,6 @@ class ChatActivity : AppCompatActivity() {
     private fun openMenu() {
         drawerLayout!!.openDrawer(findViewById<View>(R.id.nav_drawer)!!)
     }
-
-    // ==================== LIFECYCLE & CLEANUP ====================
     override fun onDestroy() {
         super.onDestroy()
         if (activeGeneration != null) {
