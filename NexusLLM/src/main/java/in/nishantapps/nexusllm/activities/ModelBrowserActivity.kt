@@ -1,623 +1,323 @@
 package `in`.nishantapps.nexusllm.activities
 
 import android.content.Intent
-import android.content.SharedPreferences
 import android.os.Bundle
-import android.os.Environment
-import android.os.StatFs
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
-import android.view.KeyEvent
-import android.view.View
-import android.view.inputmethod.EditorInfo
-import android.widget.ProgressBar
-import android.widget.TextView
-import android.widget.TextView.OnEditorActionListener
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.chip.Chip
-import com.google.android.material.chip.ChipGroup
-import com.google.android.material.textfield.TextInputEditText
-import com.google.gson.Gson
-import `in`.nishantapps.nexusllm.adapters.HFModelAdapter
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.animation.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.lifecycleScope
+import `in`.nishantapps.nexusllm.R
 import `in`.nishantapps.nexusllm.models.HFFileInfo
-import `in`.nishantapps.nexusllm.storage.ModelListCache
+import `in`.nishantapps.nexusllm.models.HFModel
 import `in`.nishantapps.nexusllm.utils.DownloadRegistry
 import `in`.nishantapps.nexusllm.utils.HuggingFaceApiClient
 import `in`.nishantapps.nexusllm.utils.HuggingFaceDownloader
-import `in`.nishantapps.nexusllm.R
-import `in`.nishantapps.nexusllm.fragments.FileSelectionBottomSheet
-import `in`.nishantapps.nexusllm.models.DownloadItem
-import `in`.nishantapps.nexusllm.models.HFModel
-import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.log10
 import kotlin.math.min
 import kotlin.math.pow
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 
-class ModelBrowserActivity : AppCompatActivity(), HFModelAdapter.OnModelSelectListener {
-    private var searchInput: TextInputEditText? = null
-    private var modelsRecycler: RecyclerView? = null
-    private var loadingProgress: ProgressBar? = null
-    private var emptyState: TextView? = null
-    private var storageInfo: TextView? = null
-    private var filterChips: ChipGroup? = null
+enum class DownloadState { NONE, DOWNLOADING, COMPLETED, ERROR }
 
-    private var adapter: HFModelAdapter? = null
+class ModelBrowserActivity : ComponentActivity() {
     private var apiClient: HuggingFaceApiClient? = null
     private var downloader: HuggingFaceDownloader? = null
     private var downloadRegistry: DownloadRegistry? = null
-    private var mModels: MutableList<HFModel> = ArrayList()
-    private var nextPageUrl: String? = null
-    private var downloadIdsByRepo: MutableMap<String?, Long?>? = null
-    private var fileInfoCache: MutableMap<String?, MutableList<HFFileInfo>?>? =
-        null // Cache file info from HuggingFace API
-    private var cache: SharedPreferences? = null
-    private var modelListCache: ModelListCache? = null
-    private var gson: Gson? = null
-    private var inlineDownloadMode = true
-    private var isLoadingMore = false
-    private var hasMoreData = true
 
-    // Filter state
+    private var currentSearchQuery = ""
     private var currentFilter = "all"
+    private var isLoadingMoreModels = false
+    private var canLoadMore = true
+    private var currentPage = 1
+
+    private val mModels = mutableStateListOf<HFModel>()
+    private val storageInfoState = mutableStateOf("")
+    private val downloadStates = mutableStateMapOf<String, DownloadState>()
+    private val downloadIdsByRepo = mutableMapOf<String, Long>()
+    private val isLoadingMain = mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_model_browser)
-
-        handleOAuthIntent(intent)
-
-        inlineDownloadMode = intent.getBooleanExtra("inlineDownload", true)
-        initializeViews()
-        setupRecyclerView()
-        setupSearchListener()
 
         apiClient = HuggingFaceApiClient()
         downloader = HuggingFaceDownloader(this)
-        downloadRegistry = downloader!!.registry
-        downloadIdsByRepo = HashMap<String?, Long?>()
-        fileInfoCache = HashMap<String?, MutableList<HFFileInfo>?>()
-        cache = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-        modelListCache = ModelListCache(this)
-        gson = Gson()
-
-
-        // Try loading from cache first, otherwise fetch from Firestore
-        loadModels()
-    }
-
-    private fun initializeViews() {
-        searchInput = findViewById<TextInputEditText>(R.id.search_input)
-        modelsRecycler = findViewById<RecyclerView>(R.id.models_recycler)
-        loadingProgress = findViewById<ProgressBar>(R.id.loading_progress)
-        emptyState = findViewById<TextView>(R.id.empty_state)
-        storageInfo = findViewById<TextView>(R.id.storage_info)
-        filterChips = findViewById<ChipGroup>(R.id.filter_chips)
+        downloadRegistry = DownloadRegistry(this)
 
         updateStorageInfo()
-        setupFilterChips()
+        loadInitialModels()
+
+        setContent {
+            MaterialTheme {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = Color.Black
+                ) {
+                    ModelBrowserScreen(
+                        models = mModels,
+                        storageInfo = storageInfoState.value,
+                        isLoading = isLoadingMain.value,
+                        onSearch = { query ->
+                            currentSearchQuery = query
+                            applyFilter(currentFilter)
+                        },
+                        onFilterChanged = { filter ->
+                            applyFilter(filter)
+                        },
+                        onLoadMore = { loadMoreModels() },
+                        onModelSelect = { handleModelSelect(it) },
+                        onDownloadCancel = { onCancelDownload(it) },
+                        downloadStates = downloadStates
+                    )
+                }
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        downloadStates.forEach { (repo, state) ->
+            if (state == DownloadState.DOWNLOADING) {
+                downloadIdsByRepo[repo]?.let { downloader?.cancelDownload(it) }
+            }
+        }
     }
 
     private fun updateStorageInfo() {
-        try {
-            val stat = StatFs(Environment.getDataDirectory().getPath())
-            val bytesAvailable = stat.getBlockSizeLong() * stat.getAvailableBlocksLong()
-            val gigabytesAvailable = bytesAvailable / (1024.0 * 1024.0 * 1024.0)
-            storageInfo!!.setText(String.format(Locale.getDefault(), "%.1f GB FREE ON DEVICE", gigabytesAvailable))
-        } catch (_: Exception) {
-            storageInfo!!.setText("Storage info unavailable")
+        lifecycleScope.launch(Dispatchers.IO) {
+            val totalSpace = StorageUtils.getTotalInternalMemorySize()
+            val availableSpace = StorageUtils.getAvailableInternalMemorySize()
+
+            val info = String.format(
+                Locale.getDefault(),
+                "Storage: %s Free / %s Total",
+                formatFileSize(availableSpace),
+                formatFileSize(totalSpace)
+            )
+            withContext(Dispatchers.Main) {
+                storageInfoState.value = info
+            }
         }
     }
 
-    private fun setupFilterChips() {
-        filterChips!!.setOnCheckedStateChangeListener(ChipGroup.OnCheckedStateChangeListener setOnCheckedStateChangeListener@{ group: ChipGroup?, checkedIds: MutableList<Int?>? ->
-            if (checkedIds!!.isEmpty()) {
-                return@setOnCheckedStateChangeListener
-            }
-            val checkedId: Int = checkedIds.get(0)!!
-            val selectedChip = findViewById<Chip?>(checkedId)
-            if (selectedChip != null) {
-                val filterText = selectedChip.getText().toString().lowercase(Locale.getDefault())
+    private fun loadInitialModels() {
+        isLoadingMain.value = true
+        currentPage = 1
+        canLoadMore = true
+        mModels.clear()
 
-                if (filterText.contains("all")) {
-                    currentFilter = "all"
-                    adapter?.filterBySize(null)
-                } else if (filterText.contains("recommended")) {
-                    currentFilter = "recommended"
-                    adapter?.filterByRecommended()
-                } else if (filterText.contains("small")) {
-                    currentFilter = "small"
-                    adapter?.filterBySize("small") // <4GB
-                } else if (filterText.contains("medium")) {
-                    currentFilter = "medium"
-                    adapter?.filterBySize("medium") // 4-8GB
-                } else if (filterText.contains("large")) {
-                    currentFilter = "large"
-                    adapter?.filterBySize("large") // >8GB
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val models = apiClient?.searchModels("gguf", 50, currentFilter, "gguf")
+                withContext(Dispatchers.Main) {
+                    if (models != null) {
+                        models.filterNotNull().forEach { mModels.add(it) }
+                        canLoadMore = models.size >= 50
+                    }
+                    isLoadingMain.value = false
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    isLoadingMain.value = false
+                    Toast.makeText(this@ModelBrowserActivity, "Failed to load models", Toast.LENGTH_SHORT).show()
                 }
             }
-        })
-
-
-        // Set default selection
-        val allChip = findViewById<Chip?>(R.id.chip_all)
-        if (allChip != null) {
-            allChip.setChecked(true)
         }
-    }
-
-    private fun setupRecyclerView() {
-        adapter = HFModelAdapter(this)
-        val layoutManager = LinearLayoutManager(this)
-        modelsRecycler!!.setLayoutManager(layoutManager)
-        modelsRecycler!!.setAdapter(adapter)
-
-
-        // Setup infinite scroll
-        modelsRecycler!!.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                super.onScrolled(recyclerView, dx, dy)
-
-
-                // Only load more if not searching and scrolling down
-                if (dy > 0 && searchInput!!.getText().toString().trim { it <= ' ' }.isEmpty()) {
-                    val visibleItemCount = layoutManager.getChildCount()
-                    val totalItemCount = layoutManager.getItemCount()
-                    val firstVisibleItemPosition = layoutManager.findFirstVisibleItemPosition()
-
-                    if (!isLoadingMore && hasMoreData) {
-                        if ((visibleItemCount + firstVisibleItemPosition) >= totalItemCount - LOAD_MORE_THRESHOLD) {
-                            loadMoreModels()
-                        }
-                    }
-                }
-            }
-        })
-    }
-
-    private fun setupSearchListener() {
-        searchInput!!.setOnEditorActionListener(OnEditorActionListener setOnEditorActionListener@{ v: TextView?, actionId: Int, event: KeyEvent? ->
-            if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE ||
-                (event != null && event.getAction() == KeyEvent.ACTION_DOWN && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)
-            ) {
-                val query = searchInput!!.getText().toString().trim { it <= ' ' }
-                if (!query.isEmpty()) {
-                    searchFirestore(query)
-                } else {
-                    // Clear search - reload initial models
-                    loadModelsFromFirestore()
-                }
-                return@setOnEditorActionListener true
-            }
-            false
-        })
-    }
-
-    private fun loadModels() {
-        loadingProgress!!.setVisibility(View.VISIBLE)
-        emptyState!!.setVisibility(View.GONE)
-
-        // Fetch directly from API
-        Log.d("ModelBrowser", "Fetching from HuggingFace API...")
-        fetchModelsFromApi()
-    }
-
-    private fun searchFirestore(searchQuery: String?) {
-        searchModels(searchQuery)
-    }
-
-    private fun searchModels(searchQuery: String?) {
-        loadingProgress!!.setVisibility(View.VISIBLE)
-        emptyState!!.setVisibility(View.GONE)
-
-        Thread {
-            try {
-                // Fetch with search query
-                val result = apiClient!!.fetchGGUFModels(
-                    search = searchQuery,
-                    limit = 20
-                )
-
-                runOnUiThread {
-                    mModels.clear()
-                    mModels.addAll(result.models)
-
-                    nextPageUrl = result.nextUrl
-                    hasMoreData = result.hasMore
-
-                    displayModels(mModels)
-                    loadingProgress!!.setVisibility(View.GONE)
-
-                    if (mModels.isEmpty()) {
-                        emptyState!!.setText("No models found for: " + searchQuery)
-                        emptyState!!.setVisibility(View.VISIBLE)
-                    }
-                }
-            } catch (e: Exception) {
-                runOnUiThread {
-                    emptyState!!.setText("Search failed: " + e.message)
-                    emptyState!!.setVisibility(View.VISIBLE)
-                    loadingProgress!!.setVisibility(View.GONE)
-                    Toast.makeText(this@ModelBrowserActivity, "Search failed", Toast.LENGTH_SHORT).show()
-                    Log.e("ModelBrowser", "Search error", e)
-                }
-            }
-        }.start()
-    }
-
-    private fun loadModelsFromFirestore() {
-        fetchModelsFromApi()
-    }
-
-    private fun fetchModelsFromApi() {
-        loadingProgress!!.setVisibility(View.VISIBLE)
-        emptyState!!.setVisibility(View.GONE)
-
-        Thread {
-            try {
-                // Fetch initial page
-                val result = apiClient!!.fetchGGUFModels(
-                    limit = 20
-                )
-
-                runOnUiThread {
-                    mModels.clear()
-                    mModels.addAll(result.models)
-
-                    nextPageUrl = result.nextUrl
-                    hasMoreData = result.hasMore
-
-                    // Display models
-                    displayModels(mModels)
-                    loadingProgress!!.setVisibility(View.GONE)
-
-                    // Show info about pagination
-                    Toast.makeText(
-                        this@ModelBrowserActivity,
-                        "Loaded " + mModels.size + " models. Scroll down to load more.",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            } catch (e: Exception) {
-                runOnUiThread {
-                    emptyState!!.setText("Error loading models: " + e.message)
-                    emptyState!!.setVisibility(View.VISIBLE)
-                    loadingProgress!!.setVisibility(View.GONE)
-                    Log.e("ModelBrowser", "Load error", e)
-                }
-            }
-        }.start()
     }
 
     private fun loadMoreModels() {
-        if (isLoadingMore || !hasMoreData || nextPageUrl == null) {
-            return
-        }
+        if (isLoadingMoreModels || !canLoadMore) return
+        isLoadingMoreModels = true
 
-        isLoadingMore = true
-
-        Thread {
+        lifecycleScope.launch(Dispatchers.IO) {
             try {
-                // Fetch next page
-                val result = apiClient!!.fetchGGUFModels(
-                    nextPageUrl = nextPageUrl
-                )
-
-                runOnUiThread {
-                    mModels.addAll(result.models)
-
-                    nextPageUrl = result.nextUrl
-                    hasMoreData = result.hasMore
-
-                    adapter?.setModels(ArrayList(mModels))
-                    adapter?.notifyDataSetChanged() // Force update
-
-                    Toast.makeText(
-                        this@ModelBrowserActivity,
-                        "Loaded " + result.models.size + " more models (Total: " + mModels.size + ")",
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    isLoadingMore = false
+                currentPage++
+                val searchParam = if (currentSearchQuery.isNotEmpty()) currentSearchQuery else "gguf"
+                val moreModels = apiClient?.searchModels(searchParam, 50, currentFilter, "gguf")
+                withContext(Dispatchers.Main) {
+                    if (moreModels != null && moreModels.isNotEmpty()) {
+                        val existingIds = mModels.mapNotNull { it.id }.toSet()
+                        val newModels = moreModels.filterNotNull().filter { !existingIds.contains(it.id) }
+                        newModels.forEach { mModels.add(it) }
+                        canLoadMore = moreModels.size >= 50
+                    } else {
+                        canLoadMore = false
+                    }
+                    isLoadingMoreModels = false
                 }
             } catch (e: Exception) {
-                runOnUiThread {
-                    isLoadingMore = false
-                    Toast.makeText(this@ModelBrowserActivity, "Failed to load more models", Toast.LENGTH_SHORT).show()
-                    Log.e("ModelBrowser", "Load more error", e)
+                withContext(Dispatchers.Main) {
+                    isLoadingMoreModels = false
+                    currentPage-- // Revert page on failure
                 }
             }
-        }.start()
-    }
-
-    // Cache methods removed as we are fetching directly from API
-
-    private fun displayModels(models: MutableList<HFModel>?) {
-        if (models == null) {
-            emptyState?.setText(R.string.label_no_models_found)
-            emptyState!!.setVisibility(View.VISIBLE)
-            return
-        }
-
-        if (models.isEmpty()) {
-            emptyState?.setText(R.string.label_no_models_found)
-            emptyState!!.setVisibility(View.VISIBLE)
-        } else {
-            // Models are HFModels now
-            adapter?.setModels(ArrayList(models))
-
-            // Provide downloaded repos so adapter can sort + render tick
-            val downloadedRepos: MutableSet<String?> = HashSet<String?>()
-            val all: MutableMap<String?, DownloadRegistry.DownloadRecord?> = downloadRegistry!!.allRecords
-            for (e in all.entries) {
-                if (e.value != null && e.value!!.repo != null) {
-                    downloadedRepos.add(e.value!!.repo)
-                }
-            }
-            adapter?.setDownloadedRepos(downloadedRepos)
-            updateEmptyState()
         }
     }
 
-    override fun onModelSelected(model: HFModel?) {
-        if (model == null) return
-        // Show files selection dialog for the selected model
-        showFileSelection(model)
-    }
+    private fun applyFilter(filter: String) {
+        currentFilter = filter
+        isLoadingMain.value = true
+        currentPage = 1
+        canLoadMore = true
+        mModels.clear()
 
-    private fun showFileSelection(model: HFModel) {
-        // Check if we have cached file info
-        val cachedFiles: MutableList<HFFileInfo>? = fileInfoCache!!.get(model.id)
-
-        if (cachedFiles != null && !cachedFiles.isEmpty()) {
-            val bottomSheet: FileSelectionBottomSheet =
-                FileSelectionBottomSheet.newInstanceWithInfo(
-                    cachedFiles,
-                    model.id,
-                    FileSelectionBottomSheet.OnFileSelectedCallback { fileName: String? ->
-                        returnSelectedModel(
-                            model,
-                            fileName
-                        )
-                    }
-                )
-            bottomSheet.show(getSupportFragmentManager(), "file_selection")
-            return
-        }
-
-        // Check if model already has files from API call
-        val files = model.files
-        if (files != null && files.isNotEmpty()) {
-            val bottomSheet: FileSelectionBottomSheet =
-                FileSelectionBottomSheet.newInstanceWithInfo(
-                    files,
-                    model.id,
-                    FileSelectionBottomSheet.OnFileSelectedCallback { fileName: String? ->
-                        returnSelectedModel(
-                            model,
-                            fileName
-                        )
-                    }
-                )
-            bottomSheet.show(getSupportFragmentManager(), "file_selection")
-            // Also cache it
-            fileInfoCache!!.put(model.id, files)
-            return
-        }
-
-
-        // Fallback: fetch from HuggingFace if not cached
-        loadingProgress!!.setVisibility(View.VISIBLE)
-        Thread {
+        lifecycleScope.launch(Dispatchers.IO) {
             try {
-                if (model.id == null) return@Thread
-                val fileInfos: MutableList<HFFileInfo>? =
-                    apiClient?.getModelFilesWithInfo(model.id!!)
-
-                // Cache for future use
-                if (fileInfos != null && !fileInfos.isEmpty()) {
-                    fileInfoCache!!.put(model.id, fileInfos)
+                val searchParam = if (currentSearchQuery.isNotEmpty()) currentSearchQuery else "gguf"
+                val models = apiClient?.searchModels(searchParam, 50, currentFilter, "gguf")
+                withContext(Dispatchers.Main) {
+                    if (models != null) {
+                        models.filterNotNull().forEach { mModels.add(it) }
+                        canLoadMore = models.size >= 50
+                    }
+                    isLoadingMain.value = false
                 }
-
-                runOnUiThread {
-                    loadingProgress!!.setVisibility(View.GONE)
-                    if (fileInfos == null || fileInfos.isEmpty()) {
-                        Toast.makeText(
-                            this,
-                            "No GGUF/task files with size info available",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    } else if (fileInfos.size == 1) {
-                        returnSelectedModel(model, fileInfos[0].filename)
-                        } else {
-                            val bottomSheet: FileSelectionBottomSheet =
-                                FileSelectionBottomSheet.newInstanceWithInfo(
-                                    fileInfos,
-                                    model.id,
-                                    FileSelectionBottomSheet.OnFileSelectedCallback { fileName: String? ->
-                                        returnSelectedModel(
-                                            model,
-                                            fileName
-                                        )
-                                    }
-                                )
-                            bottomSheet.show(getSupportFragmentManager(), "file_selection")
-                        }
-                }
-            } catch (e: IOException) {
-                runOnUiThread {
-                    loadingProgress!!.setVisibility(View.GONE)
-                    Toast.makeText(
-                        this,
-                        "Error loading files from Hugging Face: " + e.message,
-                        Toast.LENGTH_SHORT
-                    ).show()
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    isLoadingMain.value = false
+                    Toast.makeText(this@ModelBrowserActivity, "Failed to apply filter", Toast.LENGTH_SHORT).show()
                 }
             }
-        }.start()
-    }
-
-    private fun returnSelectedModel(model: HFModel, fileName: String?) {
-        if (inlineDownloadMode) {
-            startDownload(model, fileName)
-        } else {
-            val resultIntent = Intent()
-            resultIntent.putExtra("repo", model.id)
-            resultIntent.putExtra("fileName", fileName)
-            setResult(RESULT_OK, resultIntent)
-            finish()
         }
     }
 
+    private fun handleModelSelect(model: HFModel) {
+        if (downloadStates[model.id] == DownloadState.DOWNLOADING || downloadStates[model.id] == DownloadState.COMPLETED) {
+            return
+        }
 
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val files = model.id?.let { apiClient?.getModelFilesWithInfo(it) }
+                withContext(Dispatchers.Main) {
+                    if (files != null && files.isNotEmpty()) {
+                        val ggufFiles = files.filter { it.filename?.endsWith(".gguf", ignoreCase = true) == true }
+                        if (ggufFiles.isNotEmpty()) {
+                            // Find smallest Q4 or smallest file
+                            var selectedFile: HFFileInfo? = null
+                            for (file in ggufFiles) {
+                                if (file.filename?.contains("q4", ignoreCase = true) == true) {
+                                    if (selectedFile == null || file.size < selectedFile.size) {
+                                        selectedFile = file
+                                    }
+                                }
+                            }
+                            if (selectedFile == null) {
+                                selectedFile = ggufFiles.minByOrNull { it.size }
+                            }
 
-    private fun updateEmptyState() {
-        if (adapter?.getItemCount() == 0) {
-            emptyState!!.setVisibility(View.VISIBLE)
-        } else {
-            emptyState!!.setVisibility(View.GONE)
+                            if (selectedFile != null) {
+                                startDownload(model, selectedFile.filename)
+                            } else {
+                                Toast.makeText(this@ModelBrowserActivity, "No suitable GGUF file found", Toast.LENGTH_SHORT).show()
+                            }
+                        } else {
+                            Toast.makeText(this@ModelBrowserActivity, "No GGUF files available", Toast.LENGTH_SHORT).show()
+                        }
+                    } else {
+                        Toast.makeText(this@ModelBrowserActivity, "Could not fetch model files", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@ModelBrowserActivity, "Error checking files", Toast.LENGTH_SHORT).show()
+                }
+            }
         }
     }
 
     private fun startDownload(model: HFModel, fileName: String?) {
-        val repo: String? = model.id
+        if (fileName == null || model.id == null) return
+        val repo = model.id!!
 
-        if (downloadIdsByRepo!!.containsKey(repo)) {
-            Toast.makeText(this, "Download already in progress", Toast.LENGTH_SHORT).show()
-            return
-        }
+        downloadStates[repo] = DownloadState.DOWNLOADING
 
-        // Check if file already exists or is registered
-        if (downloader!!.fileExists(fileName) || downloadRegistry?.isDownloaded(repo, fileName) == true) {
-            val record: DownloadRegistry.DownloadRecord? =
-                downloadRegistry?.getRecord(repo, fileName)
-            val completed = DownloadItem(fileName, repo, "")
-            completed.progress = 100
-            completed.status = "Completed"
-            adapter?.updateDownloadState(repo, completed)
+        val downloadIdHolder = LongArray(1) { -1L }
 
-            var sizeInfo = ""
-            if (record != null && record.fileSize > 0) {
-                sizeInfo = " (" + formatFileSize(record.fileSize) + ")"
-            }
-            Toast.makeText(this, "File already downloaded" + sizeInfo, Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        val downloadItem = DownloadItem(fileName, repo, "")
-        downloadItem.status = "Starting..."
-        downloadItem.isIndeterminate = true
-        adapter?.updateDownloadState(repo, downloadItem)
-
-        val downloadIdHolder = LongArray(1)
-        downloadIdHolder[0] = downloader!!.downloadModel(
-            repo,
-            fileName,
+        downloadIdHolder[0] = downloader!!.downloadModel(repo, fileName,
             object : HuggingFaceDownloader.DownloadProgressListener {
-                override fun onProgress(item: DownloadItem?) {
-                    if (item != null) {
-                        runOnUiThread { adapter?.updateDownloadState(repo, item) }
-                    }
+                override fun onProgress(item: `in`.nishantapps.nexusllm.models.DownloadItem?) {
+                    // Update progress if we had a state for it
                 }
 
-                override fun onComplete(item: DownloadItem?, filePath: String?) {
+                override fun onComplete(item: `in`.nishantapps.nexusllm.models.DownloadItem?, filePath: String?) {
                     if (item != null) {
-                        runOnUiThread {
-                            item.status = "Completed"
-                            item.progress = 100
-                            adapter?.updateDownloadState(repo, item)
-                            downloadIdsByRepo!!.remove(repo)
-                            Toast.makeText(
-                                this@ModelBrowserActivity,
-                                "Download completed: " + item.fileName,
-                                Toast.LENGTH_LONG
-                            ).show()
-                            sendDownloadCompleteNotification(item, repo!!)
+                        Handler(Looper.getMainLooper()).post {
+                            downloadStates[item.repo ?: ""] = DownloadState.COMPLETED
+                            downloadIdsByRepo.remove(item.repo ?: "")
+
+                            downloadRegistry?.registerDownload(item.repo ?: "", item.fileName ?: "", "", 0L)
+
+                            Toast.makeText(this@ModelBrowserActivity, "Download complete: $fileName", Toast.LENGTH_SHORT).show()
+                            sendDownloadCompleteNotification(item, item.repo ?: "")
+                            updateStorageInfo()
                         }
                     }
                 }
 
-                override fun onError(item: DownloadItem?, error: String?) {
-                    runOnUiThread {
-                        if (error != null && error.contains("401")) {
-                            // Check if we already have a code/token
-                            val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-                            val hasToken = prefs.contains("hf_access_token")
-
-                            if (hasToken) {
-                                com.google.android.material.dialog.MaterialAlertDialogBuilder(this@ModelBrowserActivity)
-                                    .setTitle("Access Required")
-                                    .setMessage("You need to accept the model license/terms on Hugging Face to access this repository.")
-                                    .setPositiveButton("Go to Repository") { _, _ ->
-                                        val repoUrl = "https://huggingface.co/$repo"
-                                        val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(repoUrl))
-                                        try {
-                                            startActivity(intent)
-                                        } catch (e: Exception) {
-                                            Toast.makeText(this@ModelBrowserActivity, "Could not open browser", Toast.LENGTH_SHORT).show()
-                                        }
-                                    }
-                                    .setNegativeButton("Cancel", null)
-                                    .show()
-                            } else {
+                override fun onError(item: `in`.nishantapps.nexusllm.models.DownloadItem?, error: String?) {
+                    if (item != null) {
+                        Handler(Looper.getMainLooper()).post {
+                            if (error?.contains("401") == true) {
                                 showAuthorizationDialog(repo, fileName)
+                            } else {
+                                Toast.makeText(this@ModelBrowserActivity, "Download failed: $error", Toast.LENGTH_LONG).show()
                             }
-                            adapter?.clearDownloadState(repo)
-                            downloadIdsByRepo!!.remove(repo)
-                            return@runOnUiThread
+                            downloadStates.remove(item.repo ?: "")
+                            downloadIdsByRepo.remove(item.repo ?: "")
                         }
-
-                        Toast.makeText(
-                            this@ModelBrowserActivity,
-                            "Download failed: " + error,
-                            Toast.LENGTH_LONG
-                        ).show()
-                        adapter?.clearDownloadState(repo)
-                        downloadIdsByRepo!!.remove(repo)
                     }
                 }
             })
 
         if (downloadIdHolder[0] == -1L) {
-            adapter?.clearDownloadState(repo)
+            downloadStates.remove(repo)
             Toast.makeText(this, "Unable to start download", Toast.LENGTH_SHORT).show()
             return
         }
 
-        downloadIdsByRepo!!.put(repo, downloadIdHolder[0])
-        Toast.makeText(this, "Download started for " + fileName, Toast.LENGTH_SHORT).show()
+        downloadIdsByRepo[repo] = downloadIdHolder[0]
+        Toast.makeText(this, "Download started for $fileName", Toast.LENGTH_SHORT).show()
     }
 
-    private fun showAuthorizationDialog(repo: String?, fileName: String?) {
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle("Authentication Required")
-            .setMessage("This model requires authentication. Please log in to your Hugging Face account to authorize access.")
-            .setPositiveButton("Authorize") { _, _ ->
-                // Encode repo and fileName in state
-                val state = "${repo}:${fileName}".replace(":", "%3A")
-                val oauthUrl = "https://huggingface.co/oauth/authorize?client_id=75081908-27ef-4b1c-a829-7114c34cebde&redirect_uri=zentithllm://oauth-callback&scope=read-repos&state=$state&response_type=code"
-                val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(oauthUrl))
-                try {
-                    startActivity(intent)
-                } catch (e: Exception) {
-                    Toast.makeText(this, "Could not open browser", Toast.LENGTH_SHORT).show()
-                }
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
+    private fun showAuthorizationDialog(repo: String, fileName: String) {
+        val state = "${repo}:${fileName}".replace(":", "%3A")
+        val oauthUrl = "https://huggingface.co/oauth/authorize?client_id=75081908-27ef-4b1c-a829-7114c34cebde&redirect_uri=zentithllm://oauth-callback&scope=read-repos&state=$state&response_type=code"
+        val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(oauthUrl))
+        try {
+            startActivity(intent)
+        } catch (e: Exception) {
+            Toast.makeText(this, "Could not open browser", Toast.LENGTH_SHORT).show()
+        }
     }
 
-
-    /**
-     * Format file size in bytes to readable format
-     */
     private fun formatFileSize(bytes: Long): String {
         if (bytes <= 0) return "0 B"
-        val units: Array<String> = arrayOf("B", "KB", "MB", "GB", "TB")
+        val units = arrayOf("B", "KB", "MB", "GB", "TB")
         var digitGroups = (log10(bytes.toDouble()) / log10(1024.0)).toInt()
         digitGroups = min(digitGroups, units.size - 1)
         return String.format(
@@ -628,27 +328,25 @@ class ModelBrowserActivity : AppCompatActivity(), HFModelAdapter.OnModelSelectLi
         )
     }
 
-    private fun sendDownloadCompleteNotification(item: DownloadItem, repoId: String) {
+    private fun sendDownloadCompleteNotification(item: `in`.nishantapps.nexusllm.models.DownloadItem, repoId: String) {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            val channelId = "model_downloads"
-            val channelName = "Model Downloads"
-            val importance = android.app.NotificationManager.IMPORTANCE_DEFAULT
-            val channel = android.app.NotificationChannel(channelId, channelName, importance)
-            val notificationManager = getSystemService(android.app.NotificationManager::class.java)
-            notificationManager.createNotificationChannel(channel)
+            val channel = android.app.NotificationChannel(
+                "model_downloads",
+                "Model Downloads",
+                android.app.NotificationManager.IMPORTANCE_DEFAULT
+            )
+            getSystemService(android.app.NotificationManager::class.java)?.createNotificationChannel(channel)
         }
 
-        val intent = Intent(this, DownloadedModelsActivity::class.java)
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        val intent = Intent(this, DownloadedModelsActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
         val pendingIntent = android.app.PendingIntent.getActivity(
-            this,
-            0,
-            intent,
-            android.app.PendingIntent.FLAG_IMMUTABLE
+            this, 0, intent, android.app.PendingIntent.FLAG_IMMUTABLE
         )
 
         val builder = NotificationCompat.Builder(this, "model_downloads")
-            .setSmallIcon(R.drawable.app_icon) // Use local drawable from NexusLLM module
+            .setSmallIcon(R.drawable.app_icon)
             .setContentTitle("Download Complete")
             .setContentText("Model ${item.fileName} is ready to use.")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -658,116 +356,180 @@ class ModelBrowserActivity : AppCompatActivity(), HFModelAdapter.OnModelSelectLi
         try {
             NotificationManagerCompat.from(this).notify(repoId.hashCode(), builder.build())
         } catch (e: SecurityException) {
-            // Permission might be missing on Android 13+
             Log.e("ModelBrowser", "Notification permission missing", e)
         }
     }
 
-    override fun onCancelDownload(model: HFModel?) {
-        if (model == null) return
-        val repo: String? = model.id
-        val downloadId = downloadIdsByRepo!!.get(repo)
+    private fun onCancelDownload(model: HFModel) {
+        val repo = model.id ?: return
+        val downloadId = downloadIdsByRepo[repo]
         if (downloadId != null) {
-            downloader!!.cancelDownload(downloadId)
-            adapter?.clearDownloadState(repo)
-            downloadIdsByRepo!!.remove(repo)
+            downloader?.cancelDownload(downloadId)
+            downloadStates.remove(repo)
+            downloadIdsByRepo.remove(repo)
             Toast.makeText(this, "Download cancelled", Toast.LENGTH_SHORT).show()
         }
     }
+}
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        handleOAuthIntent(intent)
+object StorageUtils {
+    fun getTotalInternalMemorySize(): Long {
+        val path = android.os.Environment.getDataDirectory()
+        val stat = android.os.StatFs(path.path)
+        val blockSize = stat.blockSizeLong
+        val totalBlocks = stat.blockCountLong
+        return totalBlocks * blockSize
     }
 
-    private fun handleOAuthIntent(intent: Intent?) {
-        val code = intent?.getStringExtra("oauth_code")
-        val state = intent?.getStringExtra("oauth_state")
+    fun getAvailableInternalMemorySize(): Long {
+        val path = android.os.Environment.getDataDirectory()
+        val stat = android.os.StatFs(path.path)
+        val blockSize = stat.blockSizeLong
+        val availableBlocks = stat.availableBlocksLong
+        return availableBlocks * blockSize
+    }
+}
 
-        if (code != null && state != null) {
-            // State contains repo:filename encoded
-            try {
-                // Assuming we stored it as repo:filename
-                // Need to decode if we encoded or just split
-                val decodedState = state.replace("%3A", ":")
-                val parts = decodedState.split(":")
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ModelBrowserScreen(
+    models: List<HFModel>,
+    storageInfo: String,
+    isLoading: Boolean,
+    onSearch: (String) -> Unit,
+    onFilterChanged: (String) -> Unit,
+    onLoadMore: () -> Unit,
+    onModelSelect: (HFModel) -> Unit,
+    onDownloadCancel: (HFModel) -> Unit,
+    downloadStates: Map<String, DownloadState>
+) {
+    var searchQuery by remember { mutableStateOf("") }
+    var currentFilter by remember { mutableStateOf("all") }
+    val listState = rememberLazyListState()
 
-                if (parts.size >= 2) {
-                    val repo = parts[0]
-                    val fileName = parts[1]
-
-                    // TODO: Exchange code for token here or assume handled by apiClient if we pass it
-                    // For now, let's assume we can retry the download.
-                    // To properly fix 401, we need to get the access token using the code
-                    // and store it in SharedPreferences used by HuggingFaceApiClient/Downloader.
-
-                    // We need a way to perform token exchange.
-                    // Since I cannot implement full token exchange without knowing the secret or using PKCE properly (if supported public client)
-                    // I will assume for now we just retry or show a toast that "Token exchange pending implementation"
-                    // But the user asked to make it work.
-                    // Usually implicit flow or PKCE is used.
-                    // Use startDownload again - it might fail again if token is not set.
-
-                    // Simulating token setter - assuming we have a method in apiClient or downloader to set token
-                    // But I need to exchange the code for token first against HF token endpoint.
-
-                    exchangeTokenAndResume(code, repo, fileName)
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
+    val shouldLoadMore by remember {
+        derivedStateOf {
+            val totalItems = listState.layoutInfo.totalItemsCount
+            val lastVisibleItemIndex = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            totalItems > 0 && lastVisibleItemIndex >= totalItems - 5
         }
     }
 
-    private fun exchangeTokenAndResume(code: String, repo: String, fileName: String) {
-        // This should be done in background
-        loadingProgress?.visibility = View.VISIBLE
-        Thread {
-            try {
-                // Determine if we need to exchange code or if we treat it as token (user request: use code as Bearer)
-                // Assuming we need to store this 'code' (which might be the token per user mental model or we skip exchange)
-                // However, standard OAuth requires exchange.
-                // Given the constraints and likely lack of secret for public client, let's try to usage it or just store it.
-
-                // User asked: "store the code and then use the code as Authorization Bearer {code}"
-                // I will save this code as the token.
-
-                val token = code // Using the code directly as token as requested, though unconventional if it is indeed an auth code.
-                val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-                prefs.edit().putString("hf_access_token", token).apply()
-
-                // Update downloader or client with this token
-                // Assuming downloader reads from prefs or we need to set it
-                // Since downloader is wrapper, we might need to set it on apiClient which holds okhttp client
-                // But apiClient doesn't have a setToken method exposed in context.
-                // We will rely on HuggingFaceApiClient possibly reading it or we need to add logic to attach header.
-
-                // If the user meant "exchange code for token using HF API", I should do that.
-                // But "use the code as Authorization Bearer {code}" strongly suggests using it directly.
-                // If it fails (401), ask to "apply repository to grant access".
-
-                // Let's assume we proceed with retry using this token.
-
-                runOnUiThread {
-                    loadingProgress?.visibility = View.GONE
-                    Toast.makeText(this, "Resuming download...", Toast.LENGTH_SHORT).show()
-
-                    // Create a dummy model object just to pass repo ID
-                    val model = HFModel()
-                    model.id = repo
-                    startDownload(model, fileName)
-                }
-            } catch (e: Exception) {
-                runOnUiThread {
-                    loadingProgress?.visibility = View.GONE
-                    Toast.makeText(this, "Failed to process token", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }.start()
+    LaunchedEffect(shouldLoadMore) {
+        if (shouldLoadMore && !isLoading) {
+            onLoadMore()
+        }
     }
 
-    companion object {
-        private const val PREFS_NAME = "GGUFModelsCache"
-        private const val LOAD_MORE_THRESHOLD = 20 // Load more when 20 items from bottom
+    Column(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
+        Text(
+            text = "Model Library",
+            color = Color.White,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(16.dp).align(Alignment.CenterHorizontally)
+        )
+
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.Gray),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            TextField(
+                value = searchQuery,
+                onValueChange = {
+                    searchQuery = it
+                    onSearch(it)
+                },
+                placeholder = { Text("Search models...", color = Color.LightGray) },
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        Text(
+            text = storageInfo,
+            color = Color.LightGray,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(top = 16.dp).align(Alignment.CenterHorizontally)
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf("all", "recommended", "small", "medium", "large").forEach { filter ->
+                FilterChip(
+                    selected = currentFilter == filter,
+                    onClick = {
+                        currentFilter = filter
+                        onFilterChanged(filter)
+                    },
+                    label = { Text(filter.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }) }
+                )
+            }
+        }
+
+        if (models.isEmpty() && !isLoading) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("No models found", color = Color.Gray, fontSize = 14.sp)
+            }
+        } else {
+            LazyColumn(state = listState, modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                items(models) { model ->
+                    ModelListItem(
+                        model = model,
+                        downloadState = downloadStates[model.id] ?: DownloadState.NONE,
+                        onSelect = { onModelSelect(model) },
+                        onCancel = { onDownloadCancel(model) }
+                    )
+                }
+                if (isLoading) {
+                    item {
+                        Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ModelListItem(
+    model: HFModel,
+    downloadState: DownloadState,
+    onSelect: () -> Unit,
+    onCancel: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { onSelect() },
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.DarkGray)
+    ) {
+        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(model.id ?: "Unknown", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
+                Text("${model.downloads ?: 0} downloads", fontSize = 12.sp, color = Color.LightGray)
+            }
+            if (downloadState == DownloadState.DOWNLOADING) {
+                IconButton(onClick = onCancel) {
+                    Icon(painterResource(id = android.R.drawable.ic_menu_close_clear_cancel), contentDescription = "Cancel", tint = Color.White)
+                }
+                CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color(0xFFBB86FC))
+            } else if (downloadState == DownloadState.COMPLETED) {
+                 Icon(painterResource(id = android.R.drawable.checkbox_on_background), contentDescription = "Downloaded", tint = Color(0xFFBB86FC))
+            } else {
+                Icon(painterResource(id = android.R.drawable.ic_menu_add), contentDescription = "Download", tint = Color.White)
+            }
+        }
     }
 }
