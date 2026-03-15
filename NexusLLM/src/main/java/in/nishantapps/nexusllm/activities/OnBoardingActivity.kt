@@ -2,171 +2,218 @@ package `in`.nishantapps.nexusllm.activities
 
 import android.content.Intent
 import android.os.Bundle
-import android.view.View
-import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.viewpager2.widget.ViewPager2
+import android.view.GestureDetector
+import android.view.MotionEvent
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import `in`.nishantapps.zentithllmai.BuildConfig
 import `in`.nishantapps.nexusllm.R
-import `in`.nishantapps.nexusllm.adapters.OnboardingAdapter
-import `in`.nishantapps.nexusllm.models.OnboardingItem
-import kotlin.math.abs
-import kotlin.math.max
+import kotlinx.coroutines.launch
 
-class OnBoardingActivity : AppCompatActivity(), OnboardingAdapter.OnboardingListener {
-    private var viewPager: ViewPager2? = null
-    private var adapter: OnboardingAdapter? = null
-    private var onboardingItems: MutableList<OnboardingItem> = ArrayList()
-    private var debugTapCount = 0
-    private var lastDebugTapTime: Long = 0
+
+class OnBoardingActivity : ComponentActivity() {
+    private var isScrolledToLast = false
+    private var tapCount = 0
+    private var lastTapTime: Long = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-
-        // Check if onboarding has already been completed
-        if (this.isOnboardingCompleted) {
-            navigateToMain()
-            return
-        }
-
-        this.enableEdgeToEdge()
-        setContentView(R.layout.activity_on_boarding)
-        ViewCompat.setOnApplyWindowInsetsListener(
-            findViewById(R.id.main)
-        ) { v: View, insets: WindowInsetsCompat ->
-            val systemBars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars()
-            )
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
-
-
-        // Add debug menu trigger - tap logo 7 times
-        val logoView = findViewById<View>(R.id.viewPager)
-        logoView.setOnClickListener { handleDebugTap() }
-
-        viewPager = findViewById(R.id.viewPager)
-        setupOnboardingItems()
-        setupViewPager()
-    }
-
-    private fun handleDebugTap() {
-        val currentTime = System.currentTimeMillis()
-        if (currentTime - lastDebugTapTime > 500) {
-            debugTapCount = 0
-        }
-        lastDebugTapTime = currentTime
-        debugTapCount++
-
-        if (debugTapCount == 7) {
-            openDebugLogsActivity()
-            debugTapCount = 0
-        }
-    }
-
-    private fun openDebugLogsActivity() {
-        val intent = Intent(this, LoggingActivity::class.java)
-        startActivity(intent)
-    }
-
-    private fun setupOnboardingItems() {
-        onboardingItems.add(
+        val items = listOf(
             OnboardingItem(
-                R.drawable.onboarding_illustration_1,
-                "Powerful AI at Your Fingertips",
-                "Experience advanced AI language models running directly on your device with unmatched privacy and speed."
+                "Welcome to Zentith",
+                "Your personal, secure, and offline AI companion. Ready whenever you are.",
+                android.R.drawable.ic_menu_info_details
+            ),
+            OnboardingItem(
+                "100% Offline",
+                "No internet? No problem. All processing happens right on your device for ultimate privacy.",
+                android.R.drawable.ic_menu_compass
+            ),
+            OnboardingItem(
+                "Download Models",
+                "Choose from thousands of open-source models on HuggingFace and download them directly.",
+                android.R.drawable.ic_menu_save
             )
         )
-        onboardingItems.add(
-            OnboardingItem(
-                R.drawable.onboarding_illustration_2,
-                "Private & Secure",
-                "Your conversations stay on your device. No cloud processing, no data collection, complete privacy guaranteed."
+
+        setContent {
+            OnboardingScreen(
+                items = items,
+                onFinish = { completeOnboarding() },
+                onSecretGesture = { handleSecretTap() }
             )
-        )
-        onboardingItems.add(
-            OnboardingItem(
-                R.drawable.onboarding_illustration_3,
-                "Offline & Fast",
-                "Works without internet connection. Lightning-fast responses powered by optimized on-device inference."
-            )
-        )
-    }
-
-    private fun setupViewPager() {
-        adapter = OnboardingAdapter(onboardingItems, this)
-        viewPager!!.setAdapter(adapter)
-
-        // Add page transformer for smooth animations
-        viewPager!!.setPageTransformer(ZoomOutPageTransformer())
-    }
-
-    override fun onNext(position: Int) {
-        if (position < onboardingItems.size - 1) {
-            viewPager!!.setCurrentItem(position + 1, true)
         }
     }
 
-    override fun onSkip() {
-        completeOnboarding()
-    }
-
-    override fun onFinish() {
-        completeOnboarding()
+    private fun handleSecretTap() {
+        if (!BuildConfig.DEBUG) return
+        val currentTapTime = System.currentTimeMillis()
+        if (currentTapTime - lastTapTime < 500) {
+            tapCount++
+            if (tapCount == 5) {
+                tapCount = 0
+                startActivity(Intent(this, LoggingActivity::class.java))
+            }
+        } else {
+            tapCount = 1
+        }
+        lastTapTime = currentTapTime
     }
 
     private fun completeOnboarding() {
-        val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
-        prefs.edit().putBoolean("onboarding_completed", true).apply()
-        navigateToMain()
-    }
+        val prefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
+        prefs.edit().putBoolean("isFirstLaunch", false).apply()
 
-    private val isOnboardingCompleted: Boolean
-        get() {
-            val prefs =
-                getSharedPreferences("app_prefs", MODE_PRIVATE)
-            return prefs.getBoolean("onboarding_completed", false)
-        }
-
-    private fun navigateToMain() {
-        val intent = Intent(this, ChatActivity::class.java)
-        startActivity(intent)
+        // Return result if this was launched for result, otherwise just finish
+        setResult(RESULT_OK)
         finish()
     }
+}
 
-    // Custom page transformer for smooth animations
-    private class ZoomOutPageTransformer : ViewPager2.PageTransformer {
-        override fun transformPage(view: View, position: Float) {
-            val pageWidth = view.getWidth()
-            val pageHeight = view.getHeight()
+@Composable
+fun OnboardingScreen(
+    items: List<OnboardingItem>,
+    onFinish: () -> Unit,
+    onSecretGesture: () -> Unit
+) {
+    val pagerState = rememberPagerState(pageCount = { items.size })
+    val coroutineScope = rememberCoroutineScope()
 
-            if (position < -1) { // [-Infinity,-1)
-                view.setAlpha(0f)
-            } else if (position <= 1) { // [-1,1]
-                val scaleFactor = max(MIN_SCALE, 1 - abs(position))
-                val vertMargin = pageHeight * (1 - scaleFactor) / 2
-                val horzMargin = pageWidth * (1 - scaleFactor) / 2
+    // Theme colors
+    val bgColor = Color(0xFF121212)
+    val accentColor = colorResource(id = android.R.color.holo_purple)
 
-                if (position < 0) {
-                    view.setTranslationX(horzMargin - vertMargin / 2)
-                } else {
-                    view.setTranslationX(-horzMargin + vertMargin / 2)
+    Box(modifier = Modifier
+        .fillMaxSize()
+        .background(bgColor)
+        .systemBarsPadding()
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Invisible touch area for secret debug gesture
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(100.dp)
+                    .pointerInput(Unit) {
+                        detectTapGestures(onTap = { onSecretGesture() })
+                    }
+            )
+
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.weight(1f)
+            ) { page ->
+                val item = items[page]
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = item.imageResId),
+                        contentDescription = item.title,
+                        modifier = Modifier
+                            .size(240.dp)
+                            .padding(bottom = 32.dp)
+                    )
+
+                    Text(
+                        text = item.title,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        modifier = Modifier.padding(bottom = 16.dp),
+                        textAlign = TextAlign.Center
+                    )
+
+                    Text(
+                        text = item.description,
+                        fontSize = 16.sp,
+                        color = Color.LightGray,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 24.sp
+                    )
+                }
+            }
+
+            // Bottom Controls
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(32.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Indicators
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    repeat(items.size) { iteration ->
+                        val isSelected = pagerState.currentPage == iteration
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(if (isSelected) accentColor else Color.DarkGray)
+                                .size(if (isSelected) 10.dp else 8.dp)
+                        )
+                    }
                 }
 
-                view.setScaleX(scaleFactor)
-                view.setScaleY(scaleFactor)
-                view.setAlpha(MIN_ALPHA + (scaleFactor - MIN_SCALE) / (1 - MIN_SCALE) * (1 - MIN_ALPHA))
-            } else { // (1,+Infinity]
-                view.setAlpha(0f)
+                // Next/Get Started Button
+                Button(
+                    onClick = {
+                        if (pagerState.currentPage < items.size - 1) {
+                            coroutineScope.launch {
+                                pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                            }
+                        } else {
+                            onFinish()
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+                    shape = RoundedCornerShape(24.dp)
+                ) {
+                    Text(
+                        text = if (pagerState.currentPage == items.size - 1) "Get Started" else "Next",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                    )
+                }
             }
-        }
-
-        companion object {
-            private const val MIN_SCALE = 0.85f
-            private const val MIN_ALPHA = 0.5f
         }
     }
 }
+
+data class OnboardingItem(
+    val title: String,
+    val description: String,
+    val imageResId: Int
+)

@@ -1,4 +1,5 @@
 plugins {
+    alias(libs.plugins.compose.compiler)
     alias(libs.plugins.android.application)
     alias(libs.plugins.google.gms.google.services)
     alias(libs.plugins.google.firebase.firebase.perf)
@@ -143,6 +144,9 @@ android {
 //    }
 
     compileOptions {
+    composeOptions {
+        kotlinCompilerExtensionVersion = libs.versions.composeCompiler.get()
+    }
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
         isCoreLibraryDesugaringEnabled = false
@@ -157,6 +161,7 @@ android {
     }
 
     buildFeatures {
+        compose = true
         buildConfig = true
         viewBinding = false
         dataBinding = false
@@ -171,6 +176,17 @@ android {
 }
 
 dependencies {
+    implementation(platform(libs.compose.bom))
+
+    implementation(libs.compose.ui)
+
+    implementation(libs.compose.ui.graphics)
+
+    implementation(libs.compose.ui.tooling.preview)
+
+    implementation(libs.compose.material3)
+
+    implementation(libs.activity.compose)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(libs.appcompat)
     implementation(libs.material)
