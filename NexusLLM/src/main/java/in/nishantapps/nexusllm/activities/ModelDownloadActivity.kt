@@ -1,25 +1,36 @@
 package `in`.nishantapps.nexusllm.activities
 
-import android.app.AlertDialog
-import android.content.DialogInterface
 import android.content.Intent
 import android.os.Bundle
-import android.text.TextUtils
-import android.view.View
-import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.textfield.TextInputEditText
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import `in`.nishantapps.nexusllm.R
-import `in`.nishantapps.nexusllm.adapters.DownloadAdapter
 import `in`.nishantapps.nexusllm.models.DownloadItem
 import `in`.nishantapps.nexusllm.utils.HuggingFaceDownloader
 
-class ModelDownloadActivity : AppCompatActivity(), DownloadAdapter.OnDownloadActionListener {
+class ModelDownloadActivity : ComponentActivity() {
+
+    private var downloader: HuggingFaceDownloader? = null
+    private val downloads = mutableStateListOf<DownloadItem>()
+    private val repoState = mutableStateOf("")
+    private val fileNameState = mutableStateOf("")
+
     private val browserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -28,32 +39,34 @@ class ModelDownloadActivity : AppCompatActivity(), DownloadAdapter.OnDownloadAct
             val repo = data.getStringExtra("repo")
             val fileName = data.getStringExtra("fileName")
             if (repo != null && fileName != null) {
-                repoInput!!.setText(repo)
-                fileNameInput!!.setText(fileName)
+                repoState.value = repo
+                fileNameState.value = fileName
             }
         }
     }
 
-    private var repoInput: TextInputEditText? = null
-    private var fileNameInput: TextInputEditText? = null
-    private var btnBrowseFiles: MaterialButton? = null
-    private var btnDownload: MaterialButton? = null
-    private var downloadsRecycler: RecyclerView? = null
-    private var emptyStateText: TextView? = null
-
-    private var downloader: HuggingFaceDownloader? = null
-    private var adapter: DownloadAdapter? = null
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_model_download)
-
-        initializeViews()
-        setupRecyclerView()
-        setupListeners()
-
         downloader = HuggingFaceDownloader(this)
+
         handleIntent(intent)
+
+        setContent {
+            MaterialTheme {
+                Surface(modifier = Modifier.fillMaxSize(), color = Color.Black) {
+                    ModelDownloadScreen(
+                        repo = repoState.value,
+                        fileName = fileNameState.value,
+                        onRepoChange = { repoState.value = it },
+                        onFileNameChange = { fileNameState.value = it },
+                        downloads = downloads,
+                        onBrowse = { showModelBrowser() },
+                        onDownload = { startDownload() },
+                        onCancel = { cancelDownload(it) }
+                    )
+                }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -68,45 +81,18 @@ class ModelDownloadActivity : AppCompatActivity(), DownloadAdapter.OnDownloadAct
 
         if (Intent.ACTION_VIEW == appLinkAction && appLinkData != null) {
             val pathSegments = appLinkData.pathSegments
-            // URL format: /download/{author}/{repo}/{filename}
-            // pathSegments: ["download", "author", "repo", "filename", ...]
             if (pathSegments.size >= 4 && "download" == pathSegments[0]) {
                 val author = pathSegments[1]
                 val repoName = pathSegments[2]
                 val filename = pathSegments[3]
 
-                // Reconstruct repo string
                 val fullRepo = "$author/$repoName"
+                repoState.value = fullRepo
+                fileNameState.value = filename
 
-                repoInput?.setText(fullRepo)
-                fileNameInput?.setText(filename)
-
-                // If we have valid data, maybe we want to inform the user
-                 Toast.makeText(this, "Model details loaded from link", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Model details loaded from link", Toast.LENGTH_SHORT).show()
             }
         }
-    }
-
-    private fun initializeViews() {
-        repoInput = findViewById<TextInputEditText>(R.id.model_repo_input)
-        fileNameInput = findViewById<TextInputEditText>(R.id.file_name_input)
-        btnBrowseFiles = findViewById<MaterialButton>(R.id.btn_browse_files)
-        btnDownload = findViewById<MaterialButton>(R.id.btn_download)
-        downloadsRecycler = findViewById<RecyclerView>(R.id.downloads_recycler)
-        emptyStateText = findViewById<TextView>(R.id.empty_state_text)
-    }
-
-    private fun setupRecyclerView() {
-        adapter = DownloadAdapter(this)
-        downloadsRecycler!!.setLayoutManager(LinearLayoutManager(this))
-        downloadsRecycler!!.setAdapter(adapter)
-
-        updateEmptyState()
-    }
-
-    private fun setupListeners() {
-        btnBrowseFiles!!.setOnClickListener { showModelBrowser() }
-        btnDownload!!.setOnClickListener { startDownload() }
     }
 
     private fun showModelBrowser() {
@@ -116,42 +102,29 @@ class ModelDownloadActivity : AppCompatActivity(), DownloadAdapter.OnDownloadAct
     }
 
     private fun startDownload() {
-        val repo = if (repoInput!!.getText() != null) repoInput!!.getText().toString()
-            .trim { it <= ' ' } else ""
-        val fileName = if (fileNameInput!!.getText() != null) fileNameInput!!.getText().toString()
-            .trim { it <= ' ' } else ""
+        val repo = repoState.value.trim()
+        val fileName = fileNameState.value.trim()
 
-        // Validate inputs
-        if (TextUtils.isEmpty(repo)) {
+        if (repo.isEmpty()) {
             Toast.makeText(this, "Please enter a HuggingFace repository", Toast.LENGTH_SHORT).show()
             return
         }
 
-        if (TextUtils.isEmpty(fileName)) {
+        if (fileName.isEmpty()) {
             Toast.makeText(this, "Please enter a file name", Toast.LENGTH_SHORT).show()
             return
         }
 
-        // Validate file extension
         if (!fileName.endsWith(".gguf") && !fileName.endsWith(".task")) {
-            Toast.makeText(this, "Only .gguf and .task files are supported", Toast.LENGTH_SHORT)
-                .show()
+            Toast.makeText(this, "Only .gguf and .task files are supported", Toast.LENGTH_SHORT).show()
             return
         }
 
-        // Check if file already exists
         if (downloader!!.fileExists(fileName)) {
-            AlertDialog.Builder(this)
+            android.app.AlertDialog.Builder(this)
                 .setTitle("File Exists")
                 .setMessage("A file with this name already exists. Download anyway?")
-                .setPositiveButton(
-                    "Yes",
-                    { dialog: DialogInterface?, which: Int ->
-                        performDownload(
-                            repo,
-                            fileName
-                        )
-                    })
+                .setPositiveButton("Yes") { _, _ -> performDownload(repo, fileName) }
                 .setNegativeButton("Cancel", null)
                 .show()
             return
@@ -160,58 +133,40 @@ class ModelDownloadActivity : AppCompatActivity(), DownloadAdapter.OnDownloadAct
         performDownload(repo, fileName)
     }
 
-    private fun performDownload(repo: String?, fileName: String?) {
-        // Create download item
+    private fun performDownload(repo: String, fileName: String) {
         val downloadItem = DownloadItem(fileName, repo, "")
+        downloads.add(downloadItem)
 
-        // Add to adapter
-        adapter?.addDownload(downloadItem)
-        updateEmptyState()
-
-        // Start download - using array to allow modification in inner class
         val downloadIdHolder = LongArray(1)
-        downloadIdHolder[0] = downloader!!.downloadModel(
-            repo,
-            fileName,
+        downloadIdHolder[0] = downloader!!.downloadModel(repo, fileName,
             object : HuggingFaceDownloader.DownloadProgressListener {
                 override fun onProgress(item: DownloadItem?) {
                     runOnUiThread {
-                        if (item != null) {
-                            val position = adapter?.findDownloadPosition(downloadIdHolder[0]) ?: -1
-                            if (position >= 0) {
-                                adapter?.updateDownload(position, item)
-                            }
+                        item?.let {
+                            val idx = downloads.indexOfFirst { d -> d.downloadId == downloadIdHolder[0] }
+                            if (idx >= 0) downloads[idx] = it
                         }
                     }
                 }
 
                 override fun onComplete(item: DownloadItem?, filePath: String?) {
                     runOnUiThread {
-                        if (item != null) {
-                            Toast.makeText(
-                                this@ModelDownloadActivity,
-                                "Download completed: " + item.fileName, Toast.LENGTH_LONG
-                            ).show()
-                            // Update final state
-                            val position = adapter?.findDownloadPosition(downloadIdHolder[0]) ?: -1
-                            if (position >= 0) {
-                                adapter?.updateDownload(position, item)
-                            }
+                        item?.let {
+                            Toast.makeText(this@ModelDownloadActivity, "Download completed: " + it.fileName, Toast.LENGTH_LONG).show()
+                            val idx = downloads.indexOfFirst { d -> d.downloadId == downloadIdHolder[0] }
+                            if (idx >= 0) downloads[idx] = it
                         }
                     }
                 }
 
                 override fun onError(item: DownloadItem?, error: String?) {
                     runOnUiThread {
-                        Toast.makeText(
-                            this@ModelDownloadActivity,
-                            "Download failed: " + error, Toast.LENGTH_LONG
-                        ).show()
-                        if (item != null) {
-                            val position = adapter?.findDownloadPosition(downloadIdHolder[0]) ?: -1
-                            if (position >= 0) {
-                                item.status = "Failed: " + error
-                                adapter?.updateDownload(position, item)
+                        Toast.makeText(this@ModelDownloadActivity, "Download failed: $error", Toast.LENGTH_LONG).show()
+                        item?.let {
+                            val idx = downloads.indexOfFirst { d -> d.downloadId == downloadIdHolder[0] }
+                            if (idx >= 0) {
+                                it.status = "Failed: $error"
+                                downloads[idx] = it
                             }
                         }
                     }
@@ -219,50 +174,139 @@ class ModelDownloadActivity : AppCompatActivity(), DownloadAdapter.OnDownloadAct
             })
 
         downloadItem.downloadId = downloadIdHolder[0]
+        Toast.makeText(this, "Download started for $fileName", Toast.LENGTH_SHORT).show()
 
-        Toast.makeText(this, "Download started for " + fileName, Toast.LENGTH_SHORT).show()
-
-
-        // Clear inputs
-        repoInput!!.setText("")
-        fileNameInput!!.setText("")
+        repoState.value = ""
+        fileNameState.value = ""
     }
 
-    override fun onCancelDownload(item: DownloadItem?) {
-        if (item == null) return
-        AlertDialog.Builder(this)
+    private fun cancelDownload(item: DownloadItem) {
+        android.app.AlertDialog.Builder(this)
             .setTitle("Cancel Download")
-            .setMessage("Are you sure you want to cancel downloading " + item.fileName + "?")
-            .setPositiveButton(
-                "Yes",
-                { dialog: DialogInterface?, which: Int ->
-                    downloader!!.cancelDownload(item.downloadId)
-                    val position = adapter?.findDownloadPosition(item.downloadId) ?: -1
-                    if (position >= 0) {
-                        adapter?.removeDownload(position)
-                        updateEmptyState()
-                    }
-                    Toast.makeText(this, "Download cancelled", Toast.LENGTH_SHORT).show()
-                })
+            .setMessage("Are you sure you want to cancel downloading ${item.fileName}?")
+            .setPositiveButton("Yes") { _, _ ->
+                downloader!!.cancelDownload(item.downloadId)
+                downloads.removeAll { it.downloadId == item.downloadId }
+                Toast.makeText(this, "Download cancelled", Toast.LENGTH_SHORT).show()
+            }
             .setNegativeButton("No", null)
             .show()
     }
+}
 
-    private fun updateEmptyState() {
-        if (adapter?.getItemCount() == 0) {
-            emptyStateText!!.setVisibility(View.VISIBLE)
-            downloadsRecycler!!.setVisibility(View.GONE)
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ModelDownloadScreen(
+    repo: String,
+    fileName: String,
+    onRepoChange: (String) -> Unit,
+    onFileNameChange: (String) -> Unit,
+    downloads: List<DownloadItem>,
+    onBrowse: () -> Unit,
+    onDownload: () -> Unit,
+    onCancel: (DownloadItem) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxSize().systemBarsPadding().padding(16.dp)) {
+        Text("Manual Download", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 16.dp))
+
+        OutlinedTextField(
+            value = repo,
+            onValueChange = onRepoChange,
+            label = { Text("HuggingFace Repo (e.g. TheBloke/Llama-2-7b-GGUF)", color = Color.Gray) },
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = Color(0xFF1E1E1E),
+                unfocusedContainerColor = Color(0xFF1E1E1E),
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
+                focusedIndicatorColor = Color(0xFFBB86FC),
+                unfocusedIndicatorColor = Color.Transparent
+            ),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+        )
+
+        OutlinedTextField(
+            value = fileName,
+            onValueChange = onFileNameChange,
+            label = { Text("File Name (e.g. llama-2-7b.q4_k_m.gguf)", color = Color.Gray) },
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = Color(0xFF1E1E1E),
+                unfocusedContainerColor = Color(0xFF1E1E1E),
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
+                focusedIndicatorColor = Color(0xFFBB86FC),
+                unfocusedIndicatorColor = Color.Transparent
+            ),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+        )
+
+        Row(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = onBrowse,
+                colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Browse Models", color = Color.White)
+            }
+            Button(
+                onClick = onDownload,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFBB86FC)),
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Download", color = Color.Black, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        Text("Active Downloads", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+
+        if (downloads.isEmpty()) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Text("No active downloads", color = Color.Gray)
+            }
         } else {
-            emptyStateText!!.setVisibility(View.GONE)
-            downloadsRecycler!!.setVisibility(View.VISIBLE)
+            LazyColumn(modifier = Modifier.weight(1f)) {
+                items(downloads) { item ->
+                    DownloadListItem(item = item, onCancel = { onCancel(item) })
+                }
+            }
         }
     }
+}
 
-    override fun onDestroy() {
-        super.onDestroy()
-        // Downloads will continue in background via DownloadManager
-    }
-
-    companion object {
+@Composable
+fun DownloadListItem(item: DownloadItem, onCancel: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(item.fileName ?: "Unknown", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(item.repo ?: "Unknown repo", color = Color.Gray, fontSize = 12.sp)
+                }
+                if (item.isActive) {
+                    IconButton(onClick = onCancel) {
+                        Icon(painterResource(id = android.R.drawable.ic_menu_close_clear_cancel), contentDescription = "Cancel", tint = Color.Red)
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            LinearProgressIndicator(
+                progress = { (item.progress / 100f).coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().height(8.dp),
+                color = Color(0xFFBB86FC),
+                trackColor = Color.DarkGray,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(item.status ?: "", color = Color.LightGray, fontSize = 12.sp)
+                if (item.isActive && !item.formattedSpeed.isNullOrEmpty()) {
+                    Text(item.formattedSpeed ?: "", color = Color.LightGray, fontSize = 12.sp)
+                }
+            }
+        }
     }
 }

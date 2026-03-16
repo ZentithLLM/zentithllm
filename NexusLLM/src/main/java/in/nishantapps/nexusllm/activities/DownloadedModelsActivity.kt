@@ -524,10 +524,10 @@ class DownloadedModelsActivity : AppCompatActivity() {
                 // SECURITY: Prevent path traversal vulnerabilities
                 // Ensure that the resulting file path is within the models directory
                 val destFile = File(destDir, fileName)
-                val canonicalDestDir = destDir.canonicalPath.let { 
+                val canonicalDestDir = destDir.canonicalPath.let {
                     if (!it.endsWith(File.separator)) it + File.separator else it
                 }
-                
+
                 if (!destFile.canonicalPath.startsWith(canonicalDestDir)) {
                     throw SecurityException("Path traversal attempt detected: $fileName")
                 }
