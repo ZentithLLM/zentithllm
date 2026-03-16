@@ -1,29 +1,32 @@
-name: Android Full CI with Discord Upload
+name: Android Debug CI
 
 on:
   workflow_dispatch:
-  release:
-    types: [created]
+    inputs:
+      branch:
+        description: "Branch to build"
+        required: true
+        default: "main"
 
 permissions:
   contents: read
   checks: write
-  actions: read
 
 jobs:
   android-ci:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-    env:
-      DISPLAY: :1
+    timeout-minutes: 60
 
     steps:
+
       # ---------------- Checkout ----------------
-      - name: Checkout code
+      - name: Checkout selected branch
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.branch }}
 
       # ---------------- Setup Java ----------------
-      - name: Set up JDK 17
+      - name: Setup JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -40,78 +43,35 @@ jobs:
           restore-keys: gradle-
 
       # ---------------- Gradle Permissions ----------------
-      - name: Grant execute permission for gradlew
+      - name: Make gradlew executable
         run: chmod +x gradlew
 
-      # ---------------- Build APK / AAB ----------------
+      # ---------------- Build Debug ----------------
       - name: Build Debug APK
         run: ./gradlew assembleDebug --stacktrace
 
-      - name: Build Release AAB
-        run: ./gradlew bundleRelease --stacktrace
+      - name: Build Debug AAB
+        run: ./gradlew bundleDebug --stacktrace
 
-      # ---------------- Upload APK/AAB as Artifacts ----------------
+      # ---------------- Upload Artifacts ----------------
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug
+          name: debug-apk
           path: app/build/outputs/apk/debug/*.apk
 
-      - name: Upload Release AAB
+      - name: Upload Debug AAB
         uses: actions/upload-artifact@v4
         with:
-          name: app-release
-          path: app/build/outputs/bundle/release/*.aab
-
-      # ---------------- Upload APK/AAB to Discord ----------------
-      - name: Upload Debug APK to Discord
-        if: success()
-        run: |
-          echo "Uploading Debug APK to Discord..."
-          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
-          curl -F "payload_json={\"content\": \"Debug APK uploaded from $GITHUB_REPOSITORY #$GITHUB_RUN_NUMBER\"}" \
-               -F "file=@${APK_PATH}" \
-               ${{ secrets.DISCORD_WEBHOOK_URL }}
-
-      - name: Upload Release AAB to Discord
-        if: success()
-        run: |
-          echo "Uploading Release AAB to Discord..."
-          AAB_PATH="app/build/outputs/bundle/release/app-release.aab"
-          curl -F "payload_json={\"content\": \"Release AAB uploaded from $GITHUB_REPOSITORY #$GITHUB_RUN_NUMBER\"}" \
-               -F "file=@${AAB_PATH}" \
-               ${{ secrets.DISCORD_WEBHOOK_URL }}
-
-      # ---------------- Build Report ----------------
-      - name: Generate Build Report
-        run: |
-          mkdir -p build/reports/ci
-          echo "<html><body><h2>Build Report</h2>" > build/reports/ci/index.html
-          echo "<p>✅ Debug APK built</p>" >> build/reports/ci/index.html
-          echo "<p>✅ Release AAB built</p>" >> build/reports/ci/index.html
-          echo "<p>Artifacts available in GitHub Actions run.</p>" >> build/reports/ci/index.html
-          echo "</body></html>" >> build/reports/ci/index.html
-
-      - name: Upload Build Report
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-report
-          path: build/reports/ci/index.html
+          name: debug-aab
+          path: app/build/outputs/bundle/debug/*.aab
 
       # ---------------- Unit Tests ----------------
       - name: Run Unit Tests
         run: ./gradlew testDebugUnitTest
 
-      - name: Publish Unit Test Report
-        uses: dorny/test-reporter@v1
-        if: github.event_name != 'pull_request' || github.repository == github.event.pull_request.head.repo.full_name
-        with:
-          name: Unit Test Report
-          path: app/build/test-results/testDebugUnitTest/*.xml
-          reporter: java-junit
-
-      - name: Upload Unit Test Artifact
+      - name: Upload Unit Test Reports
         uses: actions/upload-artifact@v4
         with:
-          name: unit-test-report
+          name: unit-test-results
           path: app/build/test-results/testDebugUnitTest/
