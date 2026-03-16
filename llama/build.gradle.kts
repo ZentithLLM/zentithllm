@@ -10,6 +10,10 @@ android {
         minSdk = 24
         targetSdk = 36
 
+        ndk {
+            abiFilters += setOf("arm64-v8a", "x86", "x86_64")
+        }
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild {
             cmake {
