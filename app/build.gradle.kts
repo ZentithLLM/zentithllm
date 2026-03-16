@@ -29,7 +29,7 @@ android {
         )
 
         ndk {
-            abiFilters += setOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            abiFilters += setOf("arm64-v8a", "x86", "x86_64")
         }
         
         // 16KB page size alignment for native libraries
