@@ -205,7 +205,7 @@ class DownloadedModelsActivity : AppCompatActivity() {
         val currentMlock = prefs.getBoolean("useMlock", false)
         val currentThinking = prefs.getBoolean("thinking", false)
         val currentStoreChats = prefs.getBoolean("storeChats", false)
-        val currentChatTemplate = prefs.getString("chatTemplate", "") ?: ""
+        val currentChatTemplate = prefs.getString("chatTemplate", " ") ?: ""
         val hasVulkan = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_VERSION)
 
         val scrollView = android.widget.ScrollView(this)

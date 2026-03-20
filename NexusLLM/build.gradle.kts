@@ -60,6 +60,7 @@ dependencies {
     implementation(libs.play.services.tflite.java)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(libs.j2objc.annotations)
+    implementation("com.google.ai.edge.litertlm:litertlm-android:latest.release")
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar"))))
     implementation(libs.firebase.analytics) {
         exclude(group = "com.google.protobuf", module = "protobuf-javalite")
