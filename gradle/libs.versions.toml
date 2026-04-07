@@ -52,7 +52,7 @@ syntaxHighlight = "4.6.2"
 tasksGenai = "0.10.29"
 tracing = "1.3.0"
 coroutines = "1.10.2"
-securityCrypto = "1.1.0-alpha06"
+securityCrypto = "1.1.0"
 
 [libraries]
 android-gif-drawable = { module = "pl.droidsonroids.gif:android-gif-drawable", version.ref = "androidGifDrawable" }
