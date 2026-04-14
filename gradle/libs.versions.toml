@@ -1,5 +1,5 @@
 [versions]
-agp = "9.0.1"
+agp = "9.1.1"
 androidGifDrawable = "1.2.30"
 appUpdate = "2.1.0"
 billing = "8.3.0"
