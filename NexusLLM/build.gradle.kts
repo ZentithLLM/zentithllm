@@ -91,7 +91,7 @@ dependencies {
     implementation(libs.profileinstaller)
     implementation(libs.lifecycle.viewmodel)
     implementation(libs.lifecycle.livedata)
-    implementation("com.google.android.gms:play-services-tflite-java:16.4.0")
+    implementation("com.google.android.gms:play-services-tflite-java:16.5.0")
     implementation(libs.gms.play.services.tflite.support)
     implementation(libs.lingua)
     implementation("com.google.android.play:feature-delivery:2.1.0")
