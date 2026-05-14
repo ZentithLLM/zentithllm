@@ -86,7 +86,7 @@ dependencies {
     }
     annotationProcessor(libs.noties.prism4j.bundler)
     implementation(libs.play.app.update)
-    implementation("com.google.android.material:material:1.13.0")
+    implementation("com.google.android.material:material:1.14.0")
     implementation(libs.startup.runtime)
     implementation(libs.profileinstaller)
     implementation(libs.lifecycle.viewmodel)
